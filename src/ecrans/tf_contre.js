@@ -120,7 +120,7 @@ const lisse = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 // ---------- Écran et boutons ----------
 function tfEcran(contexte) {
-  app().innerHTML = `<header class="score"><span class="eq">RIO</span><span class="pts"><b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}</span><span class="eq ext">${TF.adv}</span>
+  app().innerHTML = `<header class="score"><span class="eq">RIOZ</span><span class="pts"><b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}</span><span class="eq ext">${TF.adv}</span>
     <span class="temps">${TF.minute}’ · Contre-attaque</span></header><div class="liseré"></div>
     <main class="ecran-m tf"><p class="tf-ctx" id="tf-ctx">${contexte}</p>
     <div class="tf-scene"><canvas id="tf-canvas" width="${W * 2}" height="${H * 2}" aria-label="Vue subjective de l’ailier"></canvas><div class="tf-verdict" id="tf-verdict"></div></div>
@@ -131,9 +131,11 @@ const tfCtx = html => { document.getElementById('tf-ctx').innerHTML = html; };
 function verdict(txt, ton) { const v = document.getElementById('tf-verdict'); if (!v) return; v.textContent = txt; v.className = 'tf-verdict on ' + (ton || ''); setTimeout(() => { if (v) v.className = 'tf-verdict'; }, 900 / TFX); }
 
 // ---------- Le temps fort ----------
-async function lancerContreAttaque() {
+// opts (depuis un match) : score, adv, minute, ailier { nom, note, cote }, relanceur, fin(reussi)
+async function lancerContreAttaque(opts) {
+  opts = opts && opts.fin ? opts : {};
   const alea = Math.random;
-  const cote = alea() < 0.5 ? -1 : 1; // aile gauche ou droite
+  const cote = opts.ailier ? opts.ailier.cote : alea() < 0.5 ? -1 : 1; // aile gauche ou droite
   Object.assign(TF, {
     score: [19 + Math.floor(alea() * 6), 0], adv: smPioche(alea, ['LUR', 'CHE', 'MAI', 'DCE', 'VAL']), minute: 20 + Math.floor(alea() * 35),
     camX: cote * 8.5, camZ: 34, gbX: 0, gbZ: 0.4, gbPose: 'garde', gbOuv: 0, defZ: null, defX: 0, balle: null, anneau: 0, tenu: false, filet: null, flash: 0, course: false,
@@ -142,7 +144,10 @@ async function lancerContreAttaque() {
     gardien: smPioche(alea, [{ type: 'sortie', nom: 'sort vite et ouvre les bras', bon: 'lob' }, { type: 'ligne', nom: 'reste sur sa ligne', bon: 'fort' }, { type: 'etoile', nom: 'se jette en étoile', bon: 'roucoulette' }])
   });
   TF.score[1] = TF.score[0] + Math.floor(alea() * 3) - 1;
-  tfEcran(`Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'} : file à l’aile, la relance arrive dans ton dos.`);
+  TF.fin = opts.fin || null;
+  if (opts.fin) Object.assign(TF, { score: opts.score.slice(), adv: opts.adv, minute: opts.minute, note: opts.ailier.note });
+  const qui = opts.fin ? `Tu es ${esc(opts.ailier.nom)}, ailier ${cote < 0 ? 'gauche' : 'droit'}. ${esc(opts.relanceur)} relance` : `Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'}`;
+  tfEcran(`${qui} : file à l’aile, le ballon arrive dans ton dos.`);
   rendu();
   // ---- 1. La relance : attraper au bon moment ----
   TF.course = true;
@@ -247,6 +252,12 @@ async function tirer(geste, qTir, raisonEchec) {
 function finTempsFort(reussi, titre, explication) {
   tfBas(`<p class="tf-res ${reussi ? 'bon' : 'rate'}">${esc(titre)}<small>${esc(explication)}</small></p>
     <div class="tf-deux"><button class="btn principal" id="tf-re">Rejouer</button><button class="btn second" id="tf-acc">Accueil</button></div>`);
+  if (TF.fin) {
+    document.querySelector('.tf-bas .tf-deux').outerHTML = '<button class="btn principal" id="tf-reprendre">Reprendre le match</button>';
+    const f = TF.fin; TF.fin = null;
+    document.getElementById('tf-reprendre').onclick = () => f(reussi);
+    return;
+  }
   document.getElementById('tf-re').onclick = lancerContreAttaque;
   document.getElementById('tf-acc').onclick = afficherAccueil;
 }

@@ -10,9 +10,11 @@ function afficherAccueil() {
       <p>Entraîneur-joueur et gardien du Pays Riolais HB : fais grandir le club, de l’Honneur jusqu’à la Starligue.</p>
     </main>
     <div class="actions">
-      <button class="btn principal" type="button" id="tf">Temps fort : contre-attaque</button>
-      <p class="aide">Premier temps fort jouable. La semaine de jeu arrive ensuite.</p>
+      <button class="btn principal" type="button" id="jouer">Jouer un match</button>
+      <button class="btn second" type="button" id="tf">Temps fort : contre-attaque</button>
+      <p class="aide">Un match en direct contre un club de la poule. La semaine de jeu arrive ensuite.</p>
     </div>
     <div class="version">Sept Mètres ${VERSION_SM}</div>`;
   document.getElementById('tf').onclick = lancerContreAttaque;
+  document.getElementById('jouer').onclick = afficherAvantMatch;
 }

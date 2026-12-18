@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1B1A17">
+<meta name="theme-color" content="#0B1119">
 <title>Sept Mètres</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg">
@@ -11,8 +11,8 @@
 <style>
 /* Sept Mètres : direction « Sol de salle de hand » (sol synthétique bleu, zone de 6 m orange) */
 :root {
-  --fond: #E3EAF3; --sol: #2D6BB5; --zone-6m: #F07F2E; --zone: #2D6BB5; --orange: #FF7A1A;
-  --noir: #1B1A17; --ligne: #FFFFFF; --brun: #4B5A6E; --but: #D7262E;
+  --fond: #E9EEF5; --sol: #2D6BB5; --zone-6m: #F07F2E; --zone: #2D6BB5; --orange: #FF7A1A;
+  --noir: #14202E; --nuit: #0B1119; --led: #FF8A2A; --ligne: #FFFFFF; --brun: #4B5A6E; --but: #D7262E;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --titre: 'Oswald', 'Arial Narrow', sans-serif; --texte: 'Inter', system-ui, sans-serif;
 }
@@ -23,7 +23,7 @@ body {
   background: var(--fond);
   -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
 }
-#app { min-height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+#app { min-height: 100%; height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
 .bandeau { background: var(--noir); color: var(--ligne); padding: calc(14px + env(safe-area-inset-top)) 20px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .bandeau .club { font-family: var(--titre); font-weight: 600; font-size: 17px; letter-spacing: 0.06em; }
 .bandeau .saison { font-size: 13px; color: #CFC6B4; }
@@ -146,6 +146,132 @@ body {
 .tf-res small { display: block; margin-top: 4px; font-family: var(--texte); font-weight: 500; font-size: 14px; color: #3E4B5C; }
 .tf-res.bon { color: #1F7A45; } .tf-res.rate { color: #B83E0A; }
 @media (prefers-reduced-motion: reduce) { .tf-verdict, .tf-btn { transition: none; } }
+
+/* ---------- Identité v2 : tableau d'affichage, fil du match, banc ---------- */
+.score { background: var(--nuit); }
+.score .pts .dom, .score .pts { color: var(--led); text-shadow: 0 0 10px rgba(255,122,26,0.5); }
+.am { gap: 10px; overflow-y: auto; min-height: 0; }
+.am-affiche { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: var(--nuit); color: #fff; border-radius: 16px; padding: 14px; text-align: center; }
+.am-affiche b { display: block; font-family: var(--titre); font-size: 30px; line-height: 1; letter-spacing: 0.04em; color: var(--led); text-shadow: 0 0 10px rgba(255,122,26,0.45); }
+.am-affiche span { font-size: 12px; color: #9AA8BA; }
+.am-affiche em { font-style: normal; font-size: 13px; color: #9AA8BA; }
+.am-forces { display: grid; grid-template-columns: auto 1fr 1fr; gap: 6px 8px; align-items: center; font-size: 13px; font-weight: 600; color: var(--brun); }
+.jauge { height: 8px; border-radius: 4px; background: rgba(20,32,46,0.1); overflow: hidden; }
+.jauge i { display: block; height: 100%; background: var(--orange); border-radius: 4px; }
+.jauge.adv i { background: #5A6B80; }
+.carte-staff { background: #fff; border-radius: 14px; padding: 10px 14px; border-left: 5px solid var(--orange); }
+.carte-staff h3 { margin: 0 0 4px; }
+.carte-staff p { margin: 4px 0; font-size: 14px; line-height: 1.4; }
+.led-zone { background: var(--nuit); padding: calc(12px + env(safe-area-inset-top)) 14px 10px; display: flex; flex-direction: column; gap: 8px; }
+.led { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: #05080D; border: 1px solid #1F2B3B; border-radius: 12px; padding: 8px 12px; }
+.led-eq { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.led-eq span { font-family: var(--titre); font-weight: 700; font-size: 14px; color: #fff; letter-spacing: 0.08em; }
+.led b { font-family: var(--titre); font-weight: 700; color: var(--led); text-shadow: 0 0 10px rgba(255,122,26,0.55); font-variant-numeric: tabular-nums; line-height: 1; }
+.led-eq b { font-size: 44px; }
+.led-mil { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.led-mil b { font-size: 24px; }
+.led-mil span { font-size: 10px; font-weight: 700; color: #9AA8BA; letter-spacing: 0.08em; white-space: nowrap; }
+.led-mil span.alerte { color: #FF6B6B; } .led-mil span.avantage { color: #7CF0A8; }
+.dyn { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #9AA8BA; font-weight: 600; }
+.dyn-barre { flex: 1; height: 8px; border-radius: 4px; background: #2B3A4E; position: relative; overflow: hidden; }
+.dyn-barre::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #5A6B80; }
+.dyn-barre i { position: absolute; top: 0; bottom: 0; transition: left 400ms var(--ease-out), width 400ms var(--ease-out); }
+.dyn-barre i.pour { background: var(--orange); border-radius: 0 4px 4px 0; } .dyn-barre i.contre { background: #8FA3BD; border-radius: 4px 0 0 4px; }
+#dyn-txt { min-width: 64px; } #dyn-txt.pour { color: var(--led); } #dyn-txt.contre { color: #C9D4E2; }
+.vit { min-height: 32px; min-width: 56px; border: 1px solid #2B3A4E; border-radius: 999px; background: transparent; color: #fff; font: 700 12px var(--texte); padding: 0 10px; font-variant-numeric: tabular-nums; }
+.fil-zone { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; overscroll-behavior: contain; }
+.fil { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ev { display: flex; gap: 10px; align-items: baseline; background: #fff; border-radius: 12px; padding: 8px 12px; }
+.ev .min { font-family: var(--titre); font-weight: 600; font-size: 14px; color: #5A6B80; width: 30px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.ev .ic { font-size: 12px; width: 12px; flex-shrink: 0; text-align: center; color: #8A97A8; }
+.ev .txt { font-size: 14px; line-height: 1.3; color: #5A6B80; min-width: 0; }
+.ev.fort .txt { font-weight: 600; color: var(--noir); }
+.ev.pour .ic { color: var(--sol); } .ev.contre .ic { color: #8A97A8; }
+.ev.ic-arret.pour .ic { color: #1F7A45; } .ev.ic-excl .ic { color: var(--but); } .ev.ic-decision .ic { color: var(--orange); }
+.ev.pour.ic-but { box-shadow: inset 4px 0 0 var(--orange); }
+.ev.neuf { animation: entre 240ms var(--ease-out); }
+@keyframes entre { from { opacity: 0; transform: translateY(-6px); } }
+.alerte-tf { border-radius: 16px; padding: 12px 14px; background: var(--orange); color: var(--noir); display: flex; align-items: center; gap: 12px; box-shadow: 0 6px 18px rgba(255,122,26,0.35); animation: entre 240ms var(--ease-out); }
+.alerte-tf svg { flex-shrink: 0; }
+.at-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.at-txt small { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+.at-txt b { font-family: var(--titre); font-weight: 700; font-size: 21px; line-height: 1.1; }
+.at-txt span { font-size: 12px; }
+#tf-jouer { flex-shrink: 0; min-height: 44px; border: none; border-radius: 10px; background: var(--noir); color: #fff; font: 700 15px var(--titre); letter-spacing: 0.04em; padding: 0 14px; transition: transform 160ms var(--ease-out); }
+#tf-jouer:active { transform: scale(0.97); }
+.btn.petit { font-family: var(--texte); font-weight: 600; font-size: 14px; letter-spacing: 0; text-transform: none; min-height: 44px; color: var(--brun); }
+.banc { background: var(--noir); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.banc button { min-height: 58px; border: none; border-radius: 12px; background: #2B3A4E; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; font: 700 14px var(--titre); letter-spacing: 0.02em; line-height: 1.1; text-align: center; transition: transform 160ms var(--ease-out); }
+.banc button span { font: 600 10px var(--texte); letter-spacing: 0; opacity: 0.85; overflow-wrap: anywhere; }
+.banc button span.rouge { color: #FF9C8A; opacity: 1; }
+.banc .b-tm { background: var(--orange); color: var(--noir); }
+.banc button[disabled] { opacity: 0.4; }
+.banc button:active { transform: scale(0.97); }
+.fiche h3 { margin: 0; }
+.fiche .notes { font-size: 14px; line-height: 1.4; color: #3E4B5C; }
+.chg-liste { display: flex; flex-direction: column; gap: 5px; }
+.chg { display: grid; grid-template-columns: 38px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; min-height: 48px; border: none; border-radius: 12px; background: #fff; padding: 6px 12px; text-align: left; font: inherit; color: var(--noir); transition: transform 160ms var(--ease-out); }
+.chg > b { grid-row: 1 / 3; font-family: var(--titre); font-size: 15px; color: var(--brun); }
+.chg-nom { font-weight: 600; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.energie { display: block; height: 5px; border-radius: 3px; background: rgba(20,32,46,0.1); overflow: hidden; }
+.energie i { display: block; height: 100%; background: #1F7A45; } .energie i.bas { background: var(--but); }
+.chg em { font-style: normal; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chg em.rouge { color: #B8261E; }
+.chg-r { grid-column: 2 / 4; font-size: 12px; color: var(--sol); font-weight: 600; }
+.chg:active { transform: scale(0.98); }
+.chg[disabled] { opacity: 0.5; }
+.sit { position: fixed; inset: 0; z-index: 12; background: var(--nuit); color: #fff; display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; animation: entre 260ms var(--ease-out); max-width: 480px; margin: 0 auto; }
+.sit-haut { margin: 0; font-family: var(--titre); font-weight: 600; font-size: 14px; letter-spacing: 0.06em; color: var(--led); font-variant-numeric: tabular-nums; }
+.sit-tete { display: flex; align-items: center; gap: 14px; }
+.sit-badge { flex-shrink: 0; width: 64px; height: 64px; border-radius: 50%; background: var(--orange); color: var(--noir); display: flex; align-items: center; justify-content: center; font-family: var(--titre); font-size: 26px; }
+.sit h2 { margin: 0; font-family: var(--titre); font-size: 28px; line-height: 1.1; text-transform: uppercase; }
+.sit-texte { margin: 0; font-size: 15px; line-height: 1.45; color: #C9D4E2; }
+.sit-opts { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.sit-opt { border: none; border-radius: 14px; background: #fff; color: var(--noir); padding: 12px 14px; text-align: left; font: inherit; display: flex; flex-direction: column; gap: 4px; transition: transform 160ms var(--ease-out); }
+.sit-opt > b { font-family: var(--titre); font-size: 19px; }
+.sit-opt > span { font-size: 13px; color: #3E4B5C; line-height: 1.35; }
+.sit-opt .puces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.puces i { font-style: normal; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.puces .gain { background: #DDF3E5; color: #1F6B3E; } .puces .cout { background: #FCE3DD; color: #A2321B; }
+.sit-opt:active { transform: scale(0.98); }
+.sit-opt[disabled] { opacity: 0.55; }
+.fiche.mt { gap: 8px; }
+.mt-titre { margin: 0; text-align: center; font-family: var(--titre); font-weight: 700; font-size: 16px; letter-spacing: 0.12em; color: var(--brun); }
+.mt-score { margin: 0; text-align: center; font-family: var(--titre); font-weight: 700; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums; }
+.mt-score b { color: var(--orange); } .mt-score i { font-style: normal; color: #9AA8BA; margin: 0 8px; }
+.gz-tete { background: #F4EFE3; color: #2A2520; border-bottom: 3px double #2A2520; padding: calc(14px + env(safe-area-inset-top)) 18px 10px; display: flex; justify-content: space-between; gap: 10px; font: 700 13px Georgia, 'Times New Roman', serif; letter-spacing: 0.06em; }
+.gazette { flex: 1; min-height: 0; overflow-y: auto; background: #F4EFE3; color: #2A2520; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+.gazette h1 { margin: 0; font: 700 28px/1.15 Georgia, 'Times New Roman', serif; letter-spacing: -0.01em; }
+.chapeau { margin: 0; font: italic 15px/1.45 Georgia, serif; color: #4A423A; }
+.gz-notes h2, .gz-xp small { margin: 0 0 6px; font: 700 12px var(--texte); letter-spacing: 0.12em; color: #7A6F62; }
+.gz-notes { display: flex; flex-direction: column; gap: 6px; }
+.gz-note { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 8px 12px; }
+.gz-note.moi { box-shadow: inset 4px 0 0 var(--orange); }
+.gz-note .num { width: 30px; height: 30px; border-radius: 50%; background: var(--noir); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 14px var(--titre); }
+.gz-note .qui { min-width: 0; font-size: 14px; }
+.gz-note .qui em { font-style: normal; font-size: 12px; color: #7A6F62; }
+.gz-note small { display: block; font-size: 12px; color: #5A5148; }
+.gz-note .val { font: 700 24px var(--titre); font-variant-numeric: tabular-nums; }
+.gz-xp { background: var(--noir); color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.gz-xp div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gz-xp small { color: #9AA8BA; margin: 0; }
+.gz-xp b { font: 700 24px var(--titre); color: var(--led); }
+.gz-xp p { margin: 0; font-size: 13px; color: #C9D4E2; }
+@media (prefers-reduced-motion: reduce) { .ev.neuf, .alerte-tf, .sit { animation: none; } .dyn-barre i, .banc button, .sit-opt, .chg, #tf-jouer { transition: none; } }
+
+/* Fil : score après chaque action, Rioz et l'adversaire bien distingués */
+.ev .txt { flex: 1; }
+.ev .eqt { display: block; font: 700 10px var(--texte); letter-spacing: 0.1em; margin-bottom: 1px; }
+.ev.rioz { box-shadow: inset 4px 0 0 var(--orange); background: #FFF6EE; }
+.ev.rioz .eqt { color: #C2570B; }
+.ev.adv { box-shadow: inset 4px 0 0 #8FA3BD; background: #F1F4F8; }
+.ev.adv .eqt { color: #5A6B80; }
+.ev.match { background: transparent; box-shadow: inset 0 0 0 1px rgba(20,32,46,0.12); }
+.ev.pour.ic-but { box-shadow: inset 4px 0 0 var(--orange); }
+.ev .sc { flex-shrink: 0; align-self: center; font-family: var(--titre); font-weight: 600; font-size: 15px; color: #8A97A8; font-variant-numeric: tabular-nums; }
+.ev .sc i { font-style: normal; }
+.ev .sc i.vient { color: var(--noir); font-weight: 700; }
+.ev.rioz .sc i.vient { color: #C2570B; }
 
 </style>
 </head>
@@ -316,14 +442,16 @@ function possession(m, iAtt, choix, minute) {
   const eqs = [m.dom, m.ext], att = eqs[iAtt], def = eqs[1 - iAtt], alea = m.alea;
   const placee = alea() < BASE.placee;
   const p = probasAttaque(att, def, choix[iAtt], choix[1 - iAtt], placee);
-  const j = tireur(att, choix[iAtt], placee, alea);
+  let j = tireur(att, choix[iAtt], placee, alea);
+  // Match en direct : énergie, dynamique, exclusions, consignes et décisions ajustent la possession
+  if (m.ajuster) { j = m.ajuster(p, iAtt, j, placee) || j; p.pertes = Math.max(0.02, Math.min(0.4, p.pertes)); p.tir = Math.max(0.12, Math.min(0.9, p.tir)); }
   if (alea() < p.pertes) { noter(m, j, 'pertes'); m.evenements.push({ min: minute, eq: iAtt, type: 'perte', j: j.id }); return; }
   noter(m, j, 'tirs');
   if (alea() < p.tir) { noter(m, j, 'buts'); m.score[iAtt]++; m.evenements.push({ min: minute, eq: iAtt, type: 'but', j: j.id, placee }); return; }
   const r = alea(), gb = auPoste(def, 'GB');
   const type = r < 0.72 ? 'arret' : r < 0.85 ? 'poteau' : 'hors';
   if (type === 'arret' && gb) noter(m, gb, 'arrets');
-  m.evenements.push({ min: minute, eq: iAtt, type, j: j.id });
+  m.evenements.push({ min: minute, eq: iAtt, type, j: j.id, gb: gb && gb.id });
 }
 
 // Une séquence de 10 minutes : 8 à 11 possessions par équipe, en alternance
@@ -347,12 +475,411 @@ function simulerMatch(dom, ext, graine, choisirDom) {
   return m;
 }
 
+// Situations de décision en cours de match : le contexte du match les déclenche, chaque option a un gain et un coût.
+// quand(m) renvoie le contexte de la situation, ou null si elle ne se présente pas.
+// Les textes peuvent dépendre du contexte : fonction (m, ctx) => texte.
+
+const tx = (v, m, c) => typeof v === 'function' ? v(m, c) : v;
+const meilleurButeur = (m, i) => {
+  const eq = i === 0 ? m.dom : m.ext; let best = null;
+  for (const j of eq.joueurs) { const s = m.stats[j.id]; if (s && j.poste !== 'GB' && (!best || s.buts > m.stats[best.id].buts)) best = j; }
+  return best;
+};
+const ARRIERES = ['ARG', 'ARD', 'DC'];
+
+const SITUATIONS = [
+  {
+    id: 'tireur_chaud',
+    quand(m) { const j = meilleurButeur(m, 1); return j && m.t > 900 && m.stats[j.id].buts >= 5 ? { j: j.id } : null; },
+    badge: (m, c) => m.parId[c.j].num,
+    titre: (m, c) => `Leur n°${m.parId[c.j].num} en est à ${m.stats[c.j].buts} buts`,
+    texte: (m, c) => `${m.parId[c.j].nom} fait mal à ta défense ${SYSTEMES[m.choix[0].systeme].nom}. ${auPoste(m.dom, 'DC').nom}, ton demi-centre, te lance un regard depuis le terrain.`,
+    options: [
+      { titre: 'Défense stricte sur lui', desc: (m, c) => `${auPoste(m.dom, 'ARD').nom} le suit partout. Leur pivot respirera.`, gains: (m, c) => [`n°${m.parId[c.j].num} éteint`], couts: ['pivot libre'],
+        effet(m, c) { ajouterEffet(m, { att: 1, joueur: c.j, tir: -0.22 }, 900); ajouterEffet(m, { att: 1, tir: 0.025 }, 900); return `Défense stricte sur ${m.parId[c.j].nom}`; } },
+      { titre: 'Passer en 4-2', desc: 'Deux avancés sur leurs arrières, le centre s’ouvre.', gains: (m, c) => [ARRIERES.includes(m.parId[c.j].poste) ? 'arrières gênés' : 'tirs de loin coupés'], couts: ['fatigue +'],
+        effet(m, c) { m.choix[0].systeme = '4-2'; if (ARRIERES.includes(m.parId[c.j].poste)) ajouterEffet(m, { att: 1, joueur: c.j, tir: -0.12 }, 900); ajouterEffet(m, { eq: 0, fatigue: 1.25 }, 600); return 'Rioz passe en 4-2'; } },
+      { titre: 'Faire confiance', desc: (m) => `Tu gardes ta ${SYSTEMES[m.choix[0].systeme].nom} et tu remontes le moral de ${auPoste(m.dom, 'DC').nom}.`, gains: ['moral +'], couts: ['risque'],
+        effet(m, c) { m.dyn = Math.min(100, m.dyn + 12); ajouterEffet(m, { att: 1, joueur: c.j, tir: 0.04 }, 600); return 'Tu fais confiance à ta défense'; } }
+    ]
+  },
+  {
+    id: 'notre_chaud',
+    quand(m) { const j = meilleurButeur(m, 0); if (!j || m.t < 900) return null; const s = m.stats[j.id]; return s.buts >= 4 && s.buts / s.tirs >= 0.7 ? { j: j.id } : null; },
+    badge: (m, c) => m.parId[c.j].num,
+    titre: (m, c) => `${m.parId[c.j].nom} est en feu`,
+    texte: (m, c) => { const s = m.stats[c.j]; return `${s.buts} buts sur ${s.tirs} tirs. Il réclame le ballon à chaque attaque, et leur défense commence à le repérer.`; },
+    options: [
+      { titre: 'Le servir à fond', desc: 'Toutes les attaques passent par lui.', gains: ['plus de tirs pour lui'], couts: ['jeu prévisible'],
+        effet(m, c) { ajouterEffet(m, { att: 0, servir: c.j, part: 0.4 }, 600); ajouterEffet(m, { att: 0, pertes: 0.02 }, 600); return `Tous les ballons pour ${m.parId[c.j].nom}`; } },
+      { titre: 'Continuer à varier', desc: 'Il reste une option parmi d’autres.', gains: ['équilibre'], couts: [],
+        effet(m) { ajouterEffet(m, { att: 0, tir: 0.015 }, 600); return 'Rioz continue de varier'; } },
+      { titre: 'Le ménager', desc: 'Deux minutes de souffle pour qu’il finisse fort.', gains: ['énergie +'], couts: ['moins de buts'],
+        effet(m, c) { const j = m.parId[c.j]; j.energie = Math.min(100, j.energie + 25); ajouterEffet(m, { att: 0, tir: -0.02 }, 180); return `${j.nom} souffle un peu`; } }
+    ]
+  },
+  {
+    id: 'arbitre',
+    quand(m) { const n = m.dom.joueurs.reduce((s, j) => s + (m.exclusions[j.id] || 0), 0); return n >= 2 && m.t > 600 ? { n } : null; },
+    badge: () => '2’',
+    titre: (m, c) => `${c.n} exclusions pour Rioz`,
+    texte: 'L’arbitre siffle tout, le banc s’agite. Ta défense doit choisir entre prudence et engagement.',
+    options: [
+      { titre: 'Calmer les gars', desc: 'On défend en reculant, sans contact.', gains: ['moins d’exclusions'], couts: ['moins de ballons volés'],
+        effet(m) { m.choix[0].agressivite = 'calme'; return 'Rioz défend plus calmement'; } },
+      { titre: 'On ne lâche rien', desc: 'Défense agressive, au contact.', gains: ['ballons volés +'], couts: ['exclusions +'],
+        effet(m) { m.choix[0].agressivite = 'agressive'; return 'Rioz durcit sa défense'; } },
+      { titre: 'Parler à l’arbitre', desc: 'Calmement, à la pause de jeu. Ça passe ou ça casse.', gains: ['arbitrage plus clément'], couts: ['avertissement possible'],
+        effet(m) { if (m.alea() < 0.55) { ajouterEffet(m, { eq: 0, exclusion: -0.015 }, 1200); return 'L’arbitre t’écoute : il sera plus patient'; } m.dyn -= 10; return 'Avertissement pour le banc de Rioz'; } }
+    ]
+  },
+  {
+    id: 'fin_serree',
+    quand(m) { const d = m.score[0] - m.score[1]; return m.t >= 3180 && Math.abs(d) <= 2 ? { d } : null; },
+    badge: () => '!',
+    titre: (m, c) => c.d > 0 ? 'Fin de match : il faut tenir' : c.d < 0 ? 'Fin de match : il faut revenir' : 'Fin de match : tout est à faire',
+    texte: m => `${mmss(DUREE_MATCH - m.t)} à jouer, ${m.score[0]} · ${m.score[1]}. La salle retient son souffle.`,
+    options: [
+      { titre: 'Attaque longue', desc: 'On fait tourner, on use le chrono.', gains: ['moins de pertes'], couts: ['moins de tirs'],
+        effet(m) { m.consigne = 'placee'; ajouterEffet(m, { att: 0, pertes: -0.03 }, 420); return 'Rioz gère le chrono'; } },
+      { titre: 'Tout donner à 7 contre 6', desc: 'Ton gardien sort, un joueur de champ en plus.', gains: ['tir +'], couts: ['but vide en face'],
+        effet(m) { ajouterEffet(m, { att: 0, tir: 0.09 }, 420); ajouterEffet(m, { att: 1, tir: 0.14 }, 420); return 'Rioz attaque à 7 contre 6'; } },
+      { titre: 'Défense haute', desc: 'On monte sur leurs arrières pour voler des ballons.', gains: ['ballons volés +'], couts: ['fatigue +'],
+        effet(m) { ajouterEffet(m, { att: 1, pertes: 0.07 }, 420); ajouterEffet(m, { eq: 0, fatigue: 1.4 }, 420); return 'Rioz défend très haut'; } }
+    ]
+  },
+  {
+    id: 'mene',
+    quand(m) { const d = m.score[1] - m.score[0]; return m.t > 1200 && m.t < 3000 && d >= 4 ? { d } : null; },
+    badge: (m, c) => '−' + c.d,
+    titre: (m, c) => `Rioz est mené de ${c.d} buts`,
+    texte: 'Les têtes baissent sur le terrain. Ton équipe attend un signe de son entraîneur-joueur.',
+    options: [
+      { titre: 'Défense individuelle', desc: 'Chacun prend son homme, sur tout le terrain.', gains: ['ballons volés +'], couts: ['duels ouverts'],
+        effet(m) { m.choix[0].systeme = 'individuelle'; ajouterEffet(m, { att: 1, pertes: 0.05 }, 600); ajouterEffet(m, { eq: 0, fatigue: 1.3 }, 600); return 'Rioz passe en individuelle'; } },
+      { titre: 'Rester patient', desc: 'Le match est long, on garde notre plan.', gains: ['calme'], couts: ['retard qui dure'],
+        effet(m) { ajouterEffet(m, { att: 0, pertes: -0.02 }, 600); return 'Rioz reste patient'; } },
+      { titre: 'Secouer l’équipe', desc: 'Tu cries depuis tes buts. Ça réveille, ça fatigue.', gains: ['dynamique +'], couts: ['énergie −'],
+        effet(m) { m.dyn = Math.min(100, Math.max(0, m.dyn) + 25); for (const j of champ(m.dom)) j.energie = Math.max(5, j.energie - 6); return 'Cognard secoue toute l’équipe'; } }
+    ]
+  },
+  {
+    id: 'gardien_difficulte',
+    quand(m) { const gb = auPoste(m.dom, 'GB'); if (!gb.moi) return null; const a = (m.stats[gb.id] || { arrets: 0 }).arrets, e = m.encaisses[gb.id] || 0; return a + e >= 12 && a / (a + e) < 0.24 ? { pct: Math.round(a / (a + e) * 100) } : null; },
+    badge: (m, c) => c.pct + '%',
+    titre: 'Rien ne rentre dans tes gants',
+    texte: (m, c) => `${c.pct} % d’arrêts. Ton remplaçant s’échauffe derrière le banc et te regarde.`,
+    options: [
+      { titre: 'Rester dans les buts', desc: 'Tu es le capitaine, tu ne lâches pas.', gains: ['moral +'], couts: ['risque'],
+        effet(m) { m.dyn = Math.min(100, m.dyn + 6); ajouterEffet(m, { att: 1, tir: -0.02 }, 600); return 'Cognard reste dans ses buts'; } },
+      { titre: 'Laisser ta place au n°12', desc: 'Un regard neuf sur leurs tireurs.', gains: ['gardien frais'], couts: ['tu sors'],
+        effet(m) { const moi = auPoste(m.dom, 'GB'), r = remplacants(m.dom, 'GB')[0]; if (r) { moi.titulaire = false; r.titulaire = true; return `${r.nom} remplace Cognard dans les buts`; } return 'Pas de remplaçant : Cognard reste'; } },
+      { titre: 'Avancer d’un pas', desc: 'Tu fermes les angles des tireurs de loin.', gains: ['tirs de loin coupés'], couts: ['lobs possibles'],
+        effet(m) { ajouterEffet(m, { att: 1, tir: -0.035 }, 600); return 'Cognard joue plus haut dans sa zone'; } }
+    ]
+  },
+  {
+    id: 'crampe',
+    quand(m) { if (m.t < MI_TEMPS + 300) return null; const j = champ(m.dom).find(x => x.energie < 50); return j && m.alea() < 0.5 ? { j: j.id } : null; },
+    badge: (m, c) => m.parId[c.j].num,
+    titre: (m, c) => `${m.parId[c.j].nom} se tient le mollet`,
+    texte: (m, c) => `Une crampe, sans doute. Il lui reste ${Math.round(m.parId[c.j].energie)} % d’énergie et il te fait signe que ça va.`,
+    options: [
+      { titre: 'Le sortir', desc: 'Son remplaçant entre tout de suite.', gains: ['sans risque'], couts: ['moins fort au poste'],
+        effet(m, c) { const j = m.parId[c.j], r = remplacants(m.dom, j.poste)[0]; if (r) { j.titulaire = false; r.titulaire = true; return `${r.nom} remplace ${j.nom}`; } return `${j.nom} reste, faute de remplaçant`; } },
+      { titre: 'Il serre les dents', desc: 'Il connaît son corps. Normalement.', gains: ['il reste'], couts: ['blessure possible'],
+        effet(m, c) { const j = m.parId[c.j]; if (m.alea() < 0.3) { const r = remplacants(m.dom, j.poste)[0]; j.energie = 5; if (r) { j.titulaire = false; r.titulaire = true; } return `${j.nom} doit sortir finalement`; } return `${j.nom} serre les dents et reste`; } },
+      { titre: 'Le soigner au temps mort', desc: 'Tu poses un temps mort pour l’étirer.', gains: ['énergie +25'], couts: ['1 temps mort'], possible: m => tmPossible(m),
+        effet(m, c) { const j = m.parId[c.j]; m.tm[0]--; m.tmMi[0][1]++; j.energie = Math.min(100, j.energie + 25); return `Temps mort Rioz : on étire ${j.nom}`; } }
+    ]
+  },
+  {
+    id: 'public',
+    quand(m) { return m.serie >= 3 && m.t > 600 ? { n: m.serie } : null; },
+    badge: (m, c) => c.n + '-0',
+    titre: 'La salle se lève',
+    texte: (m, c) => `${c.n} buts d’affilée pour Rioz. Les tribunes tapent des pieds, l’adversaire doute.`,
+    options: [
+      { titre: 'Faire monter le public', desc: 'Les bras en l’air depuis tes buts.', gains: ['dynamique +'], couts: ['excès de confiance'],
+        effet(m) { m.dyn = Math.min(100, m.dyn + 20); ajouterEffet(m, { att: 0, pertes: 0.015 }, 300); return 'La salle de Rioz explose'; } },
+      { titre: 'Garder la tête froide', desc: 'On reste concentré sur le plan.', gains: ['moins de pertes'], couts: [],
+        effet(m) { ajouterEffet(m, { att: 0, pertes: -0.025 }, 300); return 'Rioz garde la tête froide'; } },
+      { titre: 'Accélérer maintenant', desc: 'On enfonce le clou en jouant vite.', gains: ['plus de ballons'], couts: ['fatigue +'],
+        effet(m) { m.consigne = 'vite'; return 'Rioz accélère pour enfoncer le clou'; } }
+    ]
+  }
+];
+
+// Match en direct : le moteur joué possession par possession, sans affichage.
+// Le banc (temps morts, changements, défense, consignes), l'énergie, la dynamique, les exclusions,
+// les situations de décision et la place des temps forts s'y branchent.
+
+const DUREE_MATCH = 3600, MI_TEMPS = 1800; // en secondes de jeu
+const CONSIGNES = {
+  equilibre: { nom: 'Équilibre', aide: 'On joue nos systèmes, sans forcer.', duree: [26, 38], pertes: 0, tir: 0, fatigue: 1, plan: null },
+  vite: { nom: 'Jouer vite', aide: 'Plus de ballons et de contre-attaques. Plus de pertes, plus de fatigue.', duree: [18, 27], pertes: 0.03, tir: 0.01, fatigue: 1.3, plan: null },
+  placee: { nom: 'Attaque placée', aide: 'Moins de pertes, moins de ballons. Repose les jambes.', duree: [34, 46], pertes: -0.04, tir: 0, fatigue: 0.8, plan: null },
+  aile: { nom: 'Chercher l’aile', aide: 'Décalages vers les ailiers.', duree: [26, 38], pertes: 0, tir: 0, fatigue: 1, plan: [{ poste: 'DC', action: 'decalage' }, { poste: 'AG', action: 'tir_aile' }] },
+  pivot: { nom: 'Servir le pivot', aide: 'Passes dans le dos de la défense.', duree: [26, 38], pertes: 0.01, tir: 0, fatigue: 1, plan: [{ poste: 'DC', action: 'passe_dos' }, { poste: 'PIV', action: 'tir_pivot' }] },
+  neuf: { nom: 'Tirer de loin', aide: 'Arrières en suspension à 9 m.', duree: [24, 34], pertes: -0.01, tir: 0, fatigue: 1, plan: [{ poste: 'DC', action: 'passe' }, { poste: 'ARG', action: 'suspension' }] }
+};
+const MESSAGES_TM = {
+  respirer: { nom: 'On respire', aide: 'Leur temps fort est cassé, tout le monde récupère 10 % d’énergie.' },
+  attaquer: { nom: 'On attaque leur défense', aide: '+5 % de réussite au tir pendant 5 minutes.' },
+  defendre: { nom: 'On serre derrière', aide: '−5 % de réussite pour leurs tirs pendant 5 minutes.' }
+};
+const LECTURE_ZONE = { '9m': 'tirs de loin', aile: 'les ailes', pivot: 'le pivot', penetration: 'les pénétrations', centre: 'le centre', croise: 'les croisés' };
+
+const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
+const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && j.poste === poste);
+
+// Rioz : en attendant l'effectif réel (étape 3), un effectif fictif dont le gardien titulaire est toi
+function equipeRioz(alea, niveau) {
+  const eq = genererEquipe('Rioz', 'RIO', niveau || 60, alea), gb = eq.joueurs.find(j => j.poste === 'GB' && j.titulaire);
+  gb.nom = 'Cognard'; gb.moi = true; gb.def = Math.max(gb.def, 62);
+  return eq;
+}
+function nouveauDirect(dom, ext, graine) {
+  const m = nouveauMatch(dom, ext, graine);
+  Object.assign(m, {
+    t: 0, iAtt: 0, bloc: -1, fini: false, miTempsFaite: false, attente: null,
+    choix: [{ systeme: '6-0', agressivite: 'normale', plan: PLANS_TYPES[0] }, choixAdversaire(m.alea)],
+    consigne: 'equilibre', dyn: 0, excl: [[], []], tm: [3, 3], tmMi: [[0, 0], [0, 0]], tmAdvT: -9999,
+    effets: [], fil: [], vues: {}, nbSituations: 0, derniereSituation: -9999, tempsForts: 0, dernierTF: -9999,
+    serie: 0, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
+    parId: {}, passes: {}, encaisses: {}, exclusions: {}
+  });
+  [dom, ext].forEach((eq, i) => eq.joueurs.forEach(j => { j.energie = 100; j.equipe = i; m.parId[j.id] = j; }));
+  m.ajuster = (p, iAtt, j) => ajusterDirect(m, p, iAtt, j);
+  return m;
+}
+
+const effetsActifs = m => m.effets.filter(e => e.fin > m.t);
+function ajouterEffet(m, e, duree) { m.effets.push(Object.assign({ fin: m.t + duree }, e)); }
+// Pénalité de fatigue d'une équipe : rien au-dessus de 75 % d'énergie moyenne
+const penaliteFatigue = eq => Math.max(0, 75 - moyenne(champ(eq).map(j => j.energie))) * 0.002;
+const nbExclus = (m, i) => m.excl[i].filter(f => f > m.t).length;
+
+// Ajuste une possession : fatigue, dynamique, exclusions, consigne, avantage du terrain, décisions en cours
+function ajusterDirect(m, p, iAtt, j) {
+  const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
+  const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
+  p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
+  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01;
+  const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
+  p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
+  if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
+  for (const e of effetsActifs(m)) {
+    if (e.att !== iAtt) continue;
+    if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
+    if (e.joueur && e.joueur !== j.id) continue;
+    p.tir += e.tir || 0; p.pertes += e.pertes || 0;
+  }
+  return j;
+}
+
+// L'adversaire : change de plan toutes les 10 minutes, fait tourner ses joueurs fatigués, prend un temps mort quand Rioz s'envole
+function iaAdversaire(m, lignes) {
+  const bloc = Math.floor(m.t / 600);
+  if (bloc !== m.bloc) {
+    m.bloc = bloc; m.seq = bloc;
+    if (bloc === 0) return; // le plan de départ est celui que ton staff a lu avant le match
+    const n = choixAdversaire(m.alea); m.choix[1].plan = n.plan;
+    if (m.alea() < 0.4) m.choix[1].systeme = n.systeme;
+    m.choix[1].agressivite = n.agressivite;
+    for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) { j.titulaire = false; r.titulaire = true; } }
+  }
+  const mi = m.t < MI_TEMPS ? 0 : 1;
+  if (m.dyn > 42 && m.tm[1] > 0 && m.tmMi[1][mi] < 2 && m.t - m.tmAdvT > 600) {
+    m.tm[1]--; m.tmMi[1][mi]++; m.tmAdvT = m.t; m.dyn = 0;
+    lignes.push(ligne(m, 'tm', 'neutre', `Temps mort ${m.ext.nom} : ils cassent votre élan`, false, 1));
+  }
+}
+
+// eq : équipe qui fait l'action (0 Rioz, 1 adversaire, null pour le match) ; sc : le score juste après l'action
+const ligne = (m, ic, ton, txt, fort, eq) => ({ min: Math.min(60, Math.floor(m.t / 60) + 1), ic, ton, txt, fort: !!fort, eq: eq == null ? null : eq, sc: m.score.slice() });
+const nomJ = (m, j) => j.equipe === 1 ? `${j.nom} (n°${j.num})` : j.nom;
+
+// Une possession jouée et racontée. Renvoie les lignes du fil à afficher.
+function avancerDirect(m) {
+  if (m.fini || m.attente) return [];
+  const lignes = [];
+  iaAdversaire(m, lignes);
+  const iAtt = m.iAtt, att = iAtt === 0 ? m.dom : m.ext, c = CONSIGNES[m.consigne];
+  m.choix[0].plan = c.plan || PLANS_TYPES[m.bloc % PLANS_TYPES.length];
+  const [d0, d1] = iAtt === 0 ? c.duree : [24, 38], duree = d0 + m.alea() * (d1 - d0);
+  // exclusion : faute du défenseur avant la possession
+  const iDef = 1 - iAtt, agr = m.choix[iDef].agressivite;
+  let pExcl = 0.024 + (agr === 'agressive' ? 0.02 : agr === 'calme' ? -0.012 : 0);
+  for (const e of effetsActifs(m)) if (e.exclusion && e.eq === iDef) pExcl += e.exclusion;
+  if (m.alea() < pExcl && nbExclus(m, iDef) < 2) {
+    const fautif = smPioche(m.alea, champ(iDef === 0 ? m.dom : m.ext));
+    m.excl[iDef].push(m.t + 120); m.exclusions[fautif.id] = (m.exclusions[fautif.id] || 0) + 1;
+    lignes.push(ligne(m, 'excl', iDef === 0 ? 'contre' : 'pour', `2 minutes pour ${nomJ(m, fautif)}${smPioche(m.alea, [' (bras tendu)', ' (ceinturage)', '', ' (passage en force défensif)'])}`, true, iDef));
+    m.dyn += iDef === 0 ? -5 : 5;
+  }
+  possession(m, iAtt, m.choix, Math.floor(m.t / 60) + 1);
+  const e = m.evenements[m.evenements.length - 1], j = m.parId[e.j];
+  const gbDef = auPoste(iAtt === 0 ? m.ext : m.dom, 'GB');
+  e.sept = (e.type === 'but' || e.type === 'arret') && m.alea() < 0.09;
+  if (e.type === 'but') {
+    m.encaisses[gbDef.id] = (m.encaisses[gbDef.id] || 0) + 1;
+    let passeur = null;
+    if (!e.sept && m.alea() < 0.55) { passeur = smPioche(m.alea, champ(att).filter(x => x !== j)); m.passes[passeur.id] = (m.passes[passeur.id] || 0) + 1; }
+    const s = m.stats[j.id].buts;
+    m.dyn += iAtt === 0 ? 12 : -12; m.serie = iAtt === 0 ? Math.max(1, m.serie + 1) : Math.min(-1, m.serie - 1);
+    const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
+    lignes.push(ligne(m, 'but', iAtt === 0 ? 'pour' : 'contre', txt, true, iAtt));
+  } else if (e.type === 'arret') {
+    m.dyn += iAtt === 1 ? 7 : -5;
+    const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;
+    const txt = e.sept ? `${nomJ(m, gb)} arrête le 7 m de ${nomJ(m, j)} !` : moi ? smPioche(m.alea, [`Arrêt de ${gb.nom} à bout portant !`, `Parade de ${gb.nom} sur le tir de ${nomJ(m, j)}`, `${gb.nom} ferme son angle`]) : `Arrêt de ${nomJ(m, gb)} devant ${nomJ(m, j)}`;
+    lignes.push(ligne(m, 'arret', iAtt === 1 ? 'pour' : 'contre', txt, moi || e.sept, 1 - iAtt));
+  } else if (e.type === 'poteau') {
+    lignes.push(ligne(m, 'rate', 'neutre', `Poteau pour ${nomJ(m, j)}`, false, iAtt));
+  } else if (e.type === 'perte') {
+    m.dyn += iAtt === 0 ? -4 : 4;
+    if (m.alea() < 0.6) lignes.push(ligne(m, 'perte', 'neutre', iAtt === 0 ? smPioche(m.alea, [`Perte de balle de ${j.nom}`, `Passage en force de ${j.nom}`, `Marcher sifflé contre ${j.nom}`]) : `Ballon récupéré sur ${nomJ(m, j)}`, false, 0));
+  }
+  m.dyn = Math.max(-100, Math.min(100, m.dyn * 0.96));
+  // énergie : les joueurs sur le terrain s'usent, les remplaçants récupèrent
+  const minutes = duree / 60;
+  for (const [i, eq] of [[0, m.dom], [1, m.ext]]) {
+    let f = i === 0 ? c.fatigue : 1;
+    for (const x of effetsActifs(m)) if (x.fatigue && x.eq === i) f *= x.fatigue;
+    for (const p of eq.joueurs) if (p.poste !== 'GB') p.energie = p.titulaire ? Math.max(5, p.energie - minutes * 1.05 * f) : Math.min(100, p.energie + minutes * 2);
+  }
+  const avant = m.t; m.t += duree; m.iAtt = 1 - iAtt;
+  const ecart = m.score[0] - m.score[1];
+  m.pireEcart = Math.min(m.pireEcart, ecart); if (m.t > MI_TEMPS) m.pireEcart2 = Math.min(m.pireEcart2, ecart);
+  if (avant < MI_TEMPS && m.t >= MI_TEMPS) { m.t = MI_TEMPS; m.iAtt = 1; m.excl = [[], []]; m.attente = { type: 'mitemps' }; lignes.push(ligne(m, 'mt', 'neutre', `Mi-temps : ${m.score[0]} · ${m.score[1]}`, true)); return lignes; }
+  if (m.t >= DUREE_MATCH) { m.t = DUREE_MATCH; m.fini = true; finDirect(m); lignes.push(ligne(m, 'fin', 'neutre', `Fin du match : ${m.score[0]} · ${m.score[1]}`, true)); return lignes; }
+  // un temps fort après une récupération de Rioz (arrêt de ton gardien ou ballon perdu par eux)
+  const recup = iAtt === 1 && (e.type === 'arret' || e.type === 'perte');
+  if (recup && m.tempsForts < 2 && m.t - m.dernierTF > 900 && m.t > 300) {
+    const p = m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16;
+    if (m.alea() < p) {
+      const ailier = auPoste(m.dom, m.alea() < 0.5 ? 'AG' : 'AD'), gb = auPoste(m.dom, 'GB');
+      m.attente = { type: 'tf', ailier: ailier.id, relanceur: gb.id, vol: e.type === 'perte', contexte: e.type === 'arret' ? `${gb.nom} arrête et relance, ${ailier.nom} part seul à l’aile` : `Ballon volé, ${ailier.nom} part seul à l’aile` };
+      return lignes;
+    }
+  }
+  // une situation de décision, de temps en temps
+  if (m.nbSituations < 3 && m.t - m.derniereSituation > 480 && m.alea() < 0.3) {
+    for (const s of SITUATIONS) {
+      if (m.vues[s.id]) continue;
+      const ctx = s.quand(m); if (!ctx) continue;
+      m.vues[s.id] = true; m.nbSituations++; m.derniereSituation = m.t;
+      m.attente = { type: 'situation', id: s.id, ctx }; break;
+    }
+  }
+  return lignes;
+}
+
+// ---------- Le banc ----------
+const tmPossible = m => m.tm[0] > 0 && m.tmMi[0][m.t < MI_TEMPS ? 0 : 1] < 2 && !m.fini;
+function tempsMort(m, message) {
+  if (!tmPossible(m) || !MESSAGES_TM[message]) return null;
+  m.tm[0]--; m.tmMi[0][m.t < MI_TEMPS ? 0 : 1]++; m.dyn = Math.max(0, m.dyn);
+  if (message === 'respirer') for (const j of m.dom.joueurs) j.energie = Math.min(100, j.energie + 10);
+  if (message === 'attaquer') ajouterEffet(m, { att: 0, tir: 0.05 }, 300);
+  if (message === 'defendre') ajouterEffet(m, { att: 1, tir: -0.05 }, 300);
+  return ligne(m, 'tm', 'neutre', `Temps mort Rioz : « ${MESSAGES_TM[message].nom} »`, false, 0);
+}
+function changer(m, idSortant, idEntrant) {
+  const s = m.parId[idSortant], e = m.parId[idEntrant];
+  if (!s || !e || !s.titulaire || e.titulaire || s.poste !== e.poste) return null;
+  s.titulaire = false; e.titulaire = true;
+  return ligne(m, 'chg', 'neutre', `${e.nom} entre à la place de ${s.nom}`, false, 0);
+}
+function choisirDefense(m, systeme) { if (!SYSTEMES[systeme] || m.choix[0].systeme === systeme) return null; m.choix[0].systeme = systeme; return ligne(m, 'chg', 'neutre', `Rioz passe en défense ${SYSTEMES[systeme].nom}`, false, 0); }
+function choisirConsigne(m, cle) { if (!CONSIGNES[cle] || m.consigne === cle) return null; m.consigne = cle; return ligne(m, 'chg', 'neutre', `Consigne : ${CONSIGNES[cle].nom.toLowerCase()}`, false, 0); }
+// Ce que ton staff lit de leur jeu : la zone où ils concluent, le point faible de leur défense
+function lectureAdverse(m) {
+  const z = zonePlan(m.choix[1].plan), s = SYSTEMES[m.choix[1].systeme];
+  return { attaque: LECTURE_ZONE[z], zone: z, defense: s.nom === 'Individuelle' ? 'individuelle' : s.nom, faible: s.faible.map(x => LECTURE_ZONE[x]).join(' et ') || 'les duels', fort: s.fort.map(x => LECTURE_ZONE[x]).join(' et ') || 'rien de précis' };
+}
+
+// ---------- Temps fort et situations ----------
+function resoudreTF(m, reussi) {
+  const a = m.attente; if (!a || a.type !== 'tf') return null;
+  const j = m.parId[a.ailier]; m.attente = null; m.tempsForts++; m.dernierTF = m.t; m.iAtt = 1; m.t += 8;
+  noter(m, j, 'tirs'); m.tfResultats.push(reussi);
+  if (reussi) { noter(m, j, 'buts'); m.score[0]++; m.dyn = Math.min(100, m.dyn + 15); m.encaisses[auPoste(m.ext, 'GB').id] = (m.encaisses[auPoste(m.ext, 'GB').id] || 0) + 1; m.evenements.push({ min: Math.floor(m.t / 60) + 1, eq: 0, type: 'but', j: j.id, tf: true }); return ligne(m, 'but', 'pour', `Contre-attaque conclue par ${j.nom} !`, true, 0); }
+  m.dyn -= 3; return ligne(m, 'rate', 'neutre', `Contre-attaque de ${j.nom} manquée`, true, 0);
+}
+function choisirSituation(m, iOption) {
+  const a = m.attente; if (!a || a.type !== 'situation') return null;
+  const s = SITUATIONS.find(x => x.id === a.id), o = s.options[iOption]; if (!o || (o.possible && !o.possible(m))) return null;
+  m.attente = null;
+  const txt = o.effet(m, a.ctx) || o.titre;
+  m.journal.push({ min: Math.floor(m.t / 60) + 1, situation: s.id, choix: o.titre, txt });
+  return ligne(m, 'decision', 'neutre', txt, true, 0);
+}
+const reprendre = m => { if (m.attente && m.attente.type === 'mitemps') { m.attente = null; m.miTempsFaite = true; } };
+
+// ---------- Fin de match : notes, journal, expérience de ton gardien ----------
+function notesMatch(m) {
+  const l = [];
+  for (const j of m.dom.joueurs) {
+    const s = m.stats[j.id] || { buts: 0, tirs: 0, arrets: 0, pertes: 0 }, pd = m.passes[j.id] || 0, ex = m.exclusions[j.id] || 0;
+    if (j.poste === 'GB') {
+      const enc = m.encaisses[j.id] || 0, tirs = s.arrets + enc; if (tirs < 5) continue;
+      const pct = s.arrets / tirs;
+      l.push({ j, note: Math.max(3, Math.min(9.5, 3.5 + pct * 11)), ligne: `${s.arrets} arrêts, ${Math.round(pct * 100)} %` });
+    } else {
+      if (!s.tirs && !pd && !s.pertes) continue;
+      const note = 5.6 + s.buts * 0.35 - (s.tirs - s.buts) * 0.22 + pd * 0.25 - s.pertes * 0.25 - ex * 0.3;
+      const morceaux = [`${s.buts} but${s.buts > 1 ? 's' : ''} sur ${s.tirs}`]; if (pd) morceaux.push(`${pd} passe${pd > 1 ? 's' : ''} déc.`); if (ex) morceaux.push(`${ex * 2} min`);
+      l.push({ j, note: Math.max(3, Math.min(9.5, note)), ligne: morceaux.join(', ') });
+    }
+  }
+  return l.sort((a, b) => b.note - a.note);
+}
+function finDirect(m) {
+  const [a, b] = m.score, gb = m.dom.joueurs.find(j => j.moi), s = gb && m.stats[gb.id] || { arrets: 0 };
+  m.xp = (a > b ? 40 : a === b ? 20 : 8) + s.arrets * 6 + m.tfResultats.filter(Boolean).length * 15 + m.journal.length * 5;
+}
+// Le titre du journal local, selon le scénario du match
+function gazette(m) {
+  const [a, b] = m.score, adv = m.ext.nom, d = a - b, notes = notesMatch(m), heros = notes[0], moi = notes.find(n => n.j.moi);
+  let titre;
+  if (d > 0 && m.pireEcart2 <= -3) titre = `Rioz renverse ${adv} dans un final fou`;
+  else if (d >= 6) titre = smPioche(m.alea, [`Rioz déroule face à ${adv}`, `Démonstration riolaise contre ${adv}`]);
+  else if (d > 0) titre = `Rioz s’impose sur le fil face à ${adv}`;
+  else if (d === 0) titre = `Rioz et ${adv} se quittent dos à dos`;
+  else if (d >= -2) titre = `Rioz tombe de peu face à ${adv}`;
+  else titre = `Soirée difficile pour Rioz face à ${adv}`;
+  const debut = d > 0 && m.pireEcart2 <= -3 ? `Mené de ${-m.pireEcart2} buts en deuxième mi-temps, le Pays Riolais s’impose` : d > 0 ? 'Le Pays Riolais l’emporte' : d === 0 ? 'Le Pays Riolais partage les points' : 'Le Pays Riolais s’incline';
+  const merite = !heros ? '' : d < 0 ? (heros.j.moi ? `malgré un ${heros.j.nom} intraitable` : `malgré ${heros.j.nom} (${heros.ligne})`) : heros.j.moi ? `grâce à un ${heros.j.nom} intraitable` : `porté par ${heros.j.nom} (${heros.ligne})`;
+  let chapeau = `${debut} ${a}-${b}${merite ? ' ' + merite : ''}.`;
+  const dec = m.journal[m.journal.length - 1];
+  if (dec) chapeau += ` Le tournant ? À la ${dec.min}e, le coach a tranché : ${dec.txt.charAt(0).toLowerCase() + dec.txt.slice(1)}.`;
+  else if (moi && !heros.j.moi) chapeau += ` Dans les buts, ${moi.j.nom} signe ${moi.ligne}.`;
+  return { titre, chapeau, notes: notes.slice(0, 4).concat(moi && notes.indexOf(moi) >= 4 ? [moi] : []) };
+}
+
+// Match en direct sans joueur humain : chaque attente reçoit une réponse automatique (tests, robots)
+function simulerDirect(dom, ext, graine, joueur) {
+  const m = nouveauDirect(dom, ext, graine);
+  let garde = 0;
+  while (!m.fini && garde++ < 1000) {
+    avancerDirect(m);
+    if (!m.attente) continue;
+    if (m.attente.type === 'mitemps') reprendre(m);
+    else if (m.attente.type === 'tf') resoudreTF(m, joueur ? joueur.tf(m) : m.alea() < 0.5);
+    else if (m.attente.type === 'situation') choisirSituation(m, joueur ? joueur.situation(m) : 0);
+  }
+  return m;
+}
+
 // Outils communs aux écrans
 const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v5';
+const VERSION_SM = 'v6';
 function afficherAccueil() {
   document.getElementById('app').innerHTML = `
     <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Saison 1 · Honneur</span></header>
@@ -363,11 +890,13 @@ function afficherAccueil() {
       <p>Entraîneur-joueur et gardien du Pays Riolais HB : fais grandir le club, de l’Honneur jusqu’à la Starligue.</p>
     </main>
     <div class="actions">
-      <button class="btn principal" type="button" id="tf">Temps fort : contre-attaque</button>
-      <p class="aide">Premier temps fort jouable. La semaine de jeu arrive ensuite.</p>
+      <button class="btn principal" type="button" id="jouer">Jouer un match</button>
+      <button class="btn second" type="button" id="tf">Temps fort : contre-attaque</button>
+      <p class="aide">Un match en direct contre un club de la poule. La semaine de jeu arrive ensuite.</p>
     </div>
     <div class="version">Sept Mètres ${VERSION_SM}</div>`;
   document.getElementById('tf').onclick = lancerContreAttaque;
+  document.getElementById('jouer').onclick = afficherAvantMatch;
 }
 
 // Temps fort « Contre-attaque » en vue subjective : tu es l'ailier.
@@ -492,7 +1021,7 @@ const lisse = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 // ---------- Écran et boutons ----------
 function tfEcran(contexte) {
-  app().innerHTML = `<header class="score"><span class="eq">RIO</span><span class="pts"><b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}</span><span class="eq ext">${TF.adv}</span>
+  app().innerHTML = `<header class="score"><span class="eq">RIOZ</span><span class="pts"><b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}</span><span class="eq ext">${TF.adv}</span>
     <span class="temps">${TF.minute}’ · Contre-attaque</span></header><div class="liseré"></div>
     <main class="ecran-m tf"><p class="tf-ctx" id="tf-ctx">${contexte}</p>
     <div class="tf-scene"><canvas id="tf-canvas" width="${W * 2}" height="${H * 2}" aria-label="Vue subjective de l’ailier"></canvas><div class="tf-verdict" id="tf-verdict"></div></div>
@@ -503,9 +1032,11 @@ const tfCtx = html => { document.getElementById('tf-ctx').innerHTML = html; };
 function verdict(txt, ton) { const v = document.getElementById('tf-verdict'); if (!v) return; v.textContent = txt; v.className = 'tf-verdict on ' + (ton || ''); setTimeout(() => { if (v) v.className = 'tf-verdict'; }, 900 / TFX); }
 
 // ---------- Le temps fort ----------
-async function lancerContreAttaque() {
+// opts (depuis un match) : score, adv, minute, ailier { nom, note, cote }, relanceur, fin(reussi)
+async function lancerContreAttaque(opts) {
+  opts = opts && opts.fin ? opts : {};
   const alea = Math.random;
-  const cote = alea() < 0.5 ? -1 : 1; // aile gauche ou droite
+  const cote = opts.ailier ? opts.ailier.cote : alea() < 0.5 ? -1 : 1; // aile gauche ou droite
   Object.assign(TF, {
     score: [19 + Math.floor(alea() * 6), 0], adv: smPioche(alea, ['LUR', 'CHE', 'MAI', 'DCE', 'VAL']), minute: 20 + Math.floor(alea() * 35),
     camX: cote * 8.5, camZ: 34, gbX: 0, gbZ: 0.4, gbPose: 'garde', gbOuv: 0, defZ: null, defX: 0, balle: null, anneau: 0, tenu: false, filet: null, flash: 0, course: false,
@@ -514,7 +1045,10 @@ async function lancerContreAttaque() {
     gardien: smPioche(alea, [{ type: 'sortie', nom: 'sort vite et ouvre les bras', bon: 'lob' }, { type: 'ligne', nom: 'reste sur sa ligne', bon: 'fort' }, { type: 'etoile', nom: 'se jette en étoile', bon: 'roucoulette' }])
   });
   TF.score[1] = TF.score[0] + Math.floor(alea() * 3) - 1;
-  tfEcran(`Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'} : file à l’aile, la relance arrive dans ton dos.`);
+  TF.fin = opts.fin || null;
+  if (opts.fin) Object.assign(TF, { score: opts.score.slice(), adv: opts.adv, minute: opts.minute, note: opts.ailier.note });
+  const qui = opts.fin ? `Tu es ${esc(opts.ailier.nom)}, ailier ${cote < 0 ? 'gauche' : 'droit'}. ${esc(opts.relanceur)} relance` : `Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'}`;
+  tfEcran(`${qui} : file à l’aile, le ballon arrive dans ton dos.`);
   rendu();
   // ---- 1. La relance : attraper au bon moment ----
   TF.course = true;
@@ -619,8 +1153,267 @@ async function tirer(geste, qTir, raisonEchec) {
 function finTempsFort(reussi, titre, explication) {
   tfBas(`<p class="tf-res ${reussi ? 'bon' : 'rate'}">${esc(titre)}<small>${esc(explication)}</small></p>
     <div class="tf-deux"><button class="btn principal" id="tf-re">Rejouer</button><button class="btn second" id="tf-acc">Accueil</button></div>`);
+  if (TF.fin) {
+    document.querySelector('.tf-bas .tf-deux').outerHTML = '<button class="btn principal" id="tf-reprendre">Reprendre le match</button>';
+    const f = TF.fin; TF.fin = null;
+    document.getElementById('tf-reprendre').onclick = () => f(reussi);
+    return;
+  }
   document.getElementById('tf-re').onclick = lancerContreAttaque;
   document.getElementById('tf-acc').onclick = afficherAccueil;
+}
+
+// Le match en récit : avant-match, match en direct (tableau d'affichage, dynamique, fil écrit, banc),
+// situations de décision, temps forts, mi-temps, et la gazette du lendemain.
+
+const ADVERSAIRES = [
+  { nom: 'Lure', court: 'LURE' }, { nom: 'Vesoul', court: 'VESOUL' }, { nom: 'Doubs Central', court: 'DOUBS C.' }, { nom: 'Gray', court: 'GRAY' },
+  { nom: 'Luxeuil', court: 'LUXEUIL' }, { nom: 'Pontarlier', court: 'PONTA.' }, { nom: 'Morteau', court: 'MORTEAU' }, { nom: 'Baume-les-Dames', court: 'BAUME' }
+];
+const ICONES = { but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
+const M = { d: null, vitesse: 1, boucle: false, pause: false, vus: 0 };
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
+
+// ---------- Avant-match ----------
+function afficherAvantMatch() {
+  const q = new URLSearchParams(location.search), graine = +q.get('graine') || (Date.now() % 1e9);
+  const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
+  const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
+  const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
+  M.vitesse = 1; M.pause = false; M.vus = 0;
+  const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
+  const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
+  app().innerHTML = `
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · Samedi 20 h 30</span></header>
+    <div class="liseré"></div>
+    <main class="ecran-m am">
+      <div class="am-affiche"><div><b>RIOZ</b><span>à domicile</span></div><em>contre</em><div><b>${esc(a.court)}</b><span>${esc(a.nom)}</span></div></div>
+      <div class="am-forces">
+        <span>Attaque</span><div class="jauge">${barre(fr.att)}</div><div class="jauge adv">${barre(fe.att)}</div>
+        <span>Défense</span><div class="jauge">${barre(fr.def)}</div><div class="jauge adv">${barre(fe.def)}</div>
+      </div>
+      <section class="carte-staff"><h3>Le rapport du staff</h3>
+        <p>Ils concluent surtout par <b>${esc(lect.attaque)}</b>. Leur défense ${esc(lect.defense)} laisse <b>${esc(lect.faible)}</b>.</p>
+        <p>Leur danger : <b>${esc(danger.nom)}</b>, n°${danger.num}, ${esc(POSTES[danger.poste].toLowerCase())}.</p></section>
+      <h3>Défense de départ</h3>
+      <div class="seg" id="am-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-s="${s}" class="${s === '6-0' ? 'on' : ''}">${s}</button>`).join('')}</div>
+      <h3>Consigne d’attaque</h3>
+      <div class="seg" id="am-cons">${['equilibre', 'vite', 'placee'].map(c => `<button type="button" data-c="${c}" class="${c === 'equilibre' ? 'on' : ''}">${esc(CONSIGNES[c].nom)}</button>`).join('')}</div>
+    </main>
+    <div class="actions"><button class="btn principal" type="button" id="coup-envoi">Coup d’envoi</button><button class="btn lien" type="button" id="am-retour">Retour</button></div>`;
+  const seg = (id, attr, f) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); f(b.dataset[attr]); });
+  seg('am-def', 's', s => { d.choix[0].systeme = s; });
+  seg('am-cons', 'c', c => { d.consigne = c; });
+  document.getElementById('am-retour').onclick = afficherAccueil;
+  document.getElementById('coup-envoi').onclick = () => { d.fil.push(ligne(d, 'tm', 'neutre', `Coup d’envoi. Touche le fil pour accélérer.`)); rendreMatch(); boucleMatch(); };
+}
+
+// ---------- Écran du match ----------
+function rendreMatch() {
+  const d = M.d;
+  app().innerHTML = `
+    <header class="led-zone">
+      <div class="led"><div class="led-eq"><span>RIOZ</span><b id="sc0">${d.score[0]}</b></div>
+        <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
+        <div class="led-eq"><span>${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
+      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span><button type="button" class="vit" id="vit"></button></div>
+    </header>
+    <main class="fil-zone" id="fil-zone"><div id="alerte"></div><ol class="fil" id="fil"></ol></main>
+    <nav class="banc" id="banc"></nav>`;
+  document.getElementById('fil-zone').onclick = e => { if (!e.target.closest('button')) basculerVitesse(); };
+  document.getElementById('vit').onclick = basculerVitesse;
+  M.vus = 0; majFil(); majTableau(); majBanc();
+  if (d.attente) montrerAttente();
+}
+function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 4 : 1; majTableau(); }
+function majTableau() {
+  const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
+  el('sc0').textContent = d.score[0]; el('sc1').textContent = d.score[1];
+  const ex = [0, 1].map(i => d.excl[i].filter(f => f > d.t).sort((a, b) => a - b)[0]);
+  el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
+  el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
+  const v = Math.round(d.dyn), b = el('dyn');
+  b.style.left = v >= 0 ? '50%' : (50 + v / 2) + '%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre';
+  el('dyn-txt').textContent = Math.abs(v) < 12 ? 'Équilibre' : v > 0 ? 'Rioz' : d.ext.court;
+  el('dyn-txt').className = Math.abs(v) < 12 ? '' : v > 0 ? 'pour' : 'contre';
+  el('vit').textContent = M.vitesse === 1 ? '▶ ×1' : '▶▶ ×4';
+}
+function majFil() {
+  const d = M.d, ol = document.getElementById('fil'); if (!ol) return;
+  const neufs = d.fil.slice(M.vus);
+  for (const l of neufs) {
+    const camp = l.eq === 0 ? 'rioz' : l.eq === 1 ? 'adv' : 'match';
+    const li = document.createElement('li'); li.className = `ev ${camp} ${l.ton}${l.fort ? ' fort' : ''}${M.vus ? ' neuf' : ''} ic-${l.ic}`;
+    const sc = l.sc || d.score, marque = l.ic === 'but' ? l.eq : -1;
+    const equipe = l.eq === 0 ? '<b class="eqt">RIOZ</b>' : l.eq === 1 ? `<b class="eqt">${esc(d.ext.court)}</b>` : '';
+    li.innerHTML = `<span class="min">${l.min}’</span><span class="ic" aria-hidden="true">${ICONES[l.ic] || '·'}</span><span class="txt">${equipe}${esc(l.txt)}</span>
+      <span class="sc"><i class="${marque === 0 ? 'vient' : ''}">${sc[0]}</i>-<i class="${marque === 1 ? 'vient' : ''}">${sc[1]}</i></span>`;
+    ol.prepend(li);
+  }
+  M.vus = d.fil.length;
+  while (ol.children.length > 40) ol.lastChild.remove();
+}
+function majBanc() {
+  const d = M.d, nav = document.getElementById('banc'); if (!nav) return;
+  const fatigue = champ(d.dom).slice().sort((a, b) => a.energie - b.energie)[0], e = Math.round(fatigue.energie);
+  nav.innerHTML = `
+    <button type="button" class="b-tm" id="b-tm" ${tmPossible(d) ? '' : 'disabled'}>TEMPS MORT<span>${d.tm[0]} restant${d.tm[0] > 1 ? 's' : ''}</span></button>
+    <button type="button" id="b-chg">CHANGER<span class="${e < 55 ? 'rouge' : ''}">${esc(fatigue.nom)} ${e} %</span></button>
+    <button type="button" id="b-def">DÉFENSE<span>${esc(SYSTEMES[d.choix[0].systeme].nom)}</span></button>
+    <button type="button" id="b-cons">CONSIGNE<span>${esc(CONSIGNES[d.consigne].nom)}</span></button>`;
+  document.getElementById('b-tm').onclick = ficheTempsMort;
+  document.getElementById('b-chg').onclick = ficheChanger;
+  document.getElementById('b-def').onclick = ficheDefense;
+  document.getElementById('b-cons').onclick = ficheConsigne;
+}
+
+// ---------- Boucle du direct ----------
+async function boucleMatch() {
+  if (M.boucle) return; M.boucle = true;
+  const d = M.d;
+  while (!d.fini) {
+    if (M.pause || d.attente) { await dormir(80); continue; }
+    const t0 = d.t, lignes = avancerDirect(d);
+    d.fil.push(...lignes); majFil(); majTableau(); majBanc();
+    const delai = (lignes.some(l => l.fort) ? 1100 : lignes.length ? 700 : 340) / (M.vitesse * TFX);
+    await animerChrono(t0, d.t, delai);
+    if (d.attente) montrerAttente();
+  }
+  M.boucle = false;
+  await dormir(1200 / TFX);
+  if (M.d === d) afficherGazette();
+}
+function animerChrono(t0, t1, delai) {
+  return new Promise(res => {
+    const debut = performance.now(), el = document.getElementById('chrono');
+    const pas = now => {
+      const u = Math.min(1, (now - debut) / delai), c = document.getElementById('chrono');
+      if (c) c.textContent = mmss(t0 + (t1 - t0) * Math.min(1, u * 1.4));
+      if (u < 1 && !M.pause) requestAnimationFrame(pas); else { if (c) c.textContent = mmss(t1); res(); }
+    };
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (el) el.textContent = mmss(t1); return setTimeout(res, delai); }
+    requestAnimationFrame(pas);
+  });
+}
+function ajouterLigne(l) { if (l) { M.d.fil.push(l); majFil(); majTableau(); majBanc(); } }
+
+// ---------- Attentes : temps fort, situation, mi-temps ----------
+function montrerAttente() {
+  const d = M.d, a = d.attente; if (!a || !document.getElementById('fil')) return;
+  if (a.type === 'tf') return alerteTempsFort(a);
+  if (a.type === 'situation') return ecranSituation(a);
+  if (a.type === 'mitemps') return ecranMiTemps();
+}
+function alerteTempsFort(a) {
+  const d = M.d;
+  document.getElementById('alerte').innerHTML = `
+    <div class="alerte-tf"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"/></svg>
+      <div class="at-txt"><small>TEMPS FORT</small><b>Contre-attaque !</b><span>${esc(a.contexte)}</span></div>
+      <button type="button" id="tf-jouer">JOUER</button></div>
+    <button type="button" class="btn lien petit" id="tf-passer">Laisser filer, sans jouer</button>`;
+  smVibrer();
+  document.getElementById('tf-passer').onclick = () => { document.getElementById('alerte').innerHTML = ''; ajouterLigne(resoudreTF(d, Math.random() < 0.45)); };
+  document.getElementById('tf-jouer').onclick = () => {
+    const j = d.parId[a.ailier];
+    lancerContreAttaque({
+      score: d.score, adv: d.ext.court, minute: Math.floor(d.t / 60) + 1, relanceur: a.vol ? 'Le ballon est volé, on' : d.parId[a.relanceur].nom,
+      ailier: { nom: j.nom, note: j.att, cote: j.poste === 'AG' ? -1 : 1 },
+      fin: reussi => { const l = resoudreTF(d, reussi); if (l) d.fil.push(l); rendreMatch(); }
+    });
+  };
+}
+function ecranSituation(a) {
+  const d = M.d, s = SITUATIONS.find(x => x.id === a.id), c = a.ctx;
+  const voile = document.createElement('div'); voile.className = 'sit'; voile.id = 'sit';
+  voile.innerHTML = `
+    <p class="sit-haut">${Math.floor(d.t / 60) + 1}’ · RIOZ ${d.score[0]} · ${d.score[1]} ${esc(d.ext.court)}</p>
+    <div class="sit-tete"><b class="sit-badge">${esc(tx(s.badge, d, c))}</b><h2>${esc(tx(s.titre, d, c))}</h2></div>
+    <p class="sit-texte">${esc(tx(s.texte, d, c))}</p>
+    <div class="sit-opts">${s.options.map((o, i) => {
+      const ok = !o.possible || o.possible(d);
+      return `<button type="button" class="sit-opt" data-i="${i}" ${ok ? '' : 'disabled'}><b>${esc(o.titre)}</b><span>${esc(tx(o.desc, d, c))}</span>
+        <span class="puces">${tx(o.gains, d, c).map(g => `<i class="gain">${esc(g)}</i>`).join('')}${tx(o.couts, d, c).map(g => `<i class="cout">${esc(g)}</i>`).join('')}${ok ? '' : '<i class="cout">plus de temps mort</i>'}</span></button>`;
+    }).join('')}</div>`;
+  app().appendChild(voile);
+  voile.querySelectorAll('.sit-opt').forEach(b => b.onclick = () => { const l = choisirSituation(d, +b.dataset.i); if (!l) return; voile.remove(); ajouterLigne(l); });
+}
+function ecranMiTemps() {
+  const d = M.d, moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 }, enc = d.encaisses[moi.id] || 0;
+  const tirs = j => d.dom.joueurs.reduce((n, x) => n + ((d.stats[x.id] || {})[j] || 0), 0), b = meilleurButeur(d, 0), lect = lectureAdverse(d);
+  const voile = document.createElement('div'); voile.className = 'voile'; voile.id = 'mi-temps';
+  voile.innerHTML = `<div class="fiche mt">
+    <p class="mt-titre">MI-TEMPS</p><p class="mt-score"><b>${d.score[0]}</b><i>·</i>${d.score[1]}</p>
+    <ul><li>Tirs réussis de Rioz<em>${tirs('buts')} sur ${tirs('tirs')}</em></li>
+      <li>Arrêts de ${esc(moi.nom)}<em>${s.arrets} (${s.arrets + enc ? Math.round(s.arrets / (s.arrets + enc) * 100) : 0} %)</em></li>
+      ${b && d.stats[b.id].buts ? `<li>Meilleur buteur<em>${esc(b.nom)}, ${d.stats[b.id].buts}</em></li>` : ''}</ul>
+    <p class="notes">Le staff : leur défense ${esc(lect.defense)} laisse ${esc(lect.faible)}. Pense à faire souffler les plus fatigués.</p>
+    <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
+  app().appendChild(voile);
+  document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
+}
+
+// ---------- Fiches du banc ----------
+function fiche(html, apresFermeture) {
+  if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
+  M.pause = true;
+  const voile = document.createElement('div'); voile.className = 'voile'; voile.id = 'fiche-banc';
+  voile.innerHTML = `<div class="fiche">${html}<button class="btn second" type="button" id="fermer">Fermer</button></div>`;
+  app().appendChild(voile);
+  const fermer = () => { voile.remove(); M.pause = false; majBanc(); if (apresFermeture) apresFermeture(); };
+  voile.onclick = e => { if (e.target === voile) fermer(); };
+  document.getElementById('fermer').onclick = fermer;
+  return { voile, fermer };
+}
+function ficheTempsMort() {
+  const d = M.d;
+  const f = fiche(`<h3>Temps mort : que dis-tu aux gars ?</h3><div class="choix-liste">${Object.entries(MESSAGES_TM).map(([k, v]) => `<button type="button" class="opt" data-k="${k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = tempsMort(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+}
+function ficheChanger() {
+  const d = M.d;
+  const lignes = champ(d.dom).map(j => {
+    const r = remplacants(d.dom, j.poste)[0], e = Math.round(j.energie);
+    return `<button type="button" class="chg" data-s="${j.id}" data-e="${r ? r.id : ''}" ${r ? '' : 'disabled'}>
+      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)}<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
+      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} %` : ''}</span></button>`;
+  }).join('');
+  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Les remplaçants récupèrent sur le banc.</p><div class="chg-liste">${lignes}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('.chg').forEach(b => b.onclick = () => { const l = changer(d, b.dataset.s, b.dataset.e); f.fermer(); ajouterLigne(l); });
+}
+function ficheDefense() {
+  const d = M.d, lect = lectureAdverse(d);
+  const f = fiche(`<h3>Défense</h3><p class="notes">Le staff : ils concluent surtout par <b>${esc(lect.attaque)}</b>.</p><div class="choix-liste">${Object.entries(SYSTEMES).map(([k, s]) =>
+    `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}</span></button>`).join('')}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirDefense(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+}
+function ficheConsigne() {
+  const d = M.d, lect = lectureAdverse(d);
+  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur ${esc(lect.defense)} est faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
+    `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}</span></button>`).join('')}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+}
+
+// ---------- La gazette du lendemain ----------
+function afficherGazette() {
+  const d = M.d, g = gazette(d), moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 };
+  const tfOk = d.tfResultats.filter(Boolean).length;
+  const details = [`${s.arrets} arrêt${s.arrets > 1 ? 's' : ''}`, d.tfResultats.length ? `${tfOk} temps fort réussi${tfOk > 1 ? 's' : ''} sur ${d.tfResultats.length}` : null, d.journal.length ? `${d.journal.length} décision${d.journal.length > 1 ? 's' : ''} de coach` : null].filter(Boolean).join(' · ');
+  app().innerHTML = `
+    <header class="gz-tete"><span>LA GAZETTE DU VAL DE L’OGNON</span><span>DIMANCHE</span></header>
+    <main class="gazette">
+      <h1>${esc(g.titre)}</h1><p class="chapeau">${esc(g.chapeau)}</p>
+      <section class="gz-notes"><h2>NOTES DU MATCH</h2>${g.notes.map(n => `
+        <div class="gz-note${n.j.moi ? ' moi' : ''}"><b class="num">${n.j.num}</b><span class="qui"><strong>${esc(n.j.nom)}</strong> <em>${n.j.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${n.note.toFixed(1).replace('.', ',')}</b></div>`).join('')}</section>
+      <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${d.xp} XP</b></div><p>${esc(details)}</p></section>
+    </main>
+    <div class="actions"><div class="tf-deux"><button class="btn principal" type="button" id="gz-re">Rejouer</button><button class="btn second" type="button" id="gz-acc">Accueil</button></div></div>`;
+  document.getElementById('gz-re').onclick = afficherAvantMatch;
+  document.getElementById('gz-acc').onclick = afficherAccueil;
 }
 
 afficherAccueil();

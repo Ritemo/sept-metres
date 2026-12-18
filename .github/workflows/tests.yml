@@ -13,7 +13,7 @@ jobs:
           python3 build.py
           git diff --exit-code docs || (echo "docs/ n'est pas à jour : lancer python3 build.py puis renvoyer" && exit 1)
       - name: Règles
-        run: node tests/sept_metres.js && node tests/moteur.js
+        run: node tests/sept_metres.js && node tests/moteur.js && node tests/direct.js
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

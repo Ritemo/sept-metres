@@ -1,0 +1,252 @@
+// Le match en récit : avant-match, match en direct (tableau d'affichage, dynamique, fil écrit, banc),
+// situations de décision, temps forts, mi-temps, et la gazette du lendemain.
+
+const ADVERSAIRES = [
+  { nom: 'Lure', court: 'LURE' }, { nom: 'Vesoul', court: 'VESOUL' }, { nom: 'Doubs Central', court: 'DOUBS C.' }, { nom: 'Gray', court: 'GRAY' },
+  { nom: 'Luxeuil', court: 'LUXEUIL' }, { nom: 'Pontarlier', court: 'PONTA.' }, { nom: 'Morteau', court: 'MORTEAU' }, { nom: 'Baume-les-Dames', court: 'BAUME' }
+];
+const ICONES = { but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
+const M = { d: null, vitesse: 1, boucle: false, pause: false, vus: 0 };
+const dormir = ms => new Promise(r => setTimeout(r, ms));
+const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
+
+// ---------- Avant-match ----------
+function afficherAvantMatch() {
+  const q = new URLSearchParams(location.search), graine = +q.get('graine') || (Date.now() % 1e9);
+  const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
+  const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
+  const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
+  M.vitesse = 1; M.pause = false; M.vus = 0;
+  const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
+  const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
+  app().innerHTML = `
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · Samedi 20 h 30</span></header>
+    <div class="liseré"></div>
+    <main class="ecran-m am">
+      <div class="am-affiche"><div><b>RIOZ</b><span>à domicile</span></div><em>contre</em><div><b>${esc(a.court)}</b><span>${esc(a.nom)}</span></div></div>
+      <div class="am-forces">
+        <span>Attaque</span><div class="jauge">${barre(fr.att)}</div><div class="jauge adv">${barre(fe.att)}</div>
+        <span>Défense</span><div class="jauge">${barre(fr.def)}</div><div class="jauge adv">${barre(fe.def)}</div>
+      </div>
+      <section class="carte-staff"><h3>Le rapport du staff</h3>
+        <p>Ils concluent surtout par <b>${esc(lect.attaque)}</b>. Leur défense ${esc(lect.defense)} laisse <b>${esc(lect.faible)}</b>.</p>
+        <p>Leur danger : <b>${esc(danger.nom)}</b>, n°${danger.num}, ${esc(POSTES[danger.poste].toLowerCase())}.</p></section>
+      <h3>Défense de départ</h3>
+      <div class="seg" id="am-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-s="${s}" class="${s === '6-0' ? 'on' : ''}">${s}</button>`).join('')}</div>
+      <h3>Consigne d’attaque</h3>
+      <div class="seg" id="am-cons">${['equilibre', 'vite', 'placee'].map(c => `<button type="button" data-c="${c}" class="${c === 'equilibre' ? 'on' : ''}">${esc(CONSIGNES[c].nom)}</button>`).join('')}</div>
+    </main>
+    <div class="actions"><button class="btn principal" type="button" id="coup-envoi">Coup d’envoi</button><button class="btn lien" type="button" id="am-retour">Retour</button></div>`;
+  const seg = (id, attr, f) => document.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); f(b.dataset[attr]); });
+  seg('am-def', 's', s => { d.choix[0].systeme = s; });
+  seg('am-cons', 'c', c => { d.consigne = c; });
+  document.getElementById('am-retour').onclick = afficherAccueil;
+  document.getElementById('coup-envoi').onclick = () => { d.fil.push(ligne(d, 'tm', 'neutre', `Coup d’envoi. Touche le fil pour accélérer.`)); rendreMatch(); boucleMatch(); };
+}
+
+// ---------- Écran du match ----------
+function rendreMatch() {
+  const d = M.d;
+  app().innerHTML = `
+    <header class="led-zone">
+      <div class="led"><div class="led-eq"><span>RIOZ</span><b id="sc0">${d.score[0]}</b></div>
+        <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
+        <div class="led-eq"><span>${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
+      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span><button type="button" class="vit" id="vit"></button></div>
+    </header>
+    <main class="fil-zone" id="fil-zone"><div id="alerte"></div><ol class="fil" id="fil"></ol></main>
+    <nav class="banc" id="banc"></nav>`;
+  document.getElementById('fil-zone').onclick = e => { if (!e.target.closest('button')) basculerVitesse(); };
+  document.getElementById('vit').onclick = basculerVitesse;
+  M.vus = 0; majFil(); majTableau(); majBanc();
+  if (d.attente) montrerAttente();
+}
+function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 4 : 1; majTableau(); }
+function majTableau() {
+  const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
+  el('sc0').textContent = d.score[0]; el('sc1').textContent = d.score[1];
+  const ex = [0, 1].map(i => d.excl[i].filter(f => f > d.t).sort((a, b) => a - b)[0]);
+  el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
+  el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
+  const v = Math.round(d.dyn), b = el('dyn');
+  b.style.left = v >= 0 ? '50%' : (50 + v / 2) + '%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre';
+  el('dyn-txt').textContent = Math.abs(v) < 12 ? 'Équilibre' : v > 0 ? 'Rioz' : d.ext.court;
+  el('dyn-txt').className = Math.abs(v) < 12 ? '' : v > 0 ? 'pour' : 'contre';
+  el('vit').textContent = M.vitesse === 1 ? '▶ ×1' : '▶▶ ×4';
+}
+function majFil() {
+  const d = M.d, ol = document.getElementById('fil'); if (!ol) return;
+  const neufs = d.fil.slice(M.vus);
+  for (const l of neufs) {
+    const camp = l.eq === 0 ? 'rioz' : l.eq === 1 ? 'adv' : 'match';
+    const li = document.createElement('li'); li.className = `ev ${camp} ${l.ton}${l.fort ? ' fort' : ''}${M.vus ? ' neuf' : ''} ic-${l.ic}`;
+    const sc = l.sc || d.score, marque = l.ic === 'but' ? l.eq : -1;
+    const equipe = l.eq === 0 ? '<b class="eqt">RIOZ</b>' : l.eq === 1 ? `<b class="eqt">${esc(d.ext.court)}</b>` : '';
+    li.innerHTML = `<span class="min">${l.min}’</span><span class="ic" aria-hidden="true">${ICONES[l.ic] || '·'}</span><span class="txt">${equipe}${esc(l.txt)}</span>
+      <span class="sc"><i class="${marque === 0 ? 'vient' : ''}">${sc[0]}</i>-<i class="${marque === 1 ? 'vient' : ''}">${sc[1]}</i></span>`;
+    ol.prepend(li);
+  }
+  M.vus = d.fil.length;
+  while (ol.children.length > 40) ol.lastChild.remove();
+}
+function majBanc() {
+  const d = M.d, nav = document.getElementById('banc'); if (!nav) return;
+  const fatigue = champ(d.dom).slice().sort((a, b) => a.energie - b.energie)[0], e = Math.round(fatigue.energie);
+  nav.innerHTML = `
+    <button type="button" class="b-tm" id="b-tm" ${tmPossible(d) ? '' : 'disabled'}>TEMPS MORT<span>${d.tm[0]} restant${d.tm[0] > 1 ? 's' : ''}</span></button>
+    <button type="button" id="b-chg">CHANGER<span class="${e < 55 ? 'rouge' : ''}">${esc(fatigue.nom)} ${e} %</span></button>
+    <button type="button" id="b-def">DÉFENSE<span>${esc(SYSTEMES[d.choix[0].systeme].nom)}</span></button>
+    <button type="button" id="b-cons">CONSIGNE<span>${esc(CONSIGNES[d.consigne].nom)}</span></button>`;
+  document.getElementById('b-tm').onclick = ficheTempsMort;
+  document.getElementById('b-chg').onclick = ficheChanger;
+  document.getElementById('b-def').onclick = ficheDefense;
+  document.getElementById('b-cons').onclick = ficheConsigne;
+}
+
+// ---------- Boucle du direct ----------
+async function boucleMatch() {
+  if (M.boucle) return; M.boucle = true;
+  const d = M.d;
+  while (!d.fini) {
+    if (M.pause || d.attente) { await dormir(80); continue; }
+    const t0 = d.t, lignes = avancerDirect(d);
+    d.fil.push(...lignes); majFil(); majTableau(); majBanc();
+    const delai = (lignes.some(l => l.fort) ? 1100 : lignes.length ? 700 : 340) / (M.vitesse * TFX);
+    await animerChrono(t0, d.t, delai);
+    if (d.attente) montrerAttente();
+  }
+  M.boucle = false;
+  await dormir(1200 / TFX);
+  if (M.d === d) afficherGazette();
+}
+function animerChrono(t0, t1, delai) {
+  return new Promise(res => {
+    const debut = performance.now(), el = document.getElementById('chrono');
+    const pas = now => {
+      const u = Math.min(1, (now - debut) / delai), c = document.getElementById('chrono');
+      if (c) c.textContent = mmss(t0 + (t1 - t0) * Math.min(1, u * 1.4));
+      if (u < 1 && !M.pause) requestAnimationFrame(pas); else { if (c) c.textContent = mmss(t1); res(); }
+    };
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (el) el.textContent = mmss(t1); return setTimeout(res, delai); }
+    requestAnimationFrame(pas);
+  });
+}
+function ajouterLigne(l) { if (l) { M.d.fil.push(l); majFil(); majTableau(); majBanc(); } }
+
+// ---------- Attentes : temps fort, situation, mi-temps ----------
+function montrerAttente() {
+  const d = M.d, a = d.attente; if (!a || !document.getElementById('fil')) return;
+  if (a.type === 'tf') return alerteTempsFort(a);
+  if (a.type === 'situation') return ecranSituation(a);
+  if (a.type === 'mitemps') return ecranMiTemps();
+}
+function alerteTempsFort(a) {
+  const d = M.d;
+  document.getElementById('alerte').innerHTML = `
+    <div class="alerte-tf"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"/></svg>
+      <div class="at-txt"><small>TEMPS FORT</small><b>Contre-attaque !</b><span>${esc(a.contexte)}</span></div>
+      <button type="button" id="tf-jouer">JOUER</button></div>
+    <button type="button" class="btn lien petit" id="tf-passer">Laisser filer, sans jouer</button>`;
+  smVibrer();
+  document.getElementById('tf-passer').onclick = () => { document.getElementById('alerte').innerHTML = ''; ajouterLigne(resoudreTF(d, Math.random() < 0.45)); };
+  document.getElementById('tf-jouer').onclick = () => {
+    const j = d.parId[a.ailier];
+    lancerContreAttaque({
+      score: d.score, adv: d.ext.court, minute: Math.floor(d.t / 60) + 1, relanceur: a.vol ? 'Le ballon est volé, on' : d.parId[a.relanceur].nom,
+      ailier: { nom: j.nom, note: j.att, cote: j.poste === 'AG' ? -1 : 1 },
+      fin: reussi => { const l = resoudreTF(d, reussi); if (l) d.fil.push(l); rendreMatch(); }
+    });
+  };
+}
+function ecranSituation(a) {
+  const d = M.d, s = SITUATIONS.find(x => x.id === a.id), c = a.ctx;
+  const voile = document.createElement('div'); voile.className = 'sit'; voile.id = 'sit';
+  voile.innerHTML = `
+    <p class="sit-haut">${Math.floor(d.t / 60) + 1}’ · RIOZ ${d.score[0]} · ${d.score[1]} ${esc(d.ext.court)}</p>
+    <div class="sit-tete"><b class="sit-badge">${esc(tx(s.badge, d, c))}</b><h2>${esc(tx(s.titre, d, c))}</h2></div>
+    <p class="sit-texte">${esc(tx(s.texte, d, c))}</p>
+    <div class="sit-opts">${s.options.map((o, i) => {
+      const ok = !o.possible || o.possible(d);
+      return `<button type="button" class="sit-opt" data-i="${i}" ${ok ? '' : 'disabled'}><b>${esc(o.titre)}</b><span>${esc(tx(o.desc, d, c))}</span>
+        <span class="puces">${tx(o.gains, d, c).map(g => `<i class="gain">${esc(g)}</i>`).join('')}${tx(o.couts, d, c).map(g => `<i class="cout">${esc(g)}</i>`).join('')}${ok ? '' : '<i class="cout">plus de temps mort</i>'}</span></button>`;
+    }).join('')}</div>`;
+  app().appendChild(voile);
+  voile.querySelectorAll('.sit-opt').forEach(b => b.onclick = () => { const l = choisirSituation(d, +b.dataset.i); if (!l) return; voile.remove(); ajouterLigne(l); });
+}
+function ecranMiTemps() {
+  const d = M.d, moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 }, enc = d.encaisses[moi.id] || 0;
+  const tirs = j => d.dom.joueurs.reduce((n, x) => n + ((d.stats[x.id] || {})[j] || 0), 0), b = meilleurButeur(d, 0), lect = lectureAdverse(d);
+  const voile = document.createElement('div'); voile.className = 'voile'; voile.id = 'mi-temps';
+  voile.innerHTML = `<div class="fiche mt">
+    <p class="mt-titre">MI-TEMPS</p><p class="mt-score"><b>${d.score[0]}</b><i>·</i>${d.score[1]}</p>
+    <ul><li>Tirs réussis de Rioz<em>${tirs('buts')} sur ${tirs('tirs')}</em></li>
+      <li>Arrêts de ${esc(moi.nom)}<em>${s.arrets} (${s.arrets + enc ? Math.round(s.arrets / (s.arrets + enc) * 100) : 0} %)</em></li>
+      ${b && d.stats[b.id].buts ? `<li>Meilleur buteur<em>${esc(b.nom)}, ${d.stats[b.id].buts}</em></li>` : ''}</ul>
+    <p class="notes">Le staff : leur défense ${esc(lect.defense)} laisse ${esc(lect.faible)}. Pense à faire souffler les plus fatigués.</p>
+    <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
+  app().appendChild(voile);
+  document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
+}
+
+// ---------- Fiches du banc ----------
+function fiche(html, apresFermeture) {
+  if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
+  M.pause = true;
+  const voile = document.createElement('div'); voile.className = 'voile'; voile.id = 'fiche-banc';
+  voile.innerHTML = `<div class="fiche">${html}<button class="btn second" type="button" id="fermer">Fermer</button></div>`;
+  app().appendChild(voile);
+  const fermer = () => { voile.remove(); M.pause = false; majBanc(); if (apresFermeture) apresFermeture(); };
+  voile.onclick = e => { if (e.target === voile) fermer(); };
+  document.getElementById('fermer').onclick = fermer;
+  return { voile, fermer };
+}
+function ficheTempsMort() {
+  const d = M.d;
+  const f = fiche(`<h3>Temps mort : que dis-tu aux gars ?</h3><div class="choix-liste">${Object.entries(MESSAGES_TM).map(([k, v]) => `<button type="button" class="opt" data-k="${k}"><b>${esc(v.nom)}</b><span>${esc(v.aide)}</span></button>`).join('')}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = tempsMort(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+}
+function ficheChanger() {
+  const d = M.d;
+  const lignes = champ(d.dom).map(j => {
+    const r = remplacants(d.dom, j.poste)[0], e = Math.round(j.energie);
+    return `<button type="button" class="chg" data-s="${j.id}" data-e="${r ? r.id : ''}" ${r ? '' : 'disabled'}>
+      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)}<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
+      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} %` : ''}</span></button>`;
+  }).join('');
+  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Les remplaçants récupèrent sur le banc.</p><div class="chg-liste">${lignes}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('.chg').forEach(b => b.onclick = () => { const l = changer(d, b.dataset.s, b.dataset.e); f.fermer(); ajouterLigne(l); });
+}
+function ficheDefense() {
+  const d = M.d, lect = lectureAdverse(d);
+  const f = fiche(`<h3>Défense</h3><p class="notes">Le staff : ils concluent surtout par <b>${esc(lect.attaque)}</b>.</p><div class="choix-liste">${Object.entries(SYSTEMES).map(([k, s]) =>
+    `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}</span></button>`).join('')}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirDefense(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+}
+function ficheConsigne() {
+  const d = M.d, lect = lectureAdverse(d);
+  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur ${esc(lect.defense)} est faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
+    `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}</span></button>`).join('')}</div>`);
+  if (!f) return;
+  f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+}
+
+// ---------- La gazette du lendemain ----------
+function afficherGazette() {
+  const d = M.d, g = gazette(d), moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 };
+  const tfOk = d.tfResultats.filter(Boolean).length;
+  const details = [`${s.arrets} arrêt${s.arrets > 1 ? 's' : ''}`, d.tfResultats.length ? `${tfOk} temps fort réussi${tfOk > 1 ? 's' : ''} sur ${d.tfResultats.length}` : null, d.journal.length ? `${d.journal.length} décision${d.journal.length > 1 ? 's' : ''} de coach` : null].filter(Boolean).join(' · ');
+  app().innerHTML = `
+    <header class="gz-tete"><span>LA GAZETTE DU VAL DE L’OGNON</span><span>DIMANCHE</span></header>
+    <main class="gazette">
+      <h1>${esc(g.titre)}</h1><p class="chapeau">${esc(g.chapeau)}</p>
+      <section class="gz-notes"><h2>NOTES DU MATCH</h2>${g.notes.map(n => `
+        <div class="gz-note${n.j.moi ? ' moi' : ''}"><b class="num">${n.j.num}</b><span class="qui"><strong>${esc(n.j.nom)}</strong> <em>${n.j.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${n.note.toFixed(1).replace('.', ',')}</b></div>`).join('')}</section>
+      <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${d.xp} XP</b></div><p>${esc(details)}</p></section>
+    </main>
+    <div class="actions"><div class="tf-deux"><button class="btn principal" type="button" id="gz-re">Rejouer</button><button class="btn second" type="button" id="gz-acc">Accueil</button></div></div>`;
+  document.getElementById('gz-re').onclick = afficherAvantMatch;
+  document.getElementById('gz-acc').onclick = afficherAccueil;
+}

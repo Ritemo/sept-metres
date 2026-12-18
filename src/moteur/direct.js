@@ -1,0 +1,263 @@
+// Match en direct : le moteur joué possession par possession, sans affichage.
+// Le banc (temps morts, changements, défense, consignes), l'énergie, la dynamique, les exclusions,
+// les situations de décision et la place des temps forts s'y branchent.
+
+const DUREE_MATCH = 3600, MI_TEMPS = 1800; // en secondes de jeu
+const CONSIGNES = {
+  equilibre: { nom: 'Équilibre', aide: 'On joue nos systèmes, sans forcer.', duree: [26, 38], pertes: 0, tir: 0, fatigue: 1, plan: null },
+  vite: { nom: 'Jouer vite', aide: 'Plus de ballons et de contre-attaques. Plus de pertes, plus de fatigue.', duree: [18, 27], pertes: 0.03, tir: 0.01, fatigue: 1.3, plan: null },
+  placee: { nom: 'Attaque placée', aide: 'Moins de pertes, moins de ballons. Repose les jambes.', duree: [34, 46], pertes: -0.04, tir: 0, fatigue: 0.8, plan: null },
+  aile: { nom: 'Chercher l’aile', aide: 'Décalages vers les ailiers.', duree: [26, 38], pertes: 0, tir: 0, fatigue: 1, plan: [{ poste: 'DC', action: 'decalage' }, { poste: 'AG', action: 'tir_aile' }] },
+  pivot: { nom: 'Servir le pivot', aide: 'Passes dans le dos de la défense.', duree: [26, 38], pertes: 0.01, tir: 0, fatigue: 1, plan: [{ poste: 'DC', action: 'passe_dos' }, { poste: 'PIV', action: 'tir_pivot' }] },
+  neuf: { nom: 'Tirer de loin', aide: 'Arrières en suspension à 9 m.', duree: [24, 34], pertes: -0.01, tir: 0, fatigue: 1, plan: [{ poste: 'DC', action: 'passe' }, { poste: 'ARG', action: 'suspension' }] }
+};
+const MESSAGES_TM = {
+  respirer: { nom: 'On respire', aide: 'Leur temps fort est cassé, tout le monde récupère 10 % d’énergie.' },
+  attaquer: { nom: 'On attaque leur défense', aide: '+5 % de réussite au tir pendant 5 minutes.' },
+  defendre: { nom: 'On serre derrière', aide: '−5 % de réussite pour leurs tirs pendant 5 minutes.' }
+};
+const LECTURE_ZONE = { '9m': 'tirs de loin', aile: 'les ailes', pivot: 'le pivot', penetration: 'les pénétrations', centre: 'le centre', croise: 'les croisés' };
+
+const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
+const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && j.poste === poste);
+
+// Rioz : en attendant l'effectif réel (étape 3), un effectif fictif dont le gardien titulaire est toi
+function equipeRioz(alea, niveau) {
+  const eq = genererEquipe('Rioz', 'RIO', niveau || 60, alea), gb = eq.joueurs.find(j => j.poste === 'GB' && j.titulaire);
+  gb.nom = 'Cognard'; gb.moi = true; gb.def = Math.max(gb.def, 62);
+  return eq;
+}
+function nouveauDirect(dom, ext, graine) {
+  const m = nouveauMatch(dom, ext, graine);
+  Object.assign(m, {
+    t: 0, iAtt: 0, bloc: -1, fini: false, miTempsFaite: false, attente: null,
+    choix: [{ systeme: '6-0', agressivite: 'normale', plan: PLANS_TYPES[0] }, choixAdversaire(m.alea)],
+    consigne: 'equilibre', dyn: 0, excl: [[], []], tm: [3, 3], tmMi: [[0, 0], [0, 0]], tmAdvT: -9999,
+    effets: [], fil: [], vues: {}, nbSituations: 0, derniereSituation: -9999, tempsForts: 0, dernierTF: -9999,
+    serie: 0, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
+    parId: {}, passes: {}, encaisses: {}, exclusions: {}
+  });
+  [dom, ext].forEach((eq, i) => eq.joueurs.forEach(j => { j.energie = 100; j.equipe = i; m.parId[j.id] = j; }));
+  m.ajuster = (p, iAtt, j) => ajusterDirect(m, p, iAtt, j);
+  return m;
+}
+
+const effetsActifs = m => m.effets.filter(e => e.fin > m.t);
+function ajouterEffet(m, e, duree) { m.effets.push(Object.assign({ fin: m.t + duree }, e)); }
+// Pénalité de fatigue d'une équipe : rien au-dessus de 75 % d'énergie moyenne
+const penaliteFatigue = eq => Math.max(0, 75 - moyenne(champ(eq).map(j => j.energie))) * 0.002;
+const nbExclus = (m, i) => m.excl[i].filter(f => f > m.t).length;
+
+// Ajuste une possession : fatigue, dynamique, exclusions, consigne, avantage du terrain, décisions en cours
+function ajusterDirect(m, p, iAtt, j) {
+  const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
+  const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
+  p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
+  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01;
+  const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
+  p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
+  if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
+  for (const e of effetsActifs(m)) {
+    if (e.att !== iAtt) continue;
+    if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
+    if (e.joueur && e.joueur !== j.id) continue;
+    p.tir += e.tir || 0; p.pertes += e.pertes || 0;
+  }
+  return j;
+}
+
+// L'adversaire : change de plan toutes les 10 minutes, fait tourner ses joueurs fatigués, prend un temps mort quand Rioz s'envole
+function iaAdversaire(m, lignes) {
+  const bloc = Math.floor(m.t / 600);
+  if (bloc !== m.bloc) {
+    m.bloc = bloc; m.seq = bloc;
+    if (bloc === 0) return; // le plan de départ est celui que ton staff a lu avant le match
+    const n = choixAdversaire(m.alea); m.choix[1].plan = n.plan;
+    if (m.alea() < 0.4) m.choix[1].systeme = n.systeme;
+    m.choix[1].agressivite = n.agressivite;
+    for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) { j.titulaire = false; r.titulaire = true; } }
+  }
+  const mi = m.t < MI_TEMPS ? 0 : 1;
+  if (m.dyn > 42 && m.tm[1] > 0 && m.tmMi[1][mi] < 2 && m.t - m.tmAdvT > 600) {
+    m.tm[1]--; m.tmMi[1][mi]++; m.tmAdvT = m.t; m.dyn = 0;
+    lignes.push(ligne(m, 'tm', 'neutre', `Temps mort ${m.ext.nom} : ils cassent votre élan`, false, 1));
+  }
+}
+
+// eq : équipe qui fait l'action (0 Rioz, 1 adversaire, null pour le match) ; sc : le score juste après l'action
+const ligne = (m, ic, ton, txt, fort, eq) => ({ min: Math.min(60, Math.floor(m.t / 60) + 1), ic, ton, txt, fort: !!fort, eq: eq == null ? null : eq, sc: m.score.slice() });
+const nomJ = (m, j) => j.equipe === 1 ? `${j.nom} (n°${j.num})` : j.nom;
+
+// Une possession jouée et racontée. Renvoie les lignes du fil à afficher.
+function avancerDirect(m) {
+  if (m.fini || m.attente) return [];
+  const lignes = [];
+  iaAdversaire(m, lignes);
+  const iAtt = m.iAtt, att = iAtt === 0 ? m.dom : m.ext, c = CONSIGNES[m.consigne];
+  m.choix[0].plan = c.plan || PLANS_TYPES[m.bloc % PLANS_TYPES.length];
+  const [d0, d1] = iAtt === 0 ? c.duree : [24, 38], duree = d0 + m.alea() * (d1 - d0);
+  // exclusion : faute du défenseur avant la possession
+  const iDef = 1 - iAtt, agr = m.choix[iDef].agressivite;
+  let pExcl = 0.024 + (agr === 'agressive' ? 0.02 : agr === 'calme' ? -0.012 : 0);
+  for (const e of effetsActifs(m)) if (e.exclusion && e.eq === iDef) pExcl += e.exclusion;
+  if (m.alea() < pExcl && nbExclus(m, iDef) < 2) {
+    const fautif = smPioche(m.alea, champ(iDef === 0 ? m.dom : m.ext));
+    m.excl[iDef].push(m.t + 120); m.exclusions[fautif.id] = (m.exclusions[fautif.id] || 0) + 1;
+    lignes.push(ligne(m, 'excl', iDef === 0 ? 'contre' : 'pour', `2 minutes pour ${nomJ(m, fautif)}${smPioche(m.alea, [' (bras tendu)', ' (ceinturage)', '', ' (passage en force défensif)'])}`, true, iDef));
+    m.dyn += iDef === 0 ? -5 : 5;
+  }
+  possession(m, iAtt, m.choix, Math.floor(m.t / 60) + 1);
+  const e = m.evenements[m.evenements.length - 1], j = m.parId[e.j];
+  const gbDef = auPoste(iAtt === 0 ? m.ext : m.dom, 'GB');
+  e.sept = (e.type === 'but' || e.type === 'arret') && m.alea() < 0.09;
+  if (e.type === 'but') {
+    m.encaisses[gbDef.id] = (m.encaisses[gbDef.id] || 0) + 1;
+    let passeur = null;
+    if (!e.sept && m.alea() < 0.55) { passeur = smPioche(m.alea, champ(att).filter(x => x !== j)); m.passes[passeur.id] = (m.passes[passeur.id] || 0) + 1; }
+    const s = m.stats[j.id].buts;
+    m.dyn += iAtt === 0 ? 12 : -12; m.serie = iAtt === 0 ? Math.max(1, m.serie + 1) : Math.min(-1, m.serie - 1);
+    const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
+    lignes.push(ligne(m, 'but', iAtt === 0 ? 'pour' : 'contre', txt, true, iAtt));
+  } else if (e.type === 'arret') {
+    m.dyn += iAtt === 1 ? 7 : -5;
+    const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;
+    const txt = e.sept ? `${nomJ(m, gb)} arrête le 7 m de ${nomJ(m, j)} !` : moi ? smPioche(m.alea, [`Arrêt de ${gb.nom} à bout portant !`, `Parade de ${gb.nom} sur le tir de ${nomJ(m, j)}`, `${gb.nom} ferme son angle`]) : `Arrêt de ${nomJ(m, gb)} devant ${nomJ(m, j)}`;
+    lignes.push(ligne(m, 'arret', iAtt === 1 ? 'pour' : 'contre', txt, moi || e.sept, 1 - iAtt));
+  } else if (e.type === 'poteau') {
+    lignes.push(ligne(m, 'rate', 'neutre', `Poteau pour ${nomJ(m, j)}`, false, iAtt));
+  } else if (e.type === 'perte') {
+    m.dyn += iAtt === 0 ? -4 : 4;
+    if (m.alea() < 0.6) lignes.push(ligne(m, 'perte', 'neutre', iAtt === 0 ? smPioche(m.alea, [`Perte de balle de ${j.nom}`, `Passage en force de ${j.nom}`, `Marcher sifflé contre ${j.nom}`]) : `Ballon récupéré sur ${nomJ(m, j)}`, false, 0));
+  }
+  m.dyn = Math.max(-100, Math.min(100, m.dyn * 0.96));
+  // énergie : les joueurs sur le terrain s'usent, les remplaçants récupèrent
+  const minutes = duree / 60;
+  for (const [i, eq] of [[0, m.dom], [1, m.ext]]) {
+    let f = i === 0 ? c.fatigue : 1;
+    for (const x of effetsActifs(m)) if (x.fatigue && x.eq === i) f *= x.fatigue;
+    for (const p of eq.joueurs) if (p.poste !== 'GB') p.energie = p.titulaire ? Math.max(5, p.energie - minutes * 1.05 * f) : Math.min(100, p.energie + minutes * 2);
+  }
+  const avant = m.t; m.t += duree; m.iAtt = 1 - iAtt;
+  const ecart = m.score[0] - m.score[1];
+  m.pireEcart = Math.min(m.pireEcart, ecart); if (m.t > MI_TEMPS) m.pireEcart2 = Math.min(m.pireEcart2, ecart);
+  if (avant < MI_TEMPS && m.t >= MI_TEMPS) { m.t = MI_TEMPS; m.iAtt = 1; m.excl = [[], []]; m.attente = { type: 'mitemps' }; lignes.push(ligne(m, 'mt', 'neutre', `Mi-temps : ${m.score[0]} · ${m.score[1]}`, true)); return lignes; }
+  if (m.t >= DUREE_MATCH) { m.t = DUREE_MATCH; m.fini = true; finDirect(m); lignes.push(ligne(m, 'fin', 'neutre', `Fin du match : ${m.score[0]} · ${m.score[1]}`, true)); return lignes; }
+  // un temps fort après une récupération de Rioz (arrêt de ton gardien ou ballon perdu par eux)
+  const recup = iAtt === 1 && (e.type === 'arret' || e.type === 'perte');
+  if (recup && m.tempsForts < 2 && m.t - m.dernierTF > 900 && m.t > 300) {
+    const p = m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16;
+    if (m.alea() < p) {
+      const ailier = auPoste(m.dom, m.alea() < 0.5 ? 'AG' : 'AD'), gb = auPoste(m.dom, 'GB');
+      m.attente = { type: 'tf', ailier: ailier.id, relanceur: gb.id, vol: e.type === 'perte', contexte: e.type === 'arret' ? `${gb.nom} arrête et relance, ${ailier.nom} part seul à l’aile` : `Ballon volé, ${ailier.nom} part seul à l’aile` };
+      return lignes;
+    }
+  }
+  // une situation de décision, de temps en temps
+  if (m.nbSituations < 3 && m.t - m.derniereSituation > 480 && m.alea() < 0.3) {
+    for (const s of SITUATIONS) {
+      if (m.vues[s.id]) continue;
+      const ctx = s.quand(m); if (!ctx) continue;
+      m.vues[s.id] = true; m.nbSituations++; m.derniereSituation = m.t;
+      m.attente = { type: 'situation', id: s.id, ctx }; break;
+    }
+  }
+  return lignes;
+}
+
+// ---------- Le banc ----------
+const tmPossible = m => m.tm[0] > 0 && m.tmMi[0][m.t < MI_TEMPS ? 0 : 1] < 2 && !m.fini;
+function tempsMort(m, message) {
+  if (!tmPossible(m) || !MESSAGES_TM[message]) return null;
+  m.tm[0]--; m.tmMi[0][m.t < MI_TEMPS ? 0 : 1]++; m.dyn = Math.max(0, m.dyn);
+  if (message === 'respirer') for (const j of m.dom.joueurs) j.energie = Math.min(100, j.energie + 10);
+  if (message === 'attaquer') ajouterEffet(m, { att: 0, tir: 0.05 }, 300);
+  if (message === 'defendre') ajouterEffet(m, { att: 1, tir: -0.05 }, 300);
+  return ligne(m, 'tm', 'neutre', `Temps mort Rioz : « ${MESSAGES_TM[message].nom} »`, false, 0);
+}
+function changer(m, idSortant, idEntrant) {
+  const s = m.parId[idSortant], e = m.parId[idEntrant];
+  if (!s || !e || !s.titulaire || e.titulaire || s.poste !== e.poste) return null;
+  s.titulaire = false; e.titulaire = true;
+  return ligne(m, 'chg', 'neutre', `${e.nom} entre à la place de ${s.nom}`, false, 0);
+}
+function choisirDefense(m, systeme) { if (!SYSTEMES[systeme] || m.choix[0].systeme === systeme) return null; m.choix[0].systeme = systeme; return ligne(m, 'chg', 'neutre', `Rioz passe en défense ${SYSTEMES[systeme].nom}`, false, 0); }
+function choisirConsigne(m, cle) { if (!CONSIGNES[cle] || m.consigne === cle) return null; m.consigne = cle; return ligne(m, 'chg', 'neutre', `Consigne : ${CONSIGNES[cle].nom.toLowerCase()}`, false, 0); }
+// Ce que ton staff lit de leur jeu : la zone où ils concluent, le point faible de leur défense
+function lectureAdverse(m) {
+  const z = zonePlan(m.choix[1].plan), s = SYSTEMES[m.choix[1].systeme];
+  return { attaque: LECTURE_ZONE[z], zone: z, defense: s.nom === 'Individuelle' ? 'individuelle' : s.nom, faible: s.faible.map(x => LECTURE_ZONE[x]).join(' et ') || 'les duels', fort: s.fort.map(x => LECTURE_ZONE[x]).join(' et ') || 'rien de précis' };
+}
+
+// ---------- Temps fort et situations ----------
+function resoudreTF(m, reussi) {
+  const a = m.attente; if (!a || a.type !== 'tf') return null;
+  const j = m.parId[a.ailier]; m.attente = null; m.tempsForts++; m.dernierTF = m.t; m.iAtt = 1; m.t += 8;
+  noter(m, j, 'tirs'); m.tfResultats.push(reussi);
+  if (reussi) { noter(m, j, 'buts'); m.score[0]++; m.dyn = Math.min(100, m.dyn + 15); m.encaisses[auPoste(m.ext, 'GB').id] = (m.encaisses[auPoste(m.ext, 'GB').id] || 0) + 1; m.evenements.push({ min: Math.floor(m.t / 60) + 1, eq: 0, type: 'but', j: j.id, tf: true }); return ligne(m, 'but', 'pour', `Contre-attaque conclue par ${j.nom} !`, true, 0); }
+  m.dyn -= 3; return ligne(m, 'rate', 'neutre', `Contre-attaque de ${j.nom} manquée`, true, 0);
+}
+function choisirSituation(m, iOption) {
+  const a = m.attente; if (!a || a.type !== 'situation') return null;
+  const s = SITUATIONS.find(x => x.id === a.id), o = s.options[iOption]; if (!o || (o.possible && !o.possible(m))) return null;
+  m.attente = null;
+  const txt = o.effet(m, a.ctx) || o.titre;
+  m.journal.push({ min: Math.floor(m.t / 60) + 1, situation: s.id, choix: o.titre, txt });
+  return ligne(m, 'decision', 'neutre', txt, true, 0);
+}
+const reprendre = m => { if (m.attente && m.attente.type === 'mitemps') { m.attente = null; m.miTempsFaite = true; } };
+
+// ---------- Fin de match : notes, journal, expérience de ton gardien ----------
+function notesMatch(m) {
+  const l = [];
+  for (const j of m.dom.joueurs) {
+    const s = m.stats[j.id] || { buts: 0, tirs: 0, arrets: 0, pertes: 0 }, pd = m.passes[j.id] || 0, ex = m.exclusions[j.id] || 0;
+    if (j.poste === 'GB') {
+      const enc = m.encaisses[j.id] || 0, tirs = s.arrets + enc; if (tirs < 5) continue;
+      const pct = s.arrets / tirs;
+      l.push({ j, note: Math.max(3, Math.min(9.5, 3.5 + pct * 11)), ligne: `${s.arrets} arrêts, ${Math.round(pct * 100)} %` });
+    } else {
+      if (!s.tirs && !pd && !s.pertes) continue;
+      const note = 5.6 + s.buts * 0.35 - (s.tirs - s.buts) * 0.22 + pd * 0.25 - s.pertes * 0.25 - ex * 0.3;
+      const morceaux = [`${s.buts} but${s.buts > 1 ? 's' : ''} sur ${s.tirs}`]; if (pd) morceaux.push(`${pd} passe${pd > 1 ? 's' : ''} déc.`); if (ex) morceaux.push(`${ex * 2} min`);
+      l.push({ j, note: Math.max(3, Math.min(9.5, note)), ligne: morceaux.join(', ') });
+    }
+  }
+  return l.sort((a, b) => b.note - a.note);
+}
+function finDirect(m) {
+  const [a, b] = m.score, gb = m.dom.joueurs.find(j => j.moi), s = gb && m.stats[gb.id] || { arrets: 0 };
+  m.xp = (a > b ? 40 : a === b ? 20 : 8) + s.arrets * 6 + m.tfResultats.filter(Boolean).length * 15 + m.journal.length * 5;
+}
+// Le titre du journal local, selon le scénario du match
+function gazette(m) {
+  const [a, b] = m.score, adv = m.ext.nom, d = a - b, notes = notesMatch(m), heros = notes[0], moi = notes.find(n => n.j.moi);
+  let titre;
+  if (d > 0 && m.pireEcart2 <= -3) titre = `Rioz renverse ${adv} dans un final fou`;
+  else if (d >= 6) titre = smPioche(m.alea, [`Rioz déroule face à ${adv}`, `Démonstration riolaise contre ${adv}`]);
+  else if (d > 0) titre = `Rioz s’impose sur le fil face à ${adv}`;
+  else if (d === 0) titre = `Rioz et ${adv} se quittent dos à dos`;
+  else if (d >= -2) titre = `Rioz tombe de peu face à ${adv}`;
+  else titre = `Soirée difficile pour Rioz face à ${adv}`;
+  const debut = d > 0 && m.pireEcart2 <= -3 ? `Mené de ${-m.pireEcart2} buts en deuxième mi-temps, le Pays Riolais s’impose` : d > 0 ? 'Le Pays Riolais l’emporte' : d === 0 ? 'Le Pays Riolais partage les points' : 'Le Pays Riolais s’incline';
+  const merite = !heros ? '' : d < 0 ? (heros.j.moi ? `malgré un ${heros.j.nom} intraitable` : `malgré ${heros.j.nom} (${heros.ligne})`) : heros.j.moi ? `grâce à un ${heros.j.nom} intraitable` : `porté par ${heros.j.nom} (${heros.ligne})`;
+  let chapeau = `${debut} ${a}-${b}${merite ? ' ' + merite : ''}.`;
+  const dec = m.journal[m.journal.length - 1];
+  if (dec) chapeau += ` Le tournant ? À la ${dec.min}e, le coach a tranché : ${dec.txt.charAt(0).toLowerCase() + dec.txt.slice(1)}.`;
+  else if (moi && !heros.j.moi) chapeau += ` Dans les buts, ${moi.j.nom} signe ${moi.ligne}.`;
+  return { titre, chapeau, notes: notes.slice(0, 4).concat(moi && notes.indexOf(moi) >= 4 ? [moi] : []) };
+}
+
+// Match en direct sans joueur humain : chaque attente reçoit une réponse automatique (tests, robots)
+function simulerDirect(dom, ext, graine, joueur) {
+  const m = nouveauDirect(dom, ext, graine);
+  let garde = 0;
+  while (!m.fini && garde++ < 1000) {
+    avancerDirect(m);
+    if (!m.attente) continue;
+    if (m.attente.type === 'mitemps') reprendre(m);
+    else if (m.attente.type === 'tf') resoudreTF(m, joueur ? joueur.tf(m) : m.alea() < 0.5);
+    else if (m.attente.type === 'situation') choisirSituation(m, joueur ? joueur.situation(m) : 0);
+  }
+  return m;
+}
