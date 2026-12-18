@@ -250,7 +250,7 @@ function appliquerMatch(p, d) {
 // Simuler le match sans le jouer (le samedi peut se passer)
 function simulerMatchRioz(p) {
   const d = preparerMatch(p);
-  while (!d.fini) { avancerDirect(d); if (d.attente) { if (d.attente.type === 'mitemps') reprendre(d); else if (d.attente.type === 'tf') resoudreTF(d, d.alea() < 0.5); else choisirSituation(d, 0); } }
+  while (!d.fini) { avancerDirect(d); if (d.attente) { if (d.attente.type === 'mitemps') reprendre(d); else if (d.attente.type === 'tf') resoudreTF(d, d.alea() < chanceTF(d)); else choisirSituation(d, 0); } }
   return d;
 }
 

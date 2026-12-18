@@ -10,7 +10,7 @@ const W = 360, H = 430, HORIZON = 132, FOCALE = 250, CAM_H = 1.75;
 // ---------- Projection : x latéral (m, 0 au centre du but), z distance à la ligne de but (m), h hauteur (m) ----------
 // La caméra court et tourne la tête vers le but (rotation autour de la verticale)
 function proj(x, z, h) {
-  const u = x - TF.camX, v = TF.camZ - z, c = Math.cos(TF.yaw || 0), sn = Math.sin(TF.yaw || 0);
+  const u = x - TF.camX, v = TF.vue === 'gb' ? z - TF.camZ : TF.camZ - z, c = Math.cos(TF.yaw || 0), sn = Math.sin(TF.yaw || 0);
   const ur = u * c - v * sn, vr = u * sn + v * c; if (vr < 0.4) return null;
   return { x: W / 2 + FOCALE * ur / vr, y: HORIZON + FOCALE * (CAM_H - h) / vr, s: FOCALE / vr };
 }
@@ -34,13 +34,15 @@ function dessinerSalle(ctx) {
   ctx.fillStyle = 'rgba(255,255,255,0.08)'; for (let i = 0; i < 40; i++) ctx.fillRect((i * 37 + 11) % W, 18 + ((i * 53) % 90), 3, 3);
   // sol bleu et zone orange
   ctx.fillStyle = '#2D6BB5'; ctx.fillRect(0, HORIZON, W, H - HORIZON);
-  const zone = arcZone(6); ligneSol(ctx, [[-10, 0], ...zone, [10, 0]]); ctx.closePath(); ctx.fillStyle = '#F07F2E'; ctx.fill();
+  const zone = arcZone(6), dedans = TF.vue === 'gb' && TF.camZ > 1; // en défense, la caméra est déjà sur la zone
+  if (!dedans) { ligneSol(ctx, [[-10, 0], ...zone, [10, 0]]); ctx.closePath(); ctx.fillStyle = '#F07F2E'; ctx.fill(); }
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ligneSol(ctx, zone); ctx.stroke();
   ctx.setLineDash([8, 7]); ligneSol(ctx, arcZone(9)); ctx.stroke(); ctx.setLineDash([]);
   ligneSol(ctx, [[-0.5, 7], [0.5, 7]]); ctx.lineWidth = 3; ctx.stroke();
   ctx.lineWidth = 2; ligneSol(ctx, [[-10, 0], [10, 0]]); ctx.stroke();
   ligneSol(ctx, [[-10, 0], [-10, 40]]); ctx.stroke(); ligneSol(ctx, [[10, 0], [10, 40]]); ctx.stroke();
-  dessinerBut(ctx);
+  if (TF.vue !== 'gb') dessinerBut(ctx); // depuis tes buts, le cadre est dessiné à part
+  else ligneSol(ctx, [[-10, 20], [10, 20]]), ctx.stroke(); // la ligne médiane au loin
 }
 function dessinerBut(ctx) {
   const g = proj(-1.5, 0, 0), d = proj(1.5, 0, 0), gh = proj(-1.5, 0, 2), dh = proj(1.5, 0, 2), fg = proj(-1.5, -0.9, 0), fd = proj(1.5, -0.9, 0), fh = proj(-1.5, -0.9, 1.6), fdh = proj(1.5, -0.9, 1.6);
@@ -55,9 +57,10 @@ function dessinerBut(ctx) {
   poteau(g, gh); poteau(d, dh); poteau(gh, dh);
 }
 // Un joueur vu de face (gardien ou défenseur) : jambes, maillot, bras selon la pose, tête
-function silhouetteFace(ctx, x, z, pose, maillot, ouverture) {
-  const p = proj(x, z, 0); if (!p) return;
+function silhouetteFace(ctx, x, z, pose, maillot, ouverture, haut) {
+  const p = proj(x, z, haut || 0); if (!p) return;
   const s = p.s, cx = p.x, sol = p.y, k = ouverture || 0;
+  if (haut) { const o = proj(x, z, 0); if (o) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 0.35 * o.s, 0.08 * o.s, 0, 0, 7); ctx.fill(); } }
   const hanche = sol - 0.95 * s, epaule = sol - 1.5 * s, tete = sol - 1.78 * s;
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#1B1A17'; ctx.lineWidth = 0.17 * s; // jambes
@@ -65,7 +68,9 @@ function silhouetteFace(ctx, x, z, pose, maillot, ouverture) {
   ctx.beginPath(); ctx.moveTo(cx - 0.1 * s, hanche); ctx.lineTo(cx - ecartJ * s, sol); ctx.moveTo(cx + 0.1 * s, hanche); ctx.lineTo(cx + ecartJ * s, sol); ctx.stroke();
   ctx.fillStyle = maillot; ctx.beginPath(); ctx.roundRect(cx - 0.25 * s, epaule - 0.05 * s, 0.5 * s, hanche - epaule + 0.12 * s, 0.08 * s); ctx.fill();
   ctx.strokeStyle = maillot; ctx.lineWidth = 0.13 * s; ctx.beginPath(); // bras
-  const bras = { garde: [[-0.55, -0.35], [0.55, -0.35]], etoile: [[-0.95, -0.55 - k * 0.2], [0.95, -0.55 - k * 0.2]], sortie: [[-0.75, -0.15], [0.75, -0.15]], course: [[-0.35, 0.35], [0.35, 0.2]] }[pose] || [[-0.4, 0.3], [0.4, 0.3]];
+  const bras = { garde: [[-0.55, -0.35], [0.55, -0.35]], etoile: [[-0.95, -0.55 - k * 0.2], [0.95, -0.55 - k * 0.2]], sortie: [[-0.75, -0.15], [0.75, -0.15]], course: [[-0.35, 0.35], [0.35, 0.2]],
+    arme: [[-0.45, 0.1], [0.42, -1.05]], armeG: [[-0.42, -1.05], [0.45, 0.1]], bloc: [[-0.32, -1.12], [0.32, -1.12]], passe: [[-0.7, -0.25], [0.7, -0.25]],
+    lob: [[-0.4, 0.2], [0.3, -0.75]], roule: [[-0.4, 0.2], [0.55, 0.45]], bras: [[-0.35, -0.6], [0.35, -0.6]] }[pose] || [[-0.4, 0.3], [0.4, 0.3]];
   for (const [bx, by] of bras) { ctx.moveTo(cx + Math.sign(bx) * 0.22 * s, epaule + 0.05 * s); ctx.lineTo(cx + bx * s, epaule + by * s); }
   ctx.stroke();
   ctx.fillStyle = '#E0A882'; for (const [bx, by] of bras) { ctx.beginPath(); ctx.arc(cx + bx * s, epaule + by * s, 0.07 * s, 0, 7); ctx.fill(); }
@@ -92,6 +97,7 @@ function rendu() {
   const c = document.getElementById('tf-canvas'); if (!c) return;
   const ctx = c.getContext('2d');
   ctx.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+  if (TF.dessin) { TF.dessin(ctx); if (TF.flash) { ctx.fillStyle = `rgba(255,255,255,${TF.flash})`; ctx.fillRect(0, 0, W, H); } return; }
   viserBut();
   dessinerSalle(ctx);
   // gardien puis défenseur, du plus loin au plus près
@@ -107,8 +113,9 @@ function rendu() {
 }
 function animer(duree, maj) {
   return new Promise(res => {
-    const t0 = performance.now(), d = duree / TFX;
+    const t0 = performance.now(), d = duree / TFX, jeton = TF.jeton;
     const pas = now => {
+      if (TF.jeton !== jeton) return; // un autre temps fort a pris la place : celui-ci s'arrête là
       if (!document.getElementById('tf-canvas')) return res();
       const t = Math.min(1, (now - t0) / d); TF.temps = now; maj(t); rendu();
       if (t < 1) requestAnimationFrame(pas); else res();
@@ -120,10 +127,11 @@ const lisse = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
 // ---------- Écran et boutons ----------
 function tfEcran(contexte) {
+  TF.jeton = (TF.jeton || 0) + 1; // un temps fort relancé coupe les animations du précédent
   app().innerHTML = `<header class="score"><span class="eq">RIOZ</span><span class="pts"><b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}</span><span class="eq ext">${TF.adv}</span>
-    <span class="temps">${TF.minute}’ · Contre-attaque</span></header><div class="liseré"></div>
+    <span class="temps">${TF.minute}’ · ${TF.titre || 'Contre-attaque'}</span></header><div class="liseré"></div>
     <main class="ecran-m tf"><p class="tf-ctx" id="tf-ctx">${contexte}</p>
-    <div class="tf-scene"><canvas id="tf-canvas" width="${W * 2}" height="${H * 2}" aria-label="Vue subjective de l’ailier"></canvas><div class="tf-verdict" id="tf-verdict"></div></div>
+    <div class="tf-scene"><canvas id="tf-canvas" width="${W * 2}" height="${H * 2}" aria-label="${TF.aria || 'Vue subjective de l’ailier'}"></canvas><div class="tf-verdict" id="tf-verdict"></div></div>
     <div class="tf-bas" id="tf-bas"></div></main>`;
 }
 const tfBas = html => { document.getElementById('tf-bas').innerHTML = html; };
@@ -137,6 +145,7 @@ async function lancerContreAttaque(opts) {
   const alea = Math.random;
   const cote = opts.ailier ? opts.ailier.cote : alea() < 0.5 ? -1 : 1; // aile gauche ou droite
   Object.assign(TF, {
+    dessin: null, titre: null, vue: null, aria: null, rejouer: null, yaw: 0,
     score: [19 + Math.floor(alea() * 6), 0], adv: smPioche(alea, ['LUR', 'CHE', 'MAI', 'DCE', 'VAL']), minute: 20 + Math.floor(alea() * 35),
     camX: cote * 8.5, camZ: 34, gbX: 0, gbZ: 0.4, gbPose: 'garde', gbOuv: 0, defZ: null, defX: 0, balle: null, anneau: 0, tenu: false, filet: null, flash: 0, course: false,
     note: 58 + Math.floor(alea() * 20), // l'ailier incarné (ses notes viendront de l'effectif réel)
@@ -258,6 +267,6 @@ function finTempsFort(reussi, titre, explication) {
     document.getElementById('tf-reprendre').onclick = () => f(reussi);
     return;
   }
-  document.getElementById('tf-re').onclick = lancerContreAttaque;
+  document.getElementById('tf-re').onclick = TF.rejouer || lancerContreAttaque;
   document.getElementById('tf-acc').onclick = afficherAccueil;
 }

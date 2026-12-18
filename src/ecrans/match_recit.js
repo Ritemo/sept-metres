@@ -182,24 +182,30 @@ function montrerAttente() {
   if (a.type === 'situation') return ecranSituation(a);
   if (a.type === 'mitemps') return ecranMiTemps();
 }
+const ICONE_TF = {
+  att: '<path d="M5 12h12M13 6l6 6-6 6"/>',
+  gb: '<rect x="3" y="6" width="18" height="12" rx="1"/><circle cx="12" cy="12" r="2.5"/>',
+  def: '<path d="M7 20V10M12 20V6M17 20V10"/><path d="M5 10h4M10 6h4M15 10h4"/>'
+};
 function alerteTempsFort(a) {
-  const d = M.d;
+  const d = M.d, genre = GENRES_TF[a.genre] ? a.genre : 'contre_attaque', g = GENRES_TF[genre];
   document.getElementById('alerte').innerHTML = `
-    <div class="alerte-tf"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6"/></svg>
-      <div class="at-txt"><small>TEMPS FORT</small><b>Contre-attaque !</b><span>${esc(a.contexte)}</span></div>
+    <div class="alerte-tf ${g.camp}"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">${ICONE_TF[g.camp]}</svg>
+      <div class="at-txt"><small>TEMPS FORT</small><b>${esc(g.titre)}</b><span>${esc(a.contexte)}</span></div>
       <button type="button" id="tf-jouer">JOUER</button></div>
     <button type="button" class="btn lien petit" id="tf-passer">Laisser filer, sans jouer</button>`;
   smVibrer();
-  document.getElementById('tf-passer').onclick = () => { document.getElementById('alerte').innerHTML = ''; ajouterLigne(resoudreTF(d, Math.random() < 0.45)); };
+  document.getElementById('tf-passer').onclick = () => { document.getElementById('alerte').innerHTML = ''; ajouterLigne(resoudreTF(d, Math.random() < chanceTF(d))); };
   document.getElementById('tf-jouer').onclick = () => {
-    const j = d.parId[a.ailier];
-    lancerContreAttaque({
-      score: d.score, adv: d.ext.court, minute: Math.floor(d.t / 60) + 1, relanceur: a.vol ? 'Le ballon est volé, on' : d.parId[a.relanceur].nom,
-      ailier: { nom: j.nom, note: j.att, cote: j.poste === 'AG' ? -1 : 1 },
+    const j = d.parId[a.joueur || a.ailier], adv = a.adv ? d.parId[a.adv] : null;
+    const note = g.camp === 'gb' ? Math.max(j.def || 0, j.att || 0) : g.camp === 'def' ? (j.def || j.att) : j.att;
+    lancerTempsFort(genre, {
+      score: d.score, adv: d.ext.court, minute: Math.floor(d.t / 60) + 1,
+      joueur: { nom: j.nom, note }, advNom: adv ? nomJ(d, adv) : '', passeur: a.passeur ? d.parId[a.passeur].nom : '',
+      relanceur: a.vol ? 'Le ballon est volé, on' : (d.parId[a.relanceur] || j).nom, cote: j.poste === 'AG' ? -1 : 1,
       fin: reussi => { const l = resoudreTF(d, reussi); if (l) d.fil.push(l); rendreMatch(); }
     });
   };
-  if (M.fin) guider('tf', false);
 }
 function ecranSituation(a) {
   const d = M.d, s = SITUATIONS.find(x => x.id === a.id), c = a.ctx;

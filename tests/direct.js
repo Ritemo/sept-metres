@@ -2,21 +2,24 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src'), ordre = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
 const ctx = { console, localStorage: { getItem: () => null, setItem() { } } }; vm.createContext(ctx);
-vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={zonePlan,faceA,genererEquipe,equipeRioz,smAlea,nouveauDirect,avancerDirect,simulerDirect,tempsMort,changer,choisirDefense,choisirConsigne,resoudreTF,choisirSituation,reprendre,notesMatch,gazette,lectureAdverse,SITUATIONS,MESSAGES_TM,CONSIGNES,SYSTEMES,tx,remplacants,auPoste};', ctx);
+vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={zonePlan,faceA,genererEquipe,equipeRioz,smAlea,nouveauDirect,avancerDirect,simulerDirect,tempsMort,changer,choisirDefense,choisirConsigne,resoudreTF,construireTF,candidatsTF,GENRES_TF,chanceTF,choisirSituation,reprendre,notesMatch,gazette,lectureAdverse,SITUATIONS,MESSAGES_TM,CONSIGNES,SYSTEMES,tx,remplacants,auPoste};', ctx);
 const A = ctx.A;
 let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if (!c) ko++; };
 const rioz = g => A.equipeRioz(A.smAlea(g), 60), adv = (g, n) => A.genererEquipe('Lure', 'LUR', n || 60, A.smAlea(g));
 
 // 1. Scores réalistes, temps forts et situations présents sans être envahissants
-let tot = 0, ecart = 0, tf = 0, sit = 0, gagne = 0; const N = 600, vusSit = {};
+let tot = 0, ecart = 0, tf = 0, sit = 0, gagne = 0, doublon = 0; const N = 600, vusSit = {}, genres = {};
 for (let i = 0; i < N; i++) {
   const m = A.simulerDirect(rioz(i * 2 + 1), adv(i * 2 + 2), 7000 + i);
   tot += m.score[0] + m.score[1]; ecart += Math.abs(m.score[0] - m.score[1]); tf += m.tempsForts; sit += m.nbSituations; if (m.score[0] > m.score[1]) gagne++;
   m.journal.forEach(j => vusSit[j.situation] = 1);
+  m.genresVus.forEach(g => genres[g] = (genres[g] || 0) + 1); if (new Set(m.genresVus).size !== m.genresVus.length) doublon++;
 }
 ok(tot / N >= 50 && tot / N <= 62, `buts par match en direct : ${(tot / N).toFixed(1)} (50 à 62)`);
 ok(ecart / N >= 3 && ecart / N <= 7, `écart moyen : ${(ecart / N).toFixed(1)} (3 à 7)`);
-ok(tf / N >= 0.8 && tf / N <= 2, `temps forts par match : ${(tf / N).toFixed(2)} (0,8 à 2)`);
+ok(tf / N >= 2.7 && tf / N <= 3, `temps forts par match : ${(tf / N).toFixed(2)} (3 visés)`);
+ok(Object.keys(genres).length === Object.keys(A.GENRES_TF).length, `les ${Object.keys(A.GENRES_TF).length} temps forts apparaissent : ${Object.entries(genres).map(([g, n]) => `${g} ${Math.round(n / N * 100)} %`).join(', ')}`);
+ok(doublon === 0, 'jamais deux fois le même temps fort dans un match');
 ok(sit / N >= 1.2 && sit / N <= 3, `situations par match : ${(sit / N).toFixed(2)} (1,2 à 3)`);
 ok(Object.keys(vusSit).length === A.SITUATIONS.length, `toutes les situations apparaissent : ${Object.keys(vusSit).length}/${A.SITUATIONS.length}`);
 ok(gagne / N > 0.38 && gagne / N < 0.68, `Rioz gagne ${Math.round(gagne / N * 100)} % à niveau égal (léger avantage du terrain)`);
@@ -78,4 +81,22 @@ ok(encMauvais / 300 - encBon / 300 > 2, `fermer leur zone : ${(encBon / 300).toF
 ok(nStaff / 300 >= 4, `points du staff : ${(nStaff / 300).toFixed(1)} par match`);
 ok(nConseil / 300 >= 1, `conseils de l’analyste vidéo quand ta défense laisse faire : ${(nConseil / 300).toFixed(1)} par match`);
 ok(nIndiceSans === 0, 'sans analyste vidéo, le staff ne donne que les faits, jamais la solution');
+// Temps forts : le contexte décide (consigne, plan adverse, défense), la résolution tient le score et les stats
+{
+  const part = (regler, g) => { let n = 0, t = 0; for (let i = 0; i < 200; i++) { const d = A.nouveauDirect(rioz(i + 3), adv(i + 4), 900 + i); regler(d); while (!d.fini) { A.avancerDirect(d); if (d.attente) { if (d.attente.type === 'mitemps') A.reprendre(d); else if (d.attente.type === 'tf') { t++; if (d.attente.genre === g) n++; A.resoudreTF(d, false); } else A.choisirSituation(d, 1); } } } return n / t; };
+  const sansC = part(() => { }, 'suspension'), avecC = part(d => A.choisirConsigne(d, 'neuf'), 'suspension');
+  ok(avecC > sansC * 1.4, `consigne tirs de loin : plus de suspensions (${Math.round(sansC * 100)} % → ${Math.round(avecC * 100)} %)`);
+  const sansP = part(() => { }, 'pivot'), avecP = part(d => A.choisirConsigne(d, 'pivot'), 'pivot');
+  ok(avecP > sansP * 1.4, `consigne jeu au pivot : plus de temps forts au pivot (${Math.round(sansP * 100)} % → ${Math.round(avecP * 100)} %)`);
+  const sansI = part(() => { }, 'interception'), avecI = part(d => A.choisirDefense(d, '3-2-1'), 'interception');
+  ok(avecI > sansI * 1.4, `défense 3-2-1 : plus d’interceptions à tenter (${Math.round(sansI * 100)} % → ${Math.round(avecI * 100)} %)`);
+  for (const g of Object.keys(A.GENRES_TF)) for (const reussi of [true, false]) {
+    const d = A.nouveauDirect(rioz(5), adv(6), 77); d.t = 900; d.dernierRecup = 'arret';
+    d.attente = A.construireTF(d, g); const avant = d.score.slice(), camp = A.GENRES_TF[g].camp, l = A.resoudreTF(d, reussi);
+    const attendu = camp === 'att' ? (reussi ? [avant[0] + 1, avant[1]] : avant) : (reussi ? avant : [avant[0], avant[1] + 1]);
+    const buts = Object.values(d.stats).reduce((s, x) => s + x.buts, 0);
+    if (JSON.stringify(d.score) !== JSON.stringify(attendu) || buts !== d.score[0] + d.score[1] || !l || !l.txt || d.attente) { ok(false, `résolution ${g} ${reussi}`); }
+  }
+  ok(true, 'chaque temps fort résolu tient le score, les buteurs et la ligne du fil');
+}
 process.exit(ko ? 1 : 0);

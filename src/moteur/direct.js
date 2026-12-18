@@ -57,7 +57,7 @@ function nouveauDirect(dom, ext, graine) {
     t: 0, iAtt: 0, bloc: -1, fini: false, miTempsFaite: false, attente: null,
     choix: [{ systeme: '6-0', agressivite: 'normale', plan: PLANS_TYPES[0] }, choixAdversaire(m.alea)],
     consigne: 'equilibre', dyn: 0, excl: [[], []], tm: [3, 3], tmMi: [[0, 0], [0, 0]], tmAdvT: -9999,
-    effets: [], fil: [], vues: {}, nbSituations: 0, derniereSituation: -9999, tempsForts: 0, dernierTF: -9999,
+    effets: [], fil: [], vues: {}, nbSituations: 0, derniereSituation: -9999, tempsForts: 0, dernierTF: -9999, genresVus: [], dernierGenre: null, recupPrec: false, dernierRecup: null,
     serie: 0, blocButs: [0, 0], blocZones: {}, alerteBloc: -1, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
     parId: {}, passes: {}, encaisses: {}, exclusions: {}
   });
@@ -151,6 +151,7 @@ function avancerDirect(m) {
     lignes.push(ligne(m, 'excl', iDef === 0 ? 'contre' : 'pour', `2 minutes pour ${nomJ(m, fautif)}${smPioche(m.alea, [' (bras tendu)', ' (ceinturage)', '', ' (passage en force défensif)'])}`, true, iDef));
     m.dyn += iDef === 0 ? -5 : 5;
   }
+  const tf = declencherTF(m, iAtt); if (tf) { m.attente = tf; return lignes; }
   possession(m, iAtt, m.choix, Math.floor(m.t / 60) + 1);
   const e = m.evenements[m.evenements.length - 1], j = m.parId[e.j];
   const gbDef = auPoste(iAtt === 0 ? m.ext : m.dom, 'GB');
@@ -194,16 +195,8 @@ function avancerDirect(m) {
   m.pireEcart = Math.min(m.pireEcart, ecart); if (m.t > MI_TEMPS) m.pireEcart2 = Math.min(m.pireEcart2, ecart);
   if (avant < MI_TEMPS && m.t >= MI_TEMPS) { m.t = MI_TEMPS; m.iAtt = 1; m.excl = [[], []]; m.attente = { type: 'mitemps' }; lignes.push(ligne(m, 'mt', 'neutre', `Mi-temps : ${m.score[0]} · ${m.score[1]}`, true)); return lignes; }
   if (m.t >= DUREE_MATCH) { m.t = DUREE_MATCH; m.fini = true; finDirect(m); lignes.push(ligne(m, 'fin', 'neutre', `Fin du match : ${m.score[0]} · ${m.score[1]}`, true)); return lignes; }
-  // un temps fort après une récupération de Rioz (arrêt de ton gardien ou ballon perdu par eux)
-  const recup = iAtt === 1 && (e.type === 'arret' || e.type === 'perte');
-  if (recup && m.tempsForts < 2 && m.t - m.dernierTF > 900 && m.t > 300) {
-    const p = Math.min(0.9, (m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16) * (m.bonusTF || 1)); // un gardien bon relanceur en provoque davantage
-    if (m.alea() < p) {
-      const ailier = auPoste(m.dom, m.alea() < 0.5 ? 'AG' : 'AD'), gb = auPoste(m.dom, 'GB');
-      m.attente = { type: 'tf', ailier: ailier.id, relanceur: gb.id, vol: e.type === 'perte', contexte: e.type === 'arret' ? `${gb.nom} arrête et relance, ${ailier.nom} part seul à l’aile` : `Ballon volé, ${ailier.nom} part seul à l’aile` };
-      return lignes;
-    }
-  }
+  // une récupération de Rioz ouvre la porte à une contre-attaque jouable à la possession suivante
+  m.recupPrec = iAtt === 1 && (e.type === 'arret' || e.type === 'perte'); m.dernierRecup = e.type;
   // une situation de décision, de temps en temps
   if (m.nbSituations < 3 && m.t - m.derniereSituation > 480 && m.alea() < 0.3) {
     for (const s of SITUATIONS) {
@@ -243,12 +236,111 @@ function lectureAdverse(m) {
 }
 
 // ---------- Temps fort et situations ----------
+// ---------- Temps forts jouables : 3 par match, choisis selon le contexte, jamais deux fois le même ----------
+const GENRES_TF = {
+  contre_attaque: { camp: 'att', titre: 'Contre-attaque !', court: 'Contre-attaque' },
+  sept_tireur: { camp: 'att', titre: 'Penalty à 7 m', court: '7 m' },
+  suspension: { camp: 'att', titre: 'Tir en suspension', court: 'Suspension' },
+  pivot: { camp: 'att', titre: 'Le jeu avec le pivot', court: 'Pivot' },
+  kungfu: { camp: 'att', titre: 'Kung-fu à l’aile', court: 'Kung-fu' },
+  sept_gb: { camp: 'gb', titre: '7 m contre toi', court: '7 m adverse' },
+  neuf_gb: { camp: 'gb', titre: 'Tir de loin', court: 'Tir de loin' },
+  duel_gb: { camp: 'gb', titre: 'Face-à-face', court: 'Face-à-face' },
+  interception: { camp: 'def', titre: 'Interception', court: 'Interception' },
+  contre: { camp: 'def', titre: 'Le contre', court: 'Contre' }
+};
+const CHANCE_TF = { att: 0.5, gb: 0.33, def: 0.42 }; // réussite quand on laisse filer sans jouer
+const chanceTF = m => CHANCE_TF[(GENRES_TF[m.attente && m.attente.genre] || GENRES_TF.contre_attaque).camp];
+function candidatsTF(m, iAtt) {
+  const c = m.consigne, z = zonePlan(m.choix[1].plan), sys = m.choix[0].systeme, agr = m.choix[0].agressivite;
+  const w = iAtt === 0 ? {
+    contre_attaque: m.recupPrec ? 4 * (m.bonusTF || 1) * (c === 'vite' ? 1.5 : 1) : 0,
+    suspension: 1 + (c === 'neuf' ? 2.5 : 0),
+    pivot: 0.8 + (c === 'pivot' ? 2.5 : 0) + (c === 'placee' ? 0.6 : 0),
+    kungfu: 0.5 + (c === 'aile' ? 2.5 : 0),
+    sept_tireur: 0.9
+  } : {
+    sept_gb: 0.9,
+    neuf_gb: 0.8 + (z === '9m' || z === 'croise' ? 2.5 : 0),
+    duel_gb: 0.6 + (z === 'aile' ? 2.5 : 0),
+    interception: 0.4 + (sys === '3-2-1' || sys === 'individuelle' ? 2 : 0) + (agr === 'agressive' ? 1 : 0),
+    contre: 0.5 + (sys === '6-0' || sys === '4-2' ? 1.2 : 0) + (z === '9m' ? 1 : 0)
+  };
+  for (const g of Object.keys(w)) if (m.genresVus.includes(g)) w[g] = 0;
+  return w;
+}
+function declencherTF(m, iAtt) {
+  if (m.tempsForts >= 3 || m.t < 240 || m.t > DUREE_MATCH - 150 || (m.t > MI_TEMPS - 100 && m.t < MI_TEMPS) || m.t - m.dernierTF < 540) return null;
+  const reste = 3 - m.tempsForts, tempsReste = DUREE_MATCH - 150 - m.t;
+  let p = tempsReste < reste * 620 ? 0.45 : 0.06;
+  if (iAtt === 0 && m.recupPrec) p = Math.max(p, Math.min(0.5, 0.14 * (m.bonusTF || 1)));
+  if (m.alea() >= p) return null;
+  const w = candidatsTF(m, iAtt), cles = Object.keys(w).filter(k => w[k] > 0), tot = cles.reduce((a, k) => a + w[k], 0);
+  if (!tot) return null;
+  let r = m.alea() * tot, genre = cles[cles.length - 1];
+  for (const k of cles) { r -= w[k]; if (r <= 0) { genre = k; break; } }
+  return construireTF(m, genre);
+}
+function construireTF(m, genre) {
+  const R = m.dom, E = m.ext, gbR = auPoste(R, 'GB'), gbE = auPoste(E, 'GB');
+  const pick = (eq, postes) => { const l = champ(eq).filter(j => postes.includes(j.poste)); return smPioche(m.alea, l.length ? l : champ(eq)); };
+  const meilleur = eq => champ(eq).reduce((a, b) => b.att > a.att ? b : a);
+  let j, adv = null, passeur = null, ctx;
+  if (genre === 'contre_attaque') { j = pick(R, ['AG', 'AD']); ctx = m.dernierRecup === 'arret' ? `${gbR.nom} arrête et relance, ${j.nom} part seul à l’aile` : `Ballon volé, ${j.nom} part seul à l’aile`; }
+  else if (genre === 'sept_tireur') { j = meilleur(R); ctx = `Faute dans la zone : ${j.nom} prend le 7 m`; }
+  else if (genre === 'suspension') { j = pick(R, ['ARG', 'ARD']); ctx = `${j.nom} prend son élan face au bloc`; }
+  else if (genre === 'pivot') { j = pick(R, ['PIV']); passeur = pick(R, ['DC']); ctx = `${passeur.nom} fixe la défense, ${j.nom} se bat au pivot`; }
+  else if (genre === 'kungfu') { j = pick(R, ['AG', 'AD']); passeur = pick(R, ['DC', 'ARG', 'ARD']); ctx = `${passeur.nom} lève les yeux : ${j.nom} plonge dans la zone`; }
+  else if (genre === 'sept_gb') { adv = meilleur(E); j = gbR; ctx = `7 m pour ${E.court} : ${nomJ(m, adv)} face à ${gbR.nom}`; }
+  else if (genre === 'neuf_gb') { adv = pick(E, ['ARG', 'ARD', 'DC']); j = gbR; ctx = `${nomJ(m, adv)} arme de loin, ${gbR.nom} dans ses buts`; }
+  else if (genre === 'duel_gb') { adv = pick(E, ['AG', 'AD']); j = gbR; ctx = `${nomJ(m, adv)} s’échappe seul face à ${gbR.nom}`; }
+  else if (genre === 'interception') { j = pick(R, ['ARG', 'ARD', 'DC']); adv = pick(E, ['ARG', 'ARD', 'DC']); ctx = `${E.court} fait tourner le ballon, ${j.nom} guette la passe`; }
+  else { j = pick(R, ['DC', 'ARG', 'ARD']); adv = pick(E, ['ARG', 'ARD', 'DC']); ctx = `${nomJ(m, adv)} monte au tir, ${j.nom} lève les bras`; }
+  return { type: 'tf', genre, joueur: j.id, adv: adv && adv.id, passeur: passeur && passeur.id, gb: gbR.id, gbAdv: gbE.id, contexte: ctx,
+    ailier: j.id, relanceur: gbR.id, vol: m.dernierRecup !== 'arret' };
+}
+const TEXTES_TF = {
+  contre_attaque: [(j) => `Contre-attaque conclue par ${j} !`, (j) => `Contre-attaque de ${j} manquée`],
+  sept_tireur: [(j) => `${j} transforme le 7 m`, (j) => `${j} manque son 7 m`],
+  suspension: [(j) => `${j} fusille le gardien en suspension !`, (j) => `Le tir en suspension de ${j} est arrêté`],
+  pivot: [(j, a, p) => `${j} pivote et marque, servi par ${p}`, (j) => `${j} est repoussé au pivot`],
+  kungfu: [(j) => `Kung-fu réussi : ${j} marque en l’air !`, (j) => `Le kung-fu de ${j} ne passe pas`],
+  sept_gb: [(j, a) => `${j} arrête le 7 m de ${a} !`, (j, a) => `${a} transforme le 7 m`],
+  neuf_gb: [(j, a) => `${j} détourne le tir de loin de ${a}`, (j, a) => `But de loin de ${a}`],
+  duel_gb: [(j, a) => `${j} gagne le face-à-face devant ${a} !`, (j, a) => `${a} gagne son duel`],
+  interception: [(j) => `Interception de ${j} !`, (j, a) => `${a} profite de la sortie de ${j}`],
+  contre: [(j, a) => `Contre de ${j} sur le tir de ${a} !`, (j, a) => `${a} trouve la faille malgré le contre`]
+};
 function resoudreTF(m, reussi) {
   const a = m.attente; if (!a || a.type !== 'tf') return null;
-  const j = m.parId[a.ailier]; m.attente = null; m.tempsForts++; m.dernierTF = m.t; m.iAtt = 1; m.t += 8;
-  noter(m, j, 'tirs'); m.tfResultats.push(reussi);
-  if (reussi) { noter(m, j, 'buts'); m.score[0]++; m.dyn = Math.min(100, m.dyn + 15); m.encaisses[auPoste(m.ext, 'GB').id] = (m.encaisses[auPoste(m.ext, 'GB').id] || 0) + 1; m.evenements.push({ min: Math.floor(m.t / 60) + 1, eq: 0, type: 'but', j: j.id, tf: true }); return ligne(m, 'but', 'pour', `Contre-attaque conclue par ${j.nom} !`, true, 0); }
-  m.dyn -= 3; return ligne(m, 'rate', 'neutre', `Contre-attaque de ${j.nom} manquée`, true, 0);
+  const genre = GENRES_TF[a.genre] ? a.genre : 'contre_attaque', g = GENRES_TF[genre];
+  const j = m.parId[a.joueur || a.ailier], adv = a.adv ? m.parId[a.adv] : null, gb = m.parId[a.gb || a.relanceur] || auPoste(m.dom, 'GB'), passeur = a.passeur ? m.parId[a.passeur] : null;
+  const gbE = m.parId[a.gbAdv] || auPoste(m.ext, 'GB');
+  m.attente = null; m.tempsForts++; m.dernierTF = m.t; m.genresVus.push(genre); m.dernierGenre = genre; m.recupPrec = false; m.tfResultats.push(!!reussi);
+  m.t += genre === 'contre_attaque' ? 8 : 22;
+  const min = Math.floor(m.t / 60) + 1, [ok, ko] = TEXTES_TF[genre], nj = j.nom, na = adv ? nomJ(m, adv) : '', np = passeur ? passeur.nom : '';
+  if (g.camp === 'att') {
+    m.iAtt = 1; noter(m, j, 'tirs');
+    if (reussi) {
+      noter(m, j, 'buts'); m.score[0]++; m.blocButs[0]++; m.dyn = Math.min(100, m.dyn + 15); m.serie = Math.max(1, m.serie + 1);
+      m.encaisses[gbE.id] = (m.encaisses[gbE.id] || 0) + 1; if (passeur) m.passes[passeur.id] = (m.passes[passeur.id] || 0) + 1;
+      m.evenements.push({ min, eq: 0, type: 'but', j: j.id, tf: true });
+      return ligne(m, 'but', 'pour', ok(nj, na, np), true, 0);
+    }
+    noter(m, gbE, 'arrets'); m.dyn -= 3; m.evenements.push({ min, eq: 0, type: 'arret', j: j.id, gb: gbE.id, tf: true });
+    return ligne(m, 'rate', 'neutre', ko(nj, na, np), true, 0);
+  }
+  m.iAtt = 0;
+  if (reussi) {
+    if (g.camp === 'gb') { noter(m, gb, 'arrets'); noter(m, adv, 'tirs'); m.evenements.push({ min, eq: 1, type: 'arret', j: adv.id, gb: gb.id, tf: true }); }
+    else m.evenements.push({ min, eq: 1, type: 'perte', j: adv.id, tf: true });
+    m.dyn = Math.min(100, m.dyn + 10);
+    return ligne(m, g.camp === 'gb' ? 'arret' : 'perte', 'pour', ok(nj, na, np), true, 0);
+  }
+  noter(m, adv, 'tirs'); noter(m, adv, 'buts'); m.score[1]++; m.blocButs[1]++; m.encaisses[gb.id] = (m.encaisses[gb.id] || 0) + 1;
+  m.dyn = Math.max(-100, m.dyn - 10); m.serie = Math.min(-1, m.serie - 1);
+  m.evenements.push({ min, eq: 1, type: 'but', j: adv.id, tf: true });
+  return ligne(m, 'but', 'contre', ko(nj, na, np), true, 1);
 }
 function choisirSituation(m, iOption) {
   const a = m.attente; if (!a || a.type !== 'situation') return null;
@@ -311,7 +403,7 @@ function simulerDirect(dom, ext, graine, joueur) {
     avancerDirect(m);
     if (!m.attente) continue;
     if (m.attente.type === 'mitemps') reprendre(m);
-    else if (m.attente.type === 'tf') resoudreTF(m, joueur ? joueur.tf(m) : m.alea() < 0.5);
+    else if (m.attente.type === 'tf') resoudreTF(m, joueur ? joueur.tf(m) : m.alea() < chanceTF(m));
     else if (m.attente.type === 'situation') choisirSituation(m, joueur ? joueur.situation(m) : 0);
   }
   return m;

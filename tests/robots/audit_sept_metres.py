@@ -42,6 +42,24 @@ with sync_playwright() as p:
     pg.wait_for_selector('#tf-re', timeout=15000); total += regarde('tf_resultat')
     ok_tf = pg.evaluate("()=>!!document.querySelector('.tf-res')")
     print('contre-attaque jouée en entier', 'ok' if ok_tf else 'BLOQUÉE'); total += 0 if ok_tf else 1
+    # Les autres temps forts, chacun joué jusqu'au bout (boutons touchés dès qu'ils apparaissent)
+    def jouer_tf():
+        if pg.query_selector('#m2'):
+            pg.evaluate("()=>new Promise(r=>{const f=()=>{ if(TF.arrivee && performance.now()>=TF.arrivee-20){ document.getElementById('m2').dispatchEvent(new PointerEvent('pointerdown')); r(); } else requestAnimationFrame(f); }; f(); })")
+        for _ in range(200):
+            if pg.query_selector('#tf-reprendre, #tf-re'): return
+            el = pg.query_selector('#tf-bas [data-c], #tf-bas [data-g], #tf-go')
+            if el:
+                try: el.click(timeout=800)
+                except Exception: pass
+            pg.wait_for_timeout(100)
+    for g in pg.evaluate("()=>Object.keys(JEUX_TF).filter(g=>g!=='contre_attaque')"):
+        pg.evaluate("g=>{ TFX = 2.5; window.__tf = null; lancerTempsFort(g, { score:[12,11], adv:'LUR', minute:41, joueur:{nom:'Bourgeois', note:66}, advNom:'Faivre (n°9)', passeur:'Lucas', fin:r=>{ window.__tf = r; } }); }", g)
+        pg.wait_for_selector('#tf-bas [data-c], #tf-go', timeout=15000); pg.wait_for_timeout(250); total += regarde('tf_' + g)
+        jouer_tf(); pg.wait_for_selector('#tf-reprendre', timeout=15000); total += regarde('tf_' + g + '_fin'); pg.click('#tf-reprendre')
+        fini = pg.evaluate("()=>window.__tf !== null")
+        print(f'temps fort {g} joué en entier', 'ok' if fini else 'BLOQUÉ'); total += 0 if fini else 1
+    pg.evaluate("()=>{ TFX = 1; }")
     # Match en récit joué en entier : avant-match, fil, banc, situation, temps fort joué, mi-temps, gazette
     pg.goto(F + '?graine=2024'); pg.wait_for_timeout(300)
     pg.click('#jouer'); pg.wait_for_selector('#coup-envoi'); total += regarde('avant_match')
@@ -57,11 +75,8 @@ with sync_playwright() as p:
             pg.click('#sit .sit-opt:not([disabled])'); continue
         if pg.query_selector('#tf-jouer'):
             if not tf_joue:
-                tf_joue = True; pg.wait_for_timeout(300); total += regarde('alerte_temps_fort'); pg.click('#tf-jouer'); pg.wait_for_selector('#m2')
-                pg.evaluate("()=>new Promise(r=>{const f=()=>{ if(TF.arrivee && performance.now()>=TF.arrivee-20){ document.getElementById('m2').dispatchEvent(new PointerEvent('pointerdown')); r(); } else requestAnimationFrame(f); }; f(); })")
-                pg.wait_for_selector('[data-g], #tf-reprendre', timeout=15000)
-                if pg.query_selector('[data-g]'):
-                    pg.click(f'[data-g="{pg.evaluate("()=>TF.gardien.bon")}"]'); pg.wait_for_selector('#tf-go'); pg.click('#tf-go')
+                tf_joue = True; pg.wait_for_timeout(300); total += regarde('alerte_temps_fort'); pg.click('#tf-jouer')
+                pg.wait_for_selector('#tf-canvas'); jouer_tf()
                 pg.wait_for_selector('#tf-reprendre', timeout=15000); total += regarde('tf_dans_le_match'); pg.click('#tf-reprendre'); pg.wait_for_selector('#fil')
             else: pg.click('#tf-passer')
             continue
