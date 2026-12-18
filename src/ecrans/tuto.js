@@ -14,7 +14,7 @@ const TUTO = [
   { id: 'bienvenue', ecran: 'semaine', pj: [-1, 0], texte: 'Bienvenue au Pays Riolais HB, coach ! Je suis Gérard, le président. Tu es entraîneur-joueur, et tu gardes nos buts. Avant le championnat, deux semaines de présaison : je te montre tout, pas à pas.' },
   { id: 'jours', ecran: 'semaine', pj: [-1, 0], cible: '.jours', texte: 'Ta semaine : lundi le club, mardi et jeudi l’entraînement, vendredi la compo, samedi le match, dimanche le bilan. Le jour en orange, c’est aujourd’hui.' },
   { id: 'salle', ecran: 'semaine', pj: [-1, 0], cible: '#salle-mini', texte: 'Notre salle. Pour l’instant : deux rangées de bancs, pas de buvette, pas un sponsor. Tout est à construire, et c’est toi qui décides.' },
-  { id: 'affiche', ecran: 'semaine', pj: [-1, 0], cible: '.affiche-match', texte: 'Le prochain match. Cette semaine, un amical contre Palente : il ne compte pas, c’est pour se mettre en route.' },
+  { id: 'affiche', ecran: 'semaine', pj: [-1, 0], cible: '.affiche-match', texte: 'Le prochain match. Cette semaine, un amical contre Pontarlier, un club du milieu de tableau : il ne compte pas, mais ce ne sera pas une promenade.' },
   { id: 'nav-club', ecran: 'semaine', pj: [-1, 0], cible: '[data-nav="club"]', tap: true, debloque: 'club', texte: 'Allons voir le club. Touche « Club ».' },
   { id: 'club-chiffres', ecran: 'club', pj: [-1, 0], cible: '.club-chiffres', texte: 'Le budget, les spectateurs, les licenciés. Chaque lundi, je te fais le point des comptes : ce qui est rentré, ce qui est sorti.' },
   { id: 'club-bureau', ecran: 'club', pj: [-1, 0], cible: '.carte.bureau', texte: 'Le bureau, c’est nous. On te fixe un objectif pour la saison. Si les résultats et les comptes suivent, on te fait confiance.' },
@@ -110,7 +110,8 @@ function guider(ecran, principal) {
   if (document.getElementById('tuto')) return;
   const e = prochaineEtape(ecran);
   if (!e) { M.tutoPause = false; return; }
-  setTimeout(() => montrerEtape(e, ecran), 30);
+  // une fiche ou un écran qui glisse : on attend la fin de son animation avant de mesurer l'endroit à éclairer
+  setTimeout(() => montrerEtape(e, ecran), ['fiche', 'choixposte', 'fiche-defense', 'situation', 'mitemps', 'staff', 'tf'].includes(ecran) ? 360 : 40);
 }
 function terminerEtape(e) {
   P.tuto.faits[e.id] = true;
@@ -123,8 +124,11 @@ function montrerEtape(e, ecran) {
   const cible = e.cible ? document.querySelector(e.cible) : null;
   if (e.cible && !cible) { terminerEtape(e); return guider(ecran, false); }
   if (ecran === 'match' || ecran === 'staff' || ecran === 'situation' || ecran === 'tf' || ecran === 'mitemps' || ecran === 'fiche-defense') M.tutoPause = true;
-  if (cible) cible.scrollIntoView({ block: 'center', behavior: 'instant' });
-  const r = cible ? cible.getBoundingClientRect() : null, marge = 6;
+  if (cible) cible.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const b0 = cible ? cible.getBoundingClientRect() : null, marge = 6;
+  // l'endroit éclairé reste dans l'écran, même si l'élément déborde
+  const r = b0 ? { left: Math.max(4 + marge, b0.left), top: Math.max(4 + marge, b0.top), right: Math.min(innerWidth - 4 - marge, b0.right), bottom: Math.min(innerHeight - 4 - marge, b0.bottom) } : null;
+  if (r) { r.width = r.right - r.left; r.height = r.bottom - r.top; }
   const z = document.createElement('div'); z.id = 'tuto'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Tutoriel');
   const enBas = !r || r.top + r.height / 2 < innerHeight * 0.5;
   z.innerHTML = `<div class="tuto-voile${r ? '' : ' plein'}"></div>${r ? `<div class="tuto-trou" style="left:${r.left - marge}px;top:${r.top - marge}px;width:${r.width + 2 * marge}px;height:${r.height + 2 * marge}px"></div>` : ''}

@@ -67,14 +67,15 @@ ok(!JSON.stringify(A.SITUATIONS.map(s => s.options.map(o => o.titre))).includes(
 
 // 7. La tactique compte : fermer la zone où ils concluent encaisse nettement moins que la laisser ouverte
 const sysPour = (d, bon) => Object.keys(A.SYSTEMES).find(k => A.faceA(k, A.zonePlan(d.choix[1].plan)) === (bon ? 1 : -1)) || '6-0';
-let encBon = 0, encMauvais = 0, nStaff = 0, nConseil = 0;
+let encBon = 0, encMauvais = 0, nStaff = 0, nConseil = 0, nIndiceSans = 0;
 for (let i = 0; i < 300; i++) for (const bon of [true, false]) {
-  const d = A.nouveauDirect(rioz(i + 3), adv(i + 700), 11000 + i);
-  while (!d.fini) { d.choix[0].systeme = sysPour(d, bon); const l = A.avancerDirect(d); if (bon) { nStaff += l.filter(x => x.ic === 'staff').length; } else nConseil += l.filter(x => x.conseil).length;
+  const d = A.nouveauDirect(rioz(i + 3), adv(i + 700), 11000 + i); d.indices = !bon; // l'analyste vidéo seulement dans la seconde série
+  while (!d.fini) { d.choix[0].systeme = sysPour(d, bon); const l = A.avancerDirect(d); if (bon) { nStaff += l.filter(x => x.ic === 'staff').length; nIndiceSans += l.filter(x => x.conseil || /analyste/i.test(x.txt)).length; } else nConseil += l.filter(x => x.conseil).length;
     if (d.attente) { if (d.attente.type === 'mitemps') A.reprendre(d); else if (d.attente.type === 'tf') A.resoudreTF(d, false); else A.choisirSituation(d, 1); } }
   if (bon) encBon += d.score[1]; else encMauvais += d.score[1];
 }
 ok(encMauvais / 300 - encBon / 300 > 2, `fermer leur zone : ${(encBon / 300).toFixed(1)} buts encaissés contre ${(encMauvais / 300).toFixed(1)} en la laissant ouverte`);
 ok(nStaff / 300 >= 4, `points du staff : ${(nStaff / 300).toFixed(1)} par match`);
-ok(nConseil / 300 >= 1, `conseils du staff quand ta défense laisse faire : ${(nConseil / 300).toFixed(1)} par match`);
+ok(nConseil / 300 >= 1, `conseils de l’analyste vidéo quand ta défense laisse faire : ${(nConseil / 300).toFixed(1)} par match`);
+ok(nIndiceSans === 0, 'sans analyste vidéo, le staff ne donne que les faits, jamais la solution');
 process.exit(ko ? 1 : 0);

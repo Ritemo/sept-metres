@@ -48,7 +48,7 @@ function rendreMatch() {
       <div class="led"><div class="led-eq"><span>${d.dom.id ? blason('rioz', 22) : ''}RIOZ</span><b id="sc0">${d.score[0]}</b></div>
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
         <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
-      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span></div>
+      <div class="dyn" aria-label="Dynamique du match"><span class="dyn-eq" id="dyn-rioz">RIOZ</span><div class="dyn-barre"><i id="dyn"></i></div><span class="dyn-eq" id="dyn-adv">${esc(d.ext.court)}</span></div>
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
         <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>
     </header>
@@ -92,9 +92,9 @@ function majTableau() {
   el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
   el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
   const v = Math.round(d.dyn), b = el('dyn');
-  b.style.left = v >= 0 ? '50%' : (50 + v / 2) + '%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre';
-  el('dyn-txt').textContent = Math.abs(v) < 12 ? 'Équilibre' : v > 0 ? 'Rioz' : d.ext.court;
-  el('dyn-txt').className = Math.abs(v) < 12 ? '' : v > 0 ? 'pour' : 'contre';
+  b.style.left = v >= 0 ? (50 - v / 2) + '%' : '50%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre'; // Rioz est à gauche du tableau : sa dynamique part vers la gauche
+  b.parentNode.parentNode.setAttribute('aria-label', 'Dynamique : ' + (Math.abs(v) < 12 ? 'équilibre' : v > 0 ? 'Rioz' : d.ext.nom));
+  el('dyn-rioz').classList.toggle('fort', v >= 12); el('dyn-adv').classList.toggle('fort', v <= -12);
   el('vit').textContent = '×' + M.vitesse;
   el('pause').textContent = M.arret ? '▶' : '❚❚'; el('pause').setAttribute('aria-label', M.arret ? 'Reprendre' : 'Pause');
   el('en-pause').classList.toggle('on', M.arret);
@@ -226,7 +226,7 @@ function ecranMiTemps() {
     <ul><li>Tirs réussis de Rioz<em>${tirs('buts')} sur ${tirs('tirs')}</em></li>
       <li>Arrêts de ${esc(moi.nom)}<em>${s.arrets} (${s.arrets + enc ? Math.round(s.arrets / (s.arrets + enc) * 100) : 0} %)</em></li>
       ${b && d.stats[b.id].buts ? `<li>Meilleur buteur<em>${esc(b.nom)}, ${d.stats[b.id].buts}</em></li>` : ''}</ul>
-    <p class="notes">Le staff : leur défense ${esc(lect.defense)} laisse ${esc(lect.faible)}. Pense à faire souffler les plus fatigués.</p>
+    <p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}${d.indices ? ` et laisse ${esc(lect.faible)}` : ''}. Pense à faire souffler les plus fatigués.</p>
     <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
   app().appendChild(voile);
   document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
@@ -234,7 +234,7 @@ function ecranMiTemps() {
 }
 
 // ---------- Fiches du banc ----------
-const repere = (v, bon, mauvais) => v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
+const repere = (v, bon, mauvais) => !M.d || !M.d.indices ? '' : v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
 function fiche(html, apresFermeture) {
   if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
   M.pause = true;
@@ -274,7 +274,7 @@ function ficheDefense() {
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
-  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur ${esc(lect.defense)} est faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
+  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.` : ''}</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
     `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}${c.plan ? repere(-faceA(d.choix[1].systeme, zonePlan(c.plan)), 'leur point faible', 'dans leur point fort') : ''}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });

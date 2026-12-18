@@ -124,10 +124,10 @@ function pointStaff(m, lignes, ancienSys) {
   lignes.push(ligne(m, 'staff', 'neutre', txt, true));
   m.blocButs = [0, 0]; m.blocZones = {};
   const lect = lectureAdverse(m), f = faceA(m.choix[0].systeme, lect.zone);
-  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan et cherchent ${lect.attaque}. Ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire.`, true), { conseil: 'defense' }));
+  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan : ils cherchent maintenant ${lect.attaque}.${m.indices ? ` L’analyste : ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire, une ${systemeQuiFerme(lect.zone)} les fermerait.` : ''}`, true), m.indices ? { conseil: 'defense' } : {}));
   else if (m.choix[1].systeme !== ancienSys) {
     const cz = CONSIGNES[m.consigne].plan ? zonePlan(CONSIGNES[m.consigne].plan) : null, s = SYSTEMES[m.choix[1].systeme];
-    lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense} : faible sur ${lect.faible}.`, true), cz && s.faible.includes(cz) ? {} : { conseil: 'consigne' }));
+    lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense}.${m.indices ? ` L’analyste : elle souffre sur ${lect.faible}.` : ''}`, true), !m.indices || (cz && s.faible.includes(cz)) ? {} : { conseil: 'consigne' }));
   }
 }
 const ligne = (m, ic, ton, txt, fort, eq) => ({ min: Math.min(60, Math.floor(m.t / 60) + 1), ic, ton, txt, fort: !!fort, eq: eq == null ? null : eq, sc: m.score.slice() });
@@ -169,7 +169,7 @@ function avancerDirect(m) {
     }
     const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : suf && m.alea() < 0.7 ? `But de ${nomJ(m, j)}${suf}${passeur ? `, passe de ${nomJ(m, passeur)}` : ''}` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
     lignes.push(ligne(m, 'but', iAtt === 0 ? 'pour' : 'contre', txt, true, iAtt));
-    if (m.alerteZone) { lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Le staff : ${m.blocZones[m.alerteZone]} buts${ZONE_BUT[m.alerteZone]} depuis la ${m.bloc * 10}e. Ta ${SYSTEMES[m.choix[0].systeme].nom} ne ferme pas cette zone.`, true), { conseil: 'defense' })); m.alerteZone = null; }
+    if (m.alerteZone) { lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Le staff : ${m.blocZones[m.alerteZone]} buts${ZONE_BUT[m.alerteZone]} depuis la ${m.bloc * 10}e.${m.indices ? ` L’analyste : ta ${SYSTEMES[m.choix[0].systeme].nom} ne ferme pas cette zone.` : ''}`, true), m.indices ? { conseil: 'defense' } : {})); m.alerteZone = null; }
   } else if (e.type === 'arret') {
     m.dyn += iAtt === 1 ? 7 : -5;
     const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;
@@ -235,6 +235,8 @@ function changer(m, idSortant, idEntrant) {
 function choisirDefense(m, systeme) { if (!SYSTEMES[systeme] || m.choix[0].systeme === systeme) return null; m.choix[0].systeme = systeme; return ligne(m, 'chg', 'neutre', `Rioz passe en défense ${SYSTEMES[systeme].nom}`, false, 0); }
 function choisirConsigne(m, cle) { if (!CONSIGNES[cle] || m.consigne === cle) return null; m.consigne = cle; return ligne(m, 'chg', 'neutre', `Consigne : ${CONSIGNES[cle].nom.toLowerCase()}`, false, 0); }
 // Ce que ton staff lit de leur jeu : la zone où ils concluent, le point faible de leur défense
+// Le système de défense qui ferme une zone (pour les conseils de l'analyste vidéo)
+const systemeQuiFerme = zone => { const k = Object.keys(SYSTEMES).find(x => SYSTEMES[x].fort.includes(zone)); return k ? SYSTEMES[k].nom : '6-0'; };
 function lectureAdverse(m) {
   const z = zonePlan(m.choix[1].plan), s = SYSTEMES[m.choix[1].systeme];
   return { attaque: LECTURE_ZONE[z], zone: z, defense: s.nom === 'Individuelle' ? 'individuelle' : s.nom, faible: s.faible.map(x => LECTURE_ZONE[x]).join(' et ') || 'les duels', fort: s.fort.map(x => LECTURE_ZONE[x]).join(' et ') || 'rien de précis' };
@@ -259,19 +261,21 @@ function choisirSituation(m, iOption) {
 const reprendre = m => { if (m.attente && m.attente.type === 'mitemps') { m.attente = null; m.miTempsFaite = true; } };
 
 // ---------- Fin de match : notes, journal, expérience de ton gardien ----------
+// Notes façon presse : un bon match vers 7, un très grand vers 8, 9 presque jamais
+const notePresse = n => Math.round(Math.max(3, Math.min(9.5, n > 7.5 ? 7.5 + (n - 7.5) * 0.5 : n)) * 10) / 10;
 function notesMatch(m) {
-  const l = [];
+  const l = [], resultat = m.score[0] > m.score[1] ? 0.3 : m.score[0] < m.score[1] ? -0.3 : 0;
   for (const j of m.dom.joueurs) {
     const s = m.stats[j.id] || { buts: 0, tirs: 0, arrets: 0, pertes: 0 }, pd = m.passes[j.id] || 0, ex = m.exclusions[j.id] || 0;
     if (j.poste === 'GB') {
       const enc = m.encaisses[j.id] || 0, tirs = s.arrets + enc; if (tirs < 5) continue;
       const pct = s.arrets / tirs;
-      l.push({ j, note: Math.max(3, Math.min(9.5, 3.5 + pct * 11)), ligne: `${s.arrets} arrêts, ${Math.round(pct * 100)} %` });
+      l.push({ j, note: notePresse(5.8 + (pct - 0.33) * 11 + resultat), ligne: `${s.arrets} arrêts, ${Math.round(pct * 100)} %` });
     } else {
       if (!s.tirs && !pd && !s.pertes) continue;
-      const note = 5.6 + s.buts * 0.35 - (s.tirs - s.buts) * 0.22 + pd * 0.25 - s.pertes * 0.25 - ex * 0.3;
+      const note = notePresse(5.8 + s.buts * 0.2 - (s.tirs - s.buts) * 0.15 + pd * 0.12 - s.pertes * 0.2 - ex * 0.3 + resultat);
       const morceaux = [`${s.buts} but${s.buts > 1 ? 's' : ''} sur ${s.tirs}`]; if (pd) morceaux.push(`${pd} passe${pd > 1 ? 's' : ''} déc.`); if (ex) morceaux.push(`${ex * 2} min`);
-      l.push({ j, note: Math.max(3, Math.min(9.5, note)), ligne: morceaux.join(', ') });
+      l.push({ j, note, ligne: morceaux.join(', ') });
     }
   }
   return l.sort((a, b) => b.note - a.note);

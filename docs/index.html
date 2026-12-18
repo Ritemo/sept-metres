@@ -134,7 +134,7 @@ body {
 .dyn-barre { flex: 1; height: 8px; border-radius: 4px; background: #2B3A4E; position: relative; overflow: hidden; }
 .dyn-barre::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #5A6B80; }
 .dyn-barre i { position: absolute; top: 0; bottom: 0; transition: left 400ms var(--ease-out), width 400ms var(--ease-out); }
-.dyn-barre i.pour { background: var(--orange); border-radius: 0 4px 4px 0; } .dyn-barre i.contre { background: #8FA3BD; border-radius: 4px 0 0 4px; }
+.dyn-barre i.pour { background: var(--orange); border-radius: 4px 0 0 4px; } .dyn-barre i.contre { background: #8FA3BD; border-radius: 0 4px 4px 0; }
 #dyn-txt { min-width: 64px; } #dyn-txt.pour { color: var(--led); } #dyn-txt.contre { color: #C9D4E2; }
 .vit { min-height: 32px; min-width: 56px; border: 1px solid #2B3A4E; border-radius: 999px; background: transparent; color: #fff; font: 700 12px var(--texte); padding: 0 10px; font-variant-numeric: tabular-nums; }
 .fil-zone { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; overscroll-behavior: contain; }
@@ -589,6 +589,10 @@ body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%
 .nav-bas button.verrou { opacity: 0.32; }
 .seg button.verrou { opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) { .tuto-trou, .tuto-bulle { animation: none; } }
+
+.dyn-eq { font: 700 11px var(--titre); letter-spacing: 0.06em; color: #5A6B80; min-width: 0; white-space: nowrap; transition: color 300ms; }
+#dyn-rioz.fort { color: var(--led); } #dyn-adv.fort { color: #C9D4E2; }
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 </style>
 </head>
@@ -1053,10 +1057,10 @@ function pointStaff(m, lignes, ancienSys) {
   lignes.push(ligne(m, 'staff', 'neutre', txt, true));
   m.blocButs = [0, 0]; m.blocZones = {};
   const lect = lectureAdverse(m), f = faceA(m.choix[0].systeme, lect.zone);
-  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan et cherchent ${lect.attaque}. Ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire.`, true), { conseil: 'defense' }));
+  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan : ils cherchent maintenant ${lect.attaque}.${m.indices ? ` L’analyste : ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire, une ${systemeQuiFerme(lect.zone)} les fermerait.` : ''}`, true), m.indices ? { conseil: 'defense' } : {}));
   else if (m.choix[1].systeme !== ancienSys) {
     const cz = CONSIGNES[m.consigne].plan ? zonePlan(CONSIGNES[m.consigne].plan) : null, s = SYSTEMES[m.choix[1].systeme];
-    lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense} : faible sur ${lect.faible}.`, true), cz && s.faible.includes(cz) ? {} : { conseil: 'consigne' }));
+    lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense}.${m.indices ? ` L’analyste : elle souffre sur ${lect.faible}.` : ''}`, true), !m.indices || (cz && s.faible.includes(cz)) ? {} : { conseil: 'consigne' }));
   }
 }
 const ligne = (m, ic, ton, txt, fort, eq) => ({ min: Math.min(60, Math.floor(m.t / 60) + 1), ic, ton, txt, fort: !!fort, eq: eq == null ? null : eq, sc: m.score.slice() });
@@ -1098,7 +1102,7 @@ function avancerDirect(m) {
     }
     const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : suf && m.alea() < 0.7 ? `But de ${nomJ(m, j)}${suf}${passeur ? `, passe de ${nomJ(m, passeur)}` : ''}` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
     lignes.push(ligne(m, 'but', iAtt === 0 ? 'pour' : 'contre', txt, true, iAtt));
-    if (m.alerteZone) { lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Le staff : ${m.blocZones[m.alerteZone]} buts${ZONE_BUT[m.alerteZone]} depuis la ${m.bloc * 10}e. Ta ${SYSTEMES[m.choix[0].systeme].nom} ne ferme pas cette zone.`, true), { conseil: 'defense' })); m.alerteZone = null; }
+    if (m.alerteZone) { lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Le staff : ${m.blocZones[m.alerteZone]} buts${ZONE_BUT[m.alerteZone]} depuis la ${m.bloc * 10}e.${m.indices ? ` L’analyste : ta ${SYSTEMES[m.choix[0].systeme].nom} ne ferme pas cette zone.` : ''}`, true), m.indices ? { conseil: 'defense' } : {})); m.alerteZone = null; }
   } else if (e.type === 'arret') {
     m.dyn += iAtt === 1 ? 7 : -5;
     const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;
@@ -1164,6 +1168,8 @@ function changer(m, idSortant, idEntrant) {
 function choisirDefense(m, systeme) { if (!SYSTEMES[systeme] || m.choix[0].systeme === systeme) return null; m.choix[0].systeme = systeme; return ligne(m, 'chg', 'neutre', `Rioz passe en défense ${SYSTEMES[systeme].nom}`, false, 0); }
 function choisirConsigne(m, cle) { if (!CONSIGNES[cle] || m.consigne === cle) return null; m.consigne = cle; return ligne(m, 'chg', 'neutre', `Consigne : ${CONSIGNES[cle].nom.toLowerCase()}`, false, 0); }
 // Ce que ton staff lit de leur jeu : la zone où ils concluent, le point faible de leur défense
+// Le système de défense qui ferme une zone (pour les conseils de l'analyste vidéo)
+const systemeQuiFerme = zone => { const k = Object.keys(SYSTEMES).find(x => SYSTEMES[x].fort.includes(zone)); return k ? SYSTEMES[k].nom : '6-0'; };
 function lectureAdverse(m) {
   const z = zonePlan(m.choix[1].plan), s = SYSTEMES[m.choix[1].systeme];
   return { attaque: LECTURE_ZONE[z], zone: z, defense: s.nom === 'Individuelle' ? 'individuelle' : s.nom, faible: s.faible.map(x => LECTURE_ZONE[x]).join(' et ') || 'les duels', fort: s.fort.map(x => LECTURE_ZONE[x]).join(' et ') || 'rien de précis' };
@@ -1188,19 +1194,21 @@ function choisirSituation(m, iOption) {
 const reprendre = m => { if (m.attente && m.attente.type === 'mitemps') { m.attente = null; m.miTempsFaite = true; } };
 
 // ---------- Fin de match : notes, journal, expérience de ton gardien ----------
+// Notes façon presse : un bon match vers 7, un très grand vers 8, 9 presque jamais
+const notePresse = n => Math.round(Math.max(3, Math.min(9.5, n > 7.5 ? 7.5 + (n - 7.5) * 0.5 : n)) * 10) / 10;
 function notesMatch(m) {
-  const l = [];
+  const l = [], resultat = m.score[0] > m.score[1] ? 0.3 : m.score[0] < m.score[1] ? -0.3 : 0;
   for (const j of m.dom.joueurs) {
     const s = m.stats[j.id] || { buts: 0, tirs: 0, arrets: 0, pertes: 0 }, pd = m.passes[j.id] || 0, ex = m.exclusions[j.id] || 0;
     if (j.poste === 'GB') {
       const enc = m.encaisses[j.id] || 0, tirs = s.arrets + enc; if (tirs < 5) continue;
       const pct = s.arrets / tirs;
-      l.push({ j, note: Math.max(3, Math.min(9.5, 3.5 + pct * 11)), ligne: `${s.arrets} arrêts, ${Math.round(pct * 100)} %` });
+      l.push({ j, note: notePresse(5.8 + (pct - 0.33) * 11 + resultat), ligne: `${s.arrets} arrêts, ${Math.round(pct * 100)} %` });
     } else {
       if (!s.tirs && !pd && !s.pertes) continue;
-      const note = 5.6 + s.buts * 0.35 - (s.tirs - s.buts) * 0.22 + pd * 0.25 - s.pertes * 0.25 - ex * 0.3;
+      const note = notePresse(5.8 + s.buts * 0.2 - (s.tirs - s.buts) * 0.15 + pd * 0.12 - s.pertes * 0.2 - ex * 0.3 + resultat);
       const morceaux = [`${s.buts} but${s.buts > 1 ? 's' : ''} sur ${s.tirs}`]; if (pd) morceaux.push(`${pd} passe${pd > 1 ? 's' : ''} déc.`); if (ex) morceaux.push(`${ex * 2} min`);
-      l.push({ j, note: Math.max(3, Math.min(9.5, note)), ligne: morceaux.join(', ') });
+      l.push({ j, note, ligne: morceaux.join(', ') });
     }
   }
   return l.sort((a, b) => b.note - a.note);
@@ -1399,7 +1407,7 @@ function equipeClub(id) {
 }
 const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
 // Présaison : deux matchs amicaux à Rioz, qui ne comptent pas au classement
-const AMICAUX = { '-1': { date: '2026-08-29', adv: 'palente' }, '0': { date: '2026-09-05', adv: 'danj' } };
+const AMICAUX = { '-1': { date: '2026-08-29', adv: 'ponta' }, '0': { date: '2026-09-05', adv: 'franois' } }; // deux clubs du milieu de tableau
 const enPresaison = p => p.journee <= 0;
 function matchDeLaJournee(p, j) {
   j = j == null ? p.journee : j;
@@ -1415,6 +1423,7 @@ function preparerMatch(p) {
   d.domicile = mj.domicile; d.coupe = !!mj.coupe; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
   d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
+  d.indices = aStaff(p, 'video') || !!(p.tuto && !p.tuto.fini && !p.tuto.passe); // les conseils : pendant le tutoriel, puis seulement avec l'analyste vidéo
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
   return d;
 }
@@ -1831,7 +1840,7 @@ const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v16';
+const VERSION_SM = 'v17';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -2169,7 +2178,7 @@ function rendreMatch() {
       <div class="led"><div class="led-eq"><span>${d.dom.id ? blason('rioz', 22) : ''}RIOZ</span><b id="sc0">${d.score[0]}</b></div>
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
         <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
-      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span></div>
+      <div class="dyn" aria-label="Dynamique du match"><span class="dyn-eq" id="dyn-rioz">RIOZ</span><div class="dyn-barre"><i id="dyn"></i></div><span class="dyn-eq" id="dyn-adv">${esc(d.ext.court)}</span></div>
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
         <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>
     </header>
@@ -2213,9 +2222,9 @@ function majTableau() {
   el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
   el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
   const v = Math.round(d.dyn), b = el('dyn');
-  b.style.left = v >= 0 ? '50%' : (50 + v / 2) + '%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre';
-  el('dyn-txt').textContent = Math.abs(v) < 12 ? 'Équilibre' : v > 0 ? 'Rioz' : d.ext.court;
-  el('dyn-txt').className = Math.abs(v) < 12 ? '' : v > 0 ? 'pour' : 'contre';
+  b.style.left = v >= 0 ? (50 - v / 2) + '%' : '50%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre'; // Rioz est à gauche du tableau : sa dynamique part vers la gauche
+  b.parentNode.parentNode.setAttribute('aria-label', 'Dynamique : ' + (Math.abs(v) < 12 ? 'équilibre' : v > 0 ? 'Rioz' : d.ext.nom));
+  el('dyn-rioz').classList.toggle('fort', v >= 12); el('dyn-adv').classList.toggle('fort', v <= -12);
   el('vit').textContent = '×' + M.vitesse;
   el('pause').textContent = M.arret ? '▶' : '❚❚'; el('pause').setAttribute('aria-label', M.arret ? 'Reprendre' : 'Pause');
   el('en-pause').classList.toggle('on', M.arret);
@@ -2347,7 +2356,7 @@ function ecranMiTemps() {
     <ul><li>Tirs réussis de Rioz<em>${tirs('buts')} sur ${tirs('tirs')}</em></li>
       <li>Arrêts de ${esc(moi.nom)}<em>${s.arrets} (${s.arrets + enc ? Math.round(s.arrets / (s.arrets + enc) * 100) : 0} %)</em></li>
       ${b && d.stats[b.id].buts ? `<li>Meilleur buteur<em>${esc(b.nom)}, ${d.stats[b.id].buts}</em></li>` : ''}</ul>
-    <p class="notes">Le staff : leur défense ${esc(lect.defense)} laisse ${esc(lect.faible)}. Pense à faire souffler les plus fatigués.</p>
+    <p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}${d.indices ? ` et laisse ${esc(lect.faible)}` : ''}. Pense à faire souffler les plus fatigués.</p>
     <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
   app().appendChild(voile);
   document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
@@ -2355,7 +2364,7 @@ function ecranMiTemps() {
 }
 
 // ---------- Fiches du banc ----------
-const repere = (v, bon, mauvais) => v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
+const repere = (v, bon, mauvais) => !M.d || !M.d.indices ? '' : v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
 function fiche(html, apresFermeture) {
   if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
   M.pause = true;
@@ -2395,7 +2404,7 @@ function ficheDefense() {
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
-  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur ${esc(lect.defense)} est faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
+  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.` : ''}</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
     `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}${c.plan ? repere(-faceA(d.choix[1].systeme, zonePlan(c.plan)), 'leur point faible', 'dans leur point fort') : ''}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
@@ -3035,7 +3044,7 @@ const TUTO = [
   { id: 'bienvenue', ecran: 'semaine', pj: [-1, 0], texte: 'Bienvenue au Pays Riolais HB, coach ! Je suis Gérard, le président. Tu es entraîneur-joueur, et tu gardes nos buts. Avant le championnat, deux semaines de présaison : je te montre tout, pas à pas.' },
   { id: 'jours', ecran: 'semaine', pj: [-1, 0], cible: '.jours', texte: 'Ta semaine : lundi le club, mardi et jeudi l’entraînement, vendredi la compo, samedi le match, dimanche le bilan. Le jour en orange, c’est aujourd’hui.' },
   { id: 'salle', ecran: 'semaine', pj: [-1, 0], cible: '#salle-mini', texte: 'Notre salle. Pour l’instant : deux rangées de bancs, pas de buvette, pas un sponsor. Tout est à construire, et c’est toi qui décides.' },
-  { id: 'affiche', ecran: 'semaine', pj: [-1, 0], cible: '.affiche-match', texte: 'Le prochain match. Cette semaine, un amical contre Palente : il ne compte pas, c’est pour se mettre en route.' },
+  { id: 'affiche', ecran: 'semaine', pj: [-1, 0], cible: '.affiche-match', texte: 'Le prochain match. Cette semaine, un amical contre Pontarlier, un club du milieu de tableau : il ne compte pas, mais ce ne sera pas une promenade.' },
   { id: 'nav-club', ecran: 'semaine', pj: [-1, 0], cible: '[data-nav="club"]', tap: true, debloque: 'club', texte: 'Allons voir le club. Touche « Club ».' },
   { id: 'club-chiffres', ecran: 'club', pj: [-1, 0], cible: '.club-chiffres', texte: 'Le budget, les spectateurs, les licenciés. Chaque lundi, je te fais le point des comptes : ce qui est rentré, ce qui est sorti.' },
   { id: 'club-bureau', ecran: 'club', pj: [-1, 0], cible: '.carte.bureau', texte: 'Le bureau, c’est nous. On te fixe un objectif pour la saison. Si les résultats et les comptes suivent, on te fait confiance.' },
@@ -3131,7 +3140,8 @@ function guider(ecran, principal) {
   if (document.getElementById('tuto')) return;
   const e = prochaineEtape(ecran);
   if (!e) { M.tutoPause = false; return; }
-  setTimeout(() => montrerEtape(e, ecran), 30);
+  // une fiche ou un écran qui glisse : on attend la fin de son animation avant de mesurer l'endroit à éclairer
+  setTimeout(() => montrerEtape(e, ecran), ['fiche', 'choixposte', 'fiche-defense', 'situation', 'mitemps', 'staff', 'tf'].includes(ecran) ? 360 : 40);
 }
 function terminerEtape(e) {
   P.tuto.faits[e.id] = true;
@@ -3144,8 +3154,11 @@ function montrerEtape(e, ecran) {
   const cible = e.cible ? document.querySelector(e.cible) : null;
   if (e.cible && !cible) { terminerEtape(e); return guider(ecran, false); }
   if (ecran === 'match' || ecran === 'staff' || ecran === 'situation' || ecran === 'tf' || ecran === 'mitemps' || ecran === 'fiche-defense') M.tutoPause = true;
-  if (cible) cible.scrollIntoView({ block: 'center', behavior: 'instant' });
-  const r = cible ? cible.getBoundingClientRect() : null, marge = 6;
+  if (cible) cible.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const b0 = cible ? cible.getBoundingClientRect() : null, marge = 6;
+  // l'endroit éclairé reste dans l'écran, même si l'élément déborde
+  const r = b0 ? { left: Math.max(4 + marge, b0.left), top: Math.max(4 + marge, b0.top), right: Math.min(innerWidth - 4 - marge, b0.right), bottom: Math.min(innerHeight - 4 - marge, b0.bottom) } : null;
+  if (r) { r.width = r.right - r.left; r.height = r.bottom - r.top; }
   const z = document.createElement('div'); z.id = 'tuto'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Tutoriel');
   const enBas = !r || r.top + r.height / 2 < innerHeight * 0.5;
   z.innerHTML = `<div class="tuto-voile${r ? '' : ' plein'}"></div>${r ? `<div class="tuto-trou" style="left:${r.left - marge}px;top:${r.top - marge}px;width:${r.width + 2 * marge}px;height:${r.height + 2 * marge}px"></div>` : ''}
