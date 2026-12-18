@@ -10,6 +10,23 @@ const ICONES_NAV = {
   classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
 };
 function sauver() { sauverPartie(P); }
+// Blasons inventés (pas de vrais logos) : écusson aux couleurs du club, initiales
+const COULEURS_CLUBS = { rioz: ['#FF7A1A', '#14202E'], doubs: ['#1F5FA8', '#FFFFFF'], gy: ['#2E8B57', '#FFFFFF'], franois: ['#7B1F2E', '#F2C230'], ponta: ['#C8102E', '#FFFFFF'], beex: ['#4B2E83', '#FFFFFF'],
+  gilley: ['#0B6E4F', '#F2C230'], danj: ['#E4572E', '#14202E'], maiche: ['#1C3F94', '#E4C200'], lure: ['#B71C1C', '#FFFFFF'], vesoul: ['#0057B8', '#F2C230'], palente: ['#2F2F2F', '#E63946'] };
+function blason(id, taille) {
+  const [c1, c2] = COULEURS_CLUBS[id] || ['#5A6B80', '#fff'], txt = id === 'rioz' ? 'PRHB' : clubPoule(id).ville.replace(/^(Le |La )/, '').split(/[ -]/).filter(m => m.length > 2).map(m => m[0]).join('').slice(0, 3).toUpperCase() || clubPoule(id).ville.slice(0, 2).toUpperCase();
+  return `<svg class="blason" width="${taille}" height="${Math.round(taille * 1.15)}" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 34 30 41 20 45 C10 41 2 34 2 22 V7 Z" fill="${c1}" stroke="#14202E" stroke-width="2"/><path d="M6 13 H34" stroke="${c2}" stroke-width="2.5" opacity="0.9"/><text x="20" y="31" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${txt.length > 3 ? 11 : 13}" fill="${c2}">${txt}</text></svg>`;
+}
+// Radar des 6 attributs de ton gardien
+function radarGardien() {
+  const cles = Object.keys(ATTR_GB), n = cles.length, R = 92, cx = 120, cy = 110, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * Math.max(0, (v - 30) / 69); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const grille = [50, 70, 90].map(v => `<polygon points="${cles.map((_, i) => pt(i, v).join(',')).join(' ')}" class="radar-grille"/>`).join('');
+  const forme = cles.map((a, i) => pt(i, attrMoi(P, a)).map(x => x.toFixed(1)).join(',')).join(' ');
+  const noms = cles.map((a, i) => { const [x, y] = pt(i, 108); return `<text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" text-anchor="middle" class="radar-nom">${ATTR_GB[a].nom.replace('Jets de ', '')}</text>`; }).join('');
+  return `<svg class="radar" viewBox="0 0 240 222" role="img" aria-label="Profil de gardien">${grille}${cles.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 99)[0].toFixed(1)}" y2="${pt(i, 99)[1].toFixed(1)}" class="radar-grille"/>`).join('')}<polygon points="${forme}" class="radar-forme"/>${noms}</svg>`;
+}
+const noteGlobale = j => j.gb ? (j.moi ? noteGardien(P) : j.def) : Math.round((j.att * 2 + j.def * 2 + j.phy) / 5);
+const pastilleNote = v => `<b class="note-ronde ${v >= 75 ? 'or' : v >= 65 ? 'argent' : 'bronze'}">${v}</b>`;
 function demarrerPartie(nouvelle) {
   if (nouvelle || !(P = chargerPartie())) { P = nouvellePartie(Date.now() % 1e9); sauver(); }
   ecranSemaine();
@@ -19,8 +36,9 @@ function demarrerPartie(nouvelle) {
 function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
-    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · J${j} · ${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : 'saison 1'}</span></header>
-    <div class="liseré"></div>
+    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>Honneur, poule A · journée ${j} sur ${NB_JOURNEES}</span></div>
+      <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${P.classement.rioz.Pts} pts</span></div></header>
+    <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
     ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
     <nav class="nav-bas">${['semaine', 'effectif', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
@@ -32,10 +50,10 @@ function ecranSemaine() {
   if (P.finie) return ecranFinSaison();
   const mj = matchDeLaJournee(P), c = mj.club, r = rapportAdverse(P, mj.adv), rr = rangRioz(P), jour = JOURS[P.jour], moi = P.moi;
   const joue = P.classement.rioz.J > 0, chances = chancesTitre(P);
-  const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${x.court}</span></li>`).join('');
-  const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte"><p class="surtitre">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
+  const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${i < P.jour ? '✓' : x.court}</span></li>`).join('');
+  const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte accent-bleu"><p class="surtitre bleu">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
       <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
-  const club = P.jour === 0 ? `<section class="carte"><p class="surtitre">LUNDI AU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
+  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI AU CLUB · LE BUREAU</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
   const cta = {
     club: ['Passer à mardi', () => { jourSuivant(P); sauver(); ecranSemaine(); }],
     entr: [`${jour.nom} : choisir la séance`, ecranSeances],
@@ -45,13 +63,15 @@ function ecranSemaine() {
   }[jour.etape];
   coquille('semaine', `
     <ol class="jours">${jours}</ol>
-    <section class="carte match-proch"><p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
-      <div class="affiche"><b>RIOZ</b><em>${mj.domicile ? 'reçoit' : 'chez'}</em><b>${esc(c.court)}</b></div>
-      <p class="texte">${joue ? `${rr}${rr === 1 ? 'er' : 'e'} contre ${r.rang}${r.rang === 1 ? 'er' : 'e'}` : 'Première journée'} · leur danger : ${esc(r.danger.prenom + ' ' + r.danger.nom)}, ${r.parMatch} buts par match</p>
+    <section class="affiche-match">
+      <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
+      <p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
+      <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
+      <p class="am-danger">Leur danger : <b>${esc(r.danger.prenom + ' ' + r.danger.nom)}</b>, ${r.parMatch} buts par match</p>
       <p class="chances"><b>${chances} %</b> de chances de finir premier</p></section>
     ${club}${seance}
-    <button type="button" class="carte moi-mini" id="vers-moi"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
-      <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></button>`,
+    <button type="button" class="carte moi-mini" id="vers-moi"><span class="maillot-mini"><b>1</b></span><span class="mm-corps"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
+      <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></span></button>`,
     `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
   document.getElementById('cta').onclick = cta[1];
   document.getElementById('vers-moi').onclick = ecranMoi;
@@ -139,7 +159,7 @@ function ecranEffectif() {
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff" data-id="${j.id}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
   coquille('effectif', `
@@ -174,7 +194,7 @@ function ecranClassement(vue) {
   const cl = classementTrie(P), j = P.classement.rioz.J;
   let corps = '';
   if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
-    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span>${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 18)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
     <p class="aide-compo"><i class="leg montee"></i> montée en Prénationale · <i class="leg descente"></i> descente</p>
     ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
   if (vue === 'resultats') {
@@ -198,7 +218,9 @@ function ecranMoi() {
   const choix = m.talentAChoisir ? `<section class="carte talent-choix"><p class="surtitre">NIVEAU ${m.talentAChoisir} · CHOISIS UN TALENT</p>${TALENTS[m.talentAChoisir].map(t => `<button type="button" class="opt" data-t="${t.id}"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></button>`).join('')}</section>` : '';
   const prochains = Object.entries(TALENTS).filter(([n]) => +n > m.niveau).slice(0, 1).map(([n, l]) => `Au niveau ${n} : ${l.map(t => t.nom).join(' ou ')}.`).join('');
   coquille('moi', `
-    <section class="carte carte-moi"><div class="maillot"><b>1</b></div><div><p class="surtitre">ENTRAÎNEUR-JOUEUR · GARDIEN</p><strong>Mathieu Cognard</strong><span>Niveau ${m.niveau} · note ${noteGardien(P)}</span></div></section>
+    <section class="carte-moi"><div class="maillot"><b>1</b></div><div class="cm-corps"><p class="surtitre">ENTRAÎNEUR-JOUEUR · GARDIEN</p><strong>Mathieu Cognard</strong><span>Pays Riolais HB · ${talentsMoi(P).length ? esc(talentsMoi(P).map(t => t.nom).join(', ')) : 'aucun talent'}</span></div>
+      <div class="cm-niv"><b>${m.niveau}</b><span>niveau</span></div></section>
+    <div class="carte radar-carte">${radarGardien()}<div class="note-gb"><b>${noteGardien(P)}</b><span>note de gardien</span></div></div>
     <i class="barre-xp grande"><i style="width:${Math.round(m.xp / xpNiveau(m.niveau) * 100)}%"></i></i><p class="aide-compo">${m.xp} / ${xpNiveau(m.niveau)} XP pour le niveau ${m.niveau + 1} · les matchs et les séances de gardien en rapportent</p>
     ${choix}
     <h3>Mes attributs${m.points ? ` <span class="a-repartir">${pluriel(m.points, 'point')} à répartir</span>` : ''}</h3>${attrs}

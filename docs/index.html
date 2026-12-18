@@ -447,6 +447,81 @@ body {
 @media (prefers-reduced-motion: reduce) { .pion, .eff, .moi-mini, .plus { transition: none; } }
 .jeu > * { flex-shrink: 0; }
 
+/* ---------- Habillage : écusson, affiche du match, cartes à accent, radar du gardien ---------- */
+body { background: radial-gradient(120% 50% at 50% -10%, #DCE6F3 0, transparent 60%), repeating-linear-gradient(135deg, rgba(45,107,181,0.025) 0 2px, transparent 2px 14px), var(--fond); }
+.bandeau-club { background: linear-gradient(180deg, #0B1119, #14202E); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; gap: 12px; }
+.bandeau-club .blason { flex-shrink: 0; filter: drop-shadow(0 2px 6px rgba(255,122,26,0.35)); }
+.bc-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bc-nom b { font: 700 19px var(--titre); letter-spacing: 0.05em; }
+.bc-nom span { font-size: 12px; color: #9AA8BA; }
+.bc-rang { display: flex; flex-direction: column; align-items: center; background: #05080D; border: 1px solid #1F2B3B; border-radius: 10px; padding: 3px 10px; min-width: 56px; }
+.bc-rang b { font: 700 22px var(--titre); line-height: 1.1; color: var(--led); text-shadow: 0 0 10px rgba(255,122,26,0.55); font-variant-numeric: tabular-nums; }
+.bc-rang span { font-size: 10px; color: #9AA8BA; font-variant-numeric: tabular-nums; }
+.liseré-rayé { height: 5px; background: repeating-linear-gradient(90deg, #FF7A1A 0 22px, #14202E 22px 30px); flex-shrink: 0; }
+.jours li { background: #fff; color: #5A6B80; }
+.jours li.fait { opacity: 1; background: var(--noir); color: #fff; }
+.jours li.fait span { color: #7CF0A8; font-weight: 700; }
+.jours li.auj { background: var(--orange); color: var(--noir); box-shadow: 0 4px 12px rgba(255,122,26,0.4); }
+.affiche-match { position: relative; overflow: hidden; border-radius: 18px; background: linear-gradient(180deg, #245A9C, #2D6BB5 55%); color: #fff; padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 24px rgba(20,54,95,0.25); }
+.am-sol { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; }
+.affiche-match > * { position: relative; }
+.affiche-match .surtitre { color: #CFE0F5; }
+.am-face { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.am-face > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.am-face .blason { filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); }
+.am-face b { font: 700 24px var(--titre); letter-spacing: 0.03em; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+.am-face span { font: 600 11px var(--texte); background: rgba(11,17,25,0.55); border-radius: 999px; padding: 1px 8px; }
+.am-face em { font-style: normal; font-size: 13px; color: #E7EEF8; }
+.am-danger { margin: 0; font-size: 13px; color: #E7EEF8; text-align: center; }
+.affiche-match .chances { text-align: center; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+.affiche-match .chances b { color: #fff; background: #1F7A45; border-radius: 8px; padding: 0 6px; }
+.carte.accent-orange { box-shadow: inset 6px 0 0 var(--orange); padding-left: 18px; }
+.carte.accent-bleu { box-shadow: inset 6px 0 0 var(--sol); padding-left: 18px; }
+.surtitre.rouge { color: #D7262E; } .surtitre.bleu { color: var(--sol); }
+.moi-mini { background: var(--noir); color: #fff; flex-direction: row; align-items: center; gap: 12px; }
+.moi-mini .surtitre { color: var(--led); }
+.moi-mini .ligne-moi span, .moi-mini small { color: #9AA8BA; }
+.moi-mini .barre-xp { background: #2B3A4E; }
+.mm-corps { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.maillot-mini, .maillot { position: relative; flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px 12px 14px 14px; background: linear-gradient(160deg, #FFD54A, #F2B705); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.12); }
+.maillot-mini::before, .maillot::before { content: ''; position: absolute; top: -1px; left: 50%; width: 30%; height: 18%; margin-left: -15%; border-radius: 0 0 50% 50%; background: var(--noir); }
+.maillot-mini b { font: 700 22px var(--titre); color: var(--noir); }
+.btn.principal { background: linear-gradient(180deg, #FF8A2A, #F26A0D); color: #14202E; box-shadow: 0 6px 16px rgba(242,106,13,0.35); }
+.btn.principal[disabled] { box-shadow: none; }
+.note-ronde { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 15px var(--titre); font-variant-numeric: tabular-nums; color: var(--noir); }
+.note-ronde.or { background: linear-gradient(160deg, #FFE08A, #E8B21E); } .note-ronde.argent { background: linear-gradient(160deg, #EEF2F6, #B9C4D0); } .note-ronde.bronze { background: linear-gradient(160deg, #F3C9A5, #C98A57); }
+.eff { grid-template-columns: 36px 1fr auto; }
+.eff.titulaire { box-shadow: inset 4px 0 0 var(--orange); }
+.num-mini { font-style: normal; font: 700 12px var(--titre); color: #fff; background: var(--noir); border-radius: 5px; padding: 0 5px; margin-right: 2px; }
+.cl-club { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cl-club .blason { flex-shrink: 0; }
+.carte-moi { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; border-radius: 18px; padding: 16px; color: #fff; background: radial-gradient(120% 120% at 100% 0, rgba(255,122,26,0.45), transparent 55%), linear-gradient(160deg, #14202E, #0B1119); box-shadow: 0 10px 24px rgba(11,17,25,0.3); }
+.carte-moi .surtitre { color: var(--led); }
+.carte-moi .maillot { width: 64px; height: 64px; }
+.carte-moi .maillot b { font: 700 30px var(--titre); color: var(--noir); }
+.cm-corps { flex: 1; min-width: 0; }
+.cm-corps strong { display: block; font: 700 23px var(--titre); line-height: 1.1; }
+.cm-corps span { font-size: 12px; color: #C9D4E2; }
+.cm-niv { flex-shrink: 0; width: 58px; height: 58px; border-radius: 50%; border: 3px solid var(--led); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 0 14px rgba(255,122,26,0.45); }
+.cm-niv b { font: 700 24px var(--titre); line-height: 1; color: var(--led); }
+.cm-niv span { font-size: 9px; color: #9AA8BA; text-transform: uppercase; letter-spacing: 0.08em; }
+.radar-carte { flex-direction: row; align-items: center; gap: 6px; }
+.radar { width: 70%; height: auto; }
+.radar-grille { fill: none; stroke: rgba(20,32,46,0.14); stroke-width: 1; }
+.radar-forme { fill: rgba(255,122,26,0.35); stroke: var(--orange); stroke-width: 2.5; stroke-linejoin: round; }
+.radar-nom { font: 600 10px var(--texte); fill: var(--brun); }
+.note-gb { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.note-gb b { font: 700 46px var(--titre); line-height: 1; color: var(--noir); }
+.note-gb span { font-size: 11px; color: var(--brun); text-align: center; }
+.opt.seance { display: grid; grid-template-columns: 34px auto 1fr; gap: 10px; align-items: center; }
+.ic-seance { color: var(--sol); }
+.s-tir .ic-seance { color: #D7262E; } .s-defense .ic-seance { color: var(--sol); } .s-physique .ic-seance { color: #E8A100; } .s-tactique .ic-seance { color: #7B4FC9; }
+.s-contre .ic-seance { color: var(--orange); } .s-gardien .ic-seance, .s-septm .ic-seance { color: #C98A00; } .s-recup .ic-seance { color: #2FA35E; }
+.gz-xp { background: linear-gradient(160deg, #14202E, #0B1119); }
+.affiche-match > svg.am-sol { position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: 100%; height: 62%; opacity: 0.9; }
+.affiche-match .am-face b, .affiche-match .am-danger { position: relative; }
+.affiche-match { padding-bottom: 46px; } .affiche-match > svg.am-sol { height: 48%; }
+
 </style>
 </head>
 <body>
@@ -1356,7 +1431,7 @@ const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v9';
+const VERSION_SM = 'v10';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -1949,6 +2024,23 @@ const ICONES_NAV = {
   classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
 };
 function sauver() { sauverPartie(P); }
+// Blasons inventés (pas de vrais logos) : écusson aux couleurs du club, initiales
+const COULEURS_CLUBS = { rioz: ['#FF7A1A', '#14202E'], doubs: ['#1F5FA8', '#FFFFFF'], gy: ['#2E8B57', '#FFFFFF'], franois: ['#7B1F2E', '#F2C230'], ponta: ['#C8102E', '#FFFFFF'], beex: ['#4B2E83', '#FFFFFF'],
+  gilley: ['#0B6E4F', '#F2C230'], danj: ['#E4572E', '#14202E'], maiche: ['#1C3F94', '#E4C200'], lure: ['#B71C1C', '#FFFFFF'], vesoul: ['#0057B8', '#F2C230'], palente: ['#2F2F2F', '#E63946'] };
+function blason(id, taille) {
+  const [c1, c2] = COULEURS_CLUBS[id] || ['#5A6B80', '#fff'], txt = id === 'rioz' ? 'PRHB' : clubPoule(id).ville.replace(/^(Le |La )/, '').split(/[ -]/).filter(m => m.length > 2).map(m => m[0]).join('').slice(0, 3).toUpperCase() || clubPoule(id).ville.slice(0, 2).toUpperCase();
+  return `<svg class="blason" width="${taille}" height="${Math.round(taille * 1.15)}" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 34 30 41 20 45 C10 41 2 34 2 22 V7 Z" fill="${c1}" stroke="#14202E" stroke-width="2"/><path d="M6 13 H34" stroke="${c2}" stroke-width="2.5" opacity="0.9"/><text x="20" y="31" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${txt.length > 3 ? 11 : 13}" fill="${c2}">${txt}</text></svg>`;
+}
+// Radar des 6 attributs de ton gardien
+function radarGardien() {
+  const cles = Object.keys(ATTR_GB), n = cles.length, R = 92, cx = 120, cy = 110, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * Math.max(0, (v - 30) / 69); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const grille = [50, 70, 90].map(v => `<polygon points="${cles.map((_, i) => pt(i, v).join(',')).join(' ')}" class="radar-grille"/>`).join('');
+  const forme = cles.map((a, i) => pt(i, attrMoi(P, a)).map(x => x.toFixed(1)).join(',')).join(' ');
+  const noms = cles.map((a, i) => { const [x, y] = pt(i, 108); return `<text x="${x.toFixed(0)}" y="${(y + 4).toFixed(0)}" text-anchor="middle" class="radar-nom">${ATTR_GB[a].nom.replace('Jets de ', '')}</text>`; }).join('');
+  return `<svg class="radar" viewBox="0 0 240 222" role="img" aria-label="Profil de gardien">${grille}${cles.map((_, i) => `<line x1="${cx}" y1="${cy}" x2="${pt(i, 99)[0].toFixed(1)}" y2="${pt(i, 99)[1].toFixed(1)}" class="radar-grille"/>`).join('')}<polygon points="${forme}" class="radar-forme"/>${noms}</svg>`;
+}
+const noteGlobale = j => j.gb ? (j.moi ? noteGardien(P) : j.def) : Math.round((j.att * 2 + j.def * 2 + j.phy) / 5);
+const pastilleNote = v => `<b class="note-ronde ${v >= 75 ? 'or' : v >= 65 ? 'argent' : 'bronze'}">${v}</b>`;
 function demarrerPartie(nouvelle) {
   if (nouvelle || !(P = chargerPartie())) { P = nouvellePartie(Date.now() % 1e9); sauver(); }
   ecranSemaine();
@@ -1958,8 +2050,9 @@ function demarrerPartie(nouvelle) {
 function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
-    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · J${j} · ${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : 'saison 1'}</span></header>
-    <div class="liseré"></div>
+    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>Honneur, poule A · journée ${j} sur ${NB_JOURNEES}</span></div>
+      <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${P.classement.rioz.Pts} pts</span></div></header>
+    <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
     ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
     <nav class="nav-bas">${['semaine', 'effectif', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
@@ -1971,10 +2064,10 @@ function ecranSemaine() {
   if (P.finie) return ecranFinSaison();
   const mj = matchDeLaJournee(P), c = mj.club, r = rapportAdverse(P, mj.adv), rr = rangRioz(P), jour = JOURS[P.jour], moi = P.moi;
   const joue = P.classement.rioz.J > 0, chances = chancesTitre(P);
-  const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${x.court}</span></li>`).join('');
-  const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte"><p class="surtitre">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
+  const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${i < P.jour ? '✓' : x.court}</span></li>`).join('');
+  const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte accent-bleu"><p class="surtitre bleu">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
       <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
-  const club = P.jour === 0 ? `<section class="carte"><p class="surtitre">LUNDI AU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
+  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI AU CLUB · LE BUREAU</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
   const cta = {
     club: ['Passer à mardi', () => { jourSuivant(P); sauver(); ecranSemaine(); }],
     entr: [`${jour.nom} : choisir la séance`, ecranSeances],
@@ -1984,13 +2077,15 @@ function ecranSemaine() {
   }[jour.etape];
   coquille('semaine', `
     <ol class="jours">${jours}</ol>
-    <section class="carte match-proch"><p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
-      <div class="affiche"><b>RIOZ</b><em>${mj.domicile ? 'reçoit' : 'chez'}</em><b>${esc(c.court)}</b></div>
-      <p class="texte">${joue ? `${rr}${rr === 1 ? 'er' : 'e'} contre ${r.rang}${r.rang === 1 ? 'er' : 'e'}` : 'Première journée'} · leur danger : ${esc(r.danger.prenom + ' ' + r.danger.nom)}, ${r.parMatch} buts par match</p>
+    <section class="affiche-match">
+      <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
+      <p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
+      <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
+      <p class="am-danger">Leur danger : <b>${esc(r.danger.prenom + ' ' + r.danger.nom)}</b>, ${r.parMatch} buts par match</p>
       <p class="chances"><b>${chances} %</b> de chances de finir premier</p></section>
     ${club}${seance}
-    <button type="button" class="carte moi-mini" id="vers-moi"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
-      <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></button>`,
+    <button type="button" class="carte moi-mini" id="vers-moi"><span class="maillot-mini"><b>1</b></span><span class="mm-corps"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
+      <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></span></button>`,
     `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
   document.getElementById('cta').onclick = cta[1];
   document.getElementById('vers-moi').onclick = ecranMoi;
@@ -2078,7 +2173,7 @@ function ecranEffectif() {
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff" data-id="${j.id}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
   coquille('effectif', `
@@ -2113,7 +2208,7 @@ function ecranClassement(vue) {
   const cl = classementTrie(P), j = P.classement.rioz.J;
   let corps = '';
   if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
-    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span>${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 18)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
     <p class="aide-compo"><i class="leg montee"></i> montée en Prénationale · <i class="leg descente"></i> descente</p>
     ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
   if (vue === 'resultats') {
@@ -2137,7 +2232,9 @@ function ecranMoi() {
   const choix = m.talentAChoisir ? `<section class="carte talent-choix"><p class="surtitre">NIVEAU ${m.talentAChoisir} · CHOISIS UN TALENT</p>${TALENTS[m.talentAChoisir].map(t => `<button type="button" class="opt" data-t="${t.id}"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></button>`).join('')}</section>` : '';
   const prochains = Object.entries(TALENTS).filter(([n]) => +n > m.niveau).slice(0, 1).map(([n, l]) => `Au niveau ${n} : ${l.map(t => t.nom).join(' ou ')}.`).join('');
   coquille('moi', `
-    <section class="carte carte-moi"><div class="maillot"><b>1</b></div><div><p class="surtitre">ENTRAÎNEUR-JOUEUR · GARDIEN</p><strong>Mathieu Cognard</strong><span>Niveau ${m.niveau} · note ${noteGardien(P)}</span></div></section>
+    <section class="carte-moi"><div class="maillot"><b>1</b></div><div class="cm-corps"><p class="surtitre">ENTRAÎNEUR-JOUEUR · GARDIEN</p><strong>Mathieu Cognard</strong><span>Pays Riolais HB · ${talentsMoi(P).length ? esc(talentsMoi(P).map(t => t.nom).join(', ')) : 'aucun talent'}</span></div>
+      <div class="cm-niv"><b>${m.niveau}</b><span>niveau</span></div></section>
+    <div class="carte radar-carte">${radarGardien()}<div class="note-gb"><b>${noteGardien(P)}</b><span>note de gardien</span></div></div>
     <i class="barre-xp grande"><i style="width:${Math.round(m.xp / xpNiveau(m.niveau) * 100)}%"></i></i><p class="aide-compo">${m.xp} / ${xpNiveau(m.niveau)} XP pour le niveau ${m.niveau + 1} · les matchs et les séances de gardien en rapportent</p>
     ${choix}
     <h3>Mes attributs${m.points ? ` <span class="a-repartir">${pluriel(m.points, 'point')} à répartir</span>` : ''}</h3>${attrs}
@@ -2160,13 +2257,19 @@ function ecranFinSaison() {
 // L'entraînement du mardi et du jeudi : le choix de la séance, ses mini-jeux, et les progrès.
 // Chaque mini-jeu dure une vingtaine de secondes et renvoie un score de 0 à 1. On peut aussi faire la séance sans jouer (score moyen).
 
+const ICONES_SEANCE = {
+  tir: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>', defense: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  physique: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', tactique: '<path d="M4 18c4-1 6-5 8-9M12 9l-3 0M12 9l1 3"/><circle cx="18" cy="6" r="2.5"/><path d="M4 6l3 3M7 6l-3 3"/>',
+  contre: '<path d="M4 12h14M13 6l6 6-6 6"/>', gardien: '<path d="M7 21v-7L4 9l2-1 3 4V4a1.5 1.5 0 013 0v7V3a1.5 1.5 0 013 0v8V5a1.5 1.5 0 013 0v10c0 3-2 6-6 6z"/>',
+  septm: '<path d="M7 5h10l-6 14"/>', recup: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>'
+};
 let MJ_AUTO = false; // les robots de test terminent les mini-jeux tout seuls
 function ecranSeances() {
   const jour = JOURS[P.jour], deja = P.seances.filter(s => s.j === P.journee).map(s => s.theme);
   const fatigue = Math.round(P.joueurs.filter(j => !j.gb).reduce((s, j) => s + j.fatigue, 0) / 11);
   coquille('semaine', `<p class="surtitre">${jour.nom.toUpperCase()} · ENTRAÎNEMENT</p><h2 class="titre-ecran">Quelle séance ?</h2>
     <p class="aide-compo">Fatigue moyenne de l’équipe : ${fatigue} %. Les joueurs progressent selon ton score au mini-jeu, jusqu’à leur potentiel.</p>
-    <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance" data-k="${k}"><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
+    <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance s-${k}" data-k="${k}"><svg class="ic-seance" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_SEANCE[k]}</svg><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
   document.querySelectorAll('.seance').forEach(b => b.onclick = () => lancerSeance(b.dataset.k));
 }
 function lancerSeance(k) {

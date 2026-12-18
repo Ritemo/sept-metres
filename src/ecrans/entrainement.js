@@ -1,13 +1,19 @@
 // L'entraînement du mardi et du jeudi : le choix de la séance, ses mini-jeux, et les progrès.
 // Chaque mini-jeu dure une vingtaine de secondes et renvoie un score de 0 à 1. On peut aussi faire la séance sans jouer (score moyen).
 
+const ICONES_SEANCE = {
+  tir: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>', defense: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  physique: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', tactique: '<path d="M4 18c4-1 6-5 8-9M12 9l-3 0M12 9l1 3"/><circle cx="18" cy="6" r="2.5"/><path d="M4 6l3 3M7 6l-3 3"/>',
+  contre: '<path d="M4 12h14M13 6l6 6-6 6"/>', gardien: '<path d="M7 21v-7L4 9l2-1 3 4V4a1.5 1.5 0 013 0v7V3a1.5 1.5 0 013 0v8V5a1.5 1.5 0 013 0v10c0 3-2 6-6 6z"/>',
+  septm: '<path d="M7 5h10l-6 14"/>', recup: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>'
+};
 let MJ_AUTO = false; // les robots de test terminent les mini-jeux tout seuls
 function ecranSeances() {
   const jour = JOURS[P.jour], deja = P.seances.filter(s => s.j === P.journee).map(s => s.theme);
   const fatigue = Math.round(P.joueurs.filter(j => !j.gb).reduce((s, j) => s + j.fatigue, 0) / 11);
   coquille('semaine', `<p class="surtitre">${jour.nom.toUpperCase()} · ENTRAÎNEMENT</p><h2 class="titre-ecran">Quelle séance ?</h2>
     <p class="aide-compo">Fatigue moyenne de l’équipe : ${fatigue} %. Les joueurs progressent selon ton score au mini-jeu, jusqu’à leur potentiel.</p>
-    <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance" data-k="${k}"><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
+    <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance s-${k}" data-k="${k}"><svg class="ic-seance" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_SEANCE[k]}</svg><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
   document.querySelectorAll('.seance').forEach(b => b.onclick = () => lancerSeance(b.dataset.k));
 }
 function lancerSeance(k) {
