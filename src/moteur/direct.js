@@ -151,12 +151,12 @@ function avancerDirect(m) {
     m.dyn += iAtt === 1 ? 7 : -5;
     const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;
     const txt = e.sept ? `${nomJ(m, gb)} arrête le 7 m de ${nomJ(m, j)} !` : moi ? smPioche(m.alea, [`Arrêt de ${gb.nom} à bout portant !`, `Parade de ${gb.nom} sur le tir de ${nomJ(m, j)}`, `${gb.nom} ferme son angle`]) : `Arrêt de ${nomJ(m, gb)} devant ${nomJ(m, j)}`;
-    lignes.push(ligne(m, 'arret', iAtt === 1 ? 'pour' : 'contre', txt, moi || e.sept, 1 - iAtt));
+    if (moi || e.sept) lignes.push(ligne(m, 'arret', iAtt === 1 ? 'pour' : 'contre', txt, true, 1 - iAtt)); // le fil ne garde que l'important
   } else if (e.type === 'poteau') {
-    lignes.push(ligne(m, 'rate', 'neutre', `Poteau pour ${nomJ(m, j)}`, false, iAtt));
+    if (m.alea() < 0.25) lignes.push(ligne(m, 'rate', 'neutre', `Poteau pour ${nomJ(m, j)}`, false, iAtt));
   } else if (e.type === 'perte') {
     m.dyn += iAtt === 0 ? -4 : 4;
-    if (m.alea() < 0.6) lignes.push(ligne(m, 'perte', 'neutre', iAtt === 0 ? smPioche(m.alea, [`Perte de balle de ${j.nom}`, `Passage en force de ${j.nom}`, `Marcher sifflé contre ${j.nom}`]) : `Ballon récupéré sur ${nomJ(m, j)}`, false, 0));
+    if (m.alea() < 0.15) lignes.push(ligne(m, 'perte', 'neutre', iAtt === 0 ? smPioche(m.alea, [`Perte de balle de ${j.nom}`, `Passage en force de ${j.nom}`, `Marcher sifflé contre ${j.nom}`]) : `Ballon récupéré sur ${nomJ(m, j)}`, false, 0));
   }
   m.dyn = Math.max(-100, Math.min(100, m.dyn * 0.96));
   // énergie : les joueurs sur le terrain s'usent, les remplaçants récupèrent

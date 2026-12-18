@@ -150,7 +150,7 @@ async function boucleMatch() {
     if (M.pause || M.arret || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
-    const delai = (lignes.some(l => l.conseil) ? 3200 : lignes.some(l => l.fort) ? 2400 : lignes.length ? 1500 : 450) / (M.vitesse * TFX);
+    const delai = (lignes.some(l => l.conseil) ? 2600 : lignes.some(l => l.fort) ? 1600 : lignes.length ? 1000 : 260) / (M.vitesse * TFX);
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }
