@@ -50,6 +50,7 @@ with sync_playwright() as p:
     for _ in range(3000):
         pg.wait_for_timeout(60)
         if pg.query_selector('.gz-tete'): break
+        if pg.query_selector('#cc-reprendre'): pg.click('#cc-reprendre'); continue
         if pg.query_selector('#sit'):
             pg.wait_for_timeout(350)
             if 'sit' not in vus: vus.add('sit'); total += regarde('situation')
@@ -82,7 +83,39 @@ with sync_playwright() as p:
     total += 0 if ok_gz else 1
     if ok_gz: total += regarde('gazette')
     # Une semaine de la saison : lundi au club, deux séances (un mini-jeu montré, puis terminé seul), préparation, match joué, bilan, onglets
-    pg.goto(F); pg.wait_for_timeout(300); pg.click('#continuer'); pg.wait_for_selector('.jours'); total += regarde('semaine_lundi')
+    # Le tutoriel de la présaison, suivi de bout en bout : chaque bulle, chaque toucher guidé, les deux semaines et les premières journées
+    pg.goto(F); pg.wait_for_timeout(300); pg.click('#continuer'); pg.wait_for_selector('#tuto'); pg.evaluate("()=>{ MJ_AUTO = true; TFX = 12; }")
+    bulles = 0; captures = {1: 'tuto_bienvenue', 6: 'tuto_club', 20: 'tuto_minijeu', 30: 'tuto_compo', 38: 'tuto_match', 50: 'tuto_buvette'}; dernier = None
+    for _ in range(5000):
+        pg.wait_for_timeout(40)
+        if pg.evaluate("()=>P.tuto.fini") and not pg.query_selector('#tuto'): break
+        if pg.query_selector('#tuto'):
+            t = pg.inner_text('.tuto-bulle p')
+            if t != dernier:
+                dernier = t; bulles += 1
+                if bulles in captures: pg.wait_for_timeout(300); total += regarde(captures[bulles])
+            if pg.query_selector('#tuto-ok'): pg.click('#tuto-ok'); continue
+            r = pg.evaluate("()=>{const t=document.querySelector('.tuto-trou'); if(!t) return null; const b=t.getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]}")
+            if r: pg.mouse.click(r[0], r[1])
+            continue
+        pg.wait_for_timeout(120)
+        if pg.query_selector('#tuto'): continue
+        fait = False
+        for sel in ['#cc-reprendre', '#sit .sit-opt:not([disabled])', '#tf-passer', '#reprendre', '#mj-go', '#suite', '#valider', '.seance[data-k="recup"]', '#cta', '[data-nav="semaine"]']:
+            el = pg.query_selector(sel)
+            if el and el.is_visible() and el.is_enabled():
+                try: el.click(timeout=1500)
+                except Exception: pass
+                fait = True; break
+    tuto = pg.evaluate("()=>({fini: P.tuto.fini, manque: TUTO.filter(e => !e.libre && !P.tuto.faits[e.id]).map(e => e.id), ouvert: OUVERTURES.every(k => P.debloque[k]), j: P.journee})")
+    ok_tuto = tuto['fini'] and not tuto['manque'] and tuto['ouvert'] and bulles >= 45
+    print('tutoriel suivi jusqu’au bout', 'ok' if ok_tuto else 'BLOQUÉ', f'({bulles} bulles, journée {tuto["j"]})', tuto['manque'])
+    total += 0 if ok_tuto else 1
+    pg.evaluate("()=>{ MJ_AUTO = false; TFX = 1; }")
+    # Une nouvelle partie, tutoriel passé : la semaine complète de la J1
+    pg.goto(F); pg.wait_for_timeout(300); pg.click('#nouvelle'); pg.click('#nouvelle'); pg.wait_for_selector('#tuto-passer'); pg.click('#tuto-passer')
+    pg.evaluate("()=>{ while (P.journee < 1) { if (P.jour === 4) appliquerMatch(P, simulerMatchRioz(P)); jourSuivant(P); } sauver(); ecranSemaine(); }")
+    pg.wait_for_selector('.jours'); total += regarde('semaine_lundi')
     pg.click('#cta'); pg.click('#cta'); pg.wait_for_selector('.seance'); total += regarde('seances')
     pg.click('[data-k="gardien"]'); pg.wait_for_selector('#mj-go'); total += regarde('mini_jeu_intro')
     pg.click('#mj-go'); pg.wait_for_timeout(900); total += regarde('mini_jeu_en_cours')
@@ -96,6 +129,7 @@ with sync_playwright() as p:
     for _ in range(3000):
         pg.wait_for_timeout(50)
         if pg.query_selector('.gz-tete'): break
+        if pg.query_selector('#cc-reprendre'): pg.click('#cc-reprendre'); continue
         if pg.query_selector('#sit'): pg.wait_for_timeout(300); pg.click('#sit .sit-opt:not([disabled])'); continue
         if pg.query_selector('#tf-passer'): pg.click('#tf-passer'); continue
         if pg.query_selector('#reprendre'): pg.wait_for_timeout(300); pg.click('#reprendre'); continue
@@ -120,7 +154,9 @@ with sync_playwright() as p:
         pg.evaluate("()=>{ jourSuivant(P); const d = simulerMatchRioz(P); d.score = [27, 27]; appliquerMatch(P, d); sauver(); ecranBilan(); }"); pg.wait_for_timeout(200); total += regarde('coupe_bilan_tirs_au_but')
         pg.evaluate("()=>ecranClassement('coupe')"); total += regarde('coupe_parcours')
         pg.evaluate("()=>{ if (P.coupe.elimine) { P.coupe.elimine = false; P.coupe.tour++; tirerAdversaire(P); } let g = 0; while (!(matchDuWeekend(P).coupe && matchDuWeekend(P).tour.id === 't16') && g++ < 200) { if (P.jour === 4) { const d = simulerMatchRioz(P); if (matchDuWeekend(P).coupe) d.score = [30, 24]; appliquerMatch(P, d); } jourSuivant(P); } while (P.jour < 4) jourSuivant(P); const d = simulerMatchRioz(P); d.score = [29, 25]; appliquerMatch(P, d); ecranBilan(); }")
-        total += regarde('coupe_bilan_enchainer'); pg.click('#suite'); pg.wait_for_selector('.tag-coupe'); total += regarde('coupe_deuxieme_match')
+        total += regarde('coupe_bilan_enchainer'); pg.click('#suite'); pg.wait_for_timeout(300)
+        if not pg.query_selector('.tag-coupe'): pg.click('[data-nav="semaine"]')  # une montée de niveau passe d'abord par Moi
+        pg.wait_for_selector('.tag-coupe'); total += regarde('coupe_deuxieme_match')
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)

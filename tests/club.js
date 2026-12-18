@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src'), ordre = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
 const store = {}, ctx = { console, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; } } }; vm.createContext(ctx);
-vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={jouePoste,POULE_HON,nouvellePartie,matchDeLaJournee,preparerMatch,simulerMatchRioz,appliquerMatch,faireSeance,jourSuivant,classementTrie,rangRioz,chancesTitre,noteGardien,gagnerXpMoi,repartirPoint,choisirTalent,TALENTS,SEANCES,etatJoueur,sauverPartie,chargerPartie,equipeRiozMatch,changerTitulaire,rapportAdverse,attrMoi};', ctx);
+vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={penalitePoste,jouePoste,POULE_HON,nouvellePartie,matchDeLaJournee,preparerMatch,simulerMatchRioz,appliquerMatch,faireSeance,jourSuivant,classementTrie,rangRioz,chancesTitre,noteGardien,gagnerXpMoi,repartirPoint,choisirTalent,TALENTS,SEANCES,etatJoueur,sauverPartie,chargerPartie,equipeRiozMatch,changerTitulaire,rapportAdverse,attrMoi};', ctx);
 const A = ctx.A;
 let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if (!c) ko++; };
 
@@ -10,7 +10,8 @@ ok(A.POULE_HON.clubs.length === 12 && A.POULE_HON.calendrier.length === 132, 'po
 const p = A.nouvellePartie(3);
 ok(p.joueurs.length === 12 && p.joueurs.some(j => j.moi && j.nom === 'Cognard') && p.joueurs.some(j => j.nom === 'Bangoura'), 'effectif réel de Rioz, avec toi au but');
 ok(['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV', 'GB'].every(x => p.compo.titulaires[x]), 'un titulaire par poste');
-ok(A.matchDeLaJournee(p).adv === 'gy' && A.matchDeLaJournee(p).domicile, 'J1 : Rioz reçoit les Monts de Gy (vrai calendrier)');
+ok(p.journee === -1 && A.matchDeLaJournee(p).amical && A.matchDeLaJournee(p, 0).amical, 'deux semaines de présaison avec deux matchs amicaux');
+ok(A.matchDeLaJournee(p, 1).adv === 'gy' && A.matchDeLaJournee(p, 1).domicile, 'J1 : Rioz reçoit les Monts de Gy (vrai calendrier)');
 const t0 = JSON.parse(JSON.stringify(p.joueurs.map(j => [j.att, j.def, j.phy])));
 const n0 = A.noteGardien(p);
 
@@ -46,7 +47,10 @@ const p2 = A.nouvellePartie(5); const c2 = A.chancesTitre(p2);
 ok(c2 > 10 && c2 < 90, `chances de titre au départ : ${c2} %`);
 ok(['feu', 'doute', 'fatigue'].every(k => p.joueurs.concat([{ forme: 80, fatigue: 0 }, { forme: 30, fatigue: 0 }, { forme: 50, fatigue: 60 }]).some(j => A.etatJoueur(j).cle === k)), 'états du joueur : en feu, en doute, fatigué');
 const remp = p2.joueurs.find(j => j.poste === 'PIV' && j.id !== p2.compo.titulaires.PIV);
-ok(A.changerTitulaire(p2, 'PIV', remp.id) && !A.changerTitulaire(p2, 'DC', remp.id), 'changer un titulaire seulement à un de ses postes');
+ok(A.changerTitulaire(p2, 'PIV', remp.id) && !A.changerTitulaire(p2, 'GB', remp.id), 'n’importe quel poste de champ, jamais un joueur de champ au but');
+const parNom = n => p2.joueurs.find(j => j.nom === n);
+ok(A.penalitePoste(parNom('Gelebart'), 'DC') === 4 && A.penalitePoste(parNom('Galimard'), 'DC') === 8 && A.penalitePoste(parNom('Monnot'), 'AG') === 5 && A.penalitePoste(parNom('Pourchet'), 'ARD') === 3 && A.penalitePoste(parNom('Bangoura'), 'AG') === 6,
+  'pénalités selon la proximité : arrière au centre −4, pivot au centre −8, ailier à l’autre aile −5, 2e poste −3, arrière à l’aile −6');
 const pb = p2.joueurs.find(j => j.nom === 'Burgerey' && j.prenom === 'Paul'), bonf = p2.joueurs.find(j => j.nom === 'Bonfils');
 ok(pb.postes.join() === 'ARG,DC' && A.changerTitulaire(p2, 'DC', pb.id) && p2.compo.titulaires.DC === pb.id && new Set(Object.values(p2.compo.titulaires)).size === 7, 'Paul Burgerey dépanne au centre, sans doublon dans la compo');
 const ePB = A.equipeRiozMatch(p2).joueurs.find(j => j.id === pb.id); ok(ePB.poste === 'DC' && ePB.horsPoste && ePB.att === pb.att + 0 - 3 + (ePB.att - pb.att + 3), 'hors de son poste principal : −3');

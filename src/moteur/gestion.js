@@ -2,10 +2,10 @@
 // billetterie, réputation, affluence, licenciés et confiance du bureau. Chaque choix a un effet en jeu.
 
 const INSTALLATIONS = {
-  tribune: { nom: 'Tribune', effet: 'Plus de places : recettes et avantage du terrain.', niveaux: [{ cap: 160 }, { cout: 1800, cap: 260 }, { cout: 4200, cap: 420 }, { cout: 8500, cap: 650 }] },
+  tribune: { nom: 'Tribune', effet: 'Plus de places : recettes et avantage du terrain.', niveaux: [{ cap: 80, nom: 'deux rangées de bancs' }, { cout: 900, cap: 160 }, { cout: 2200, cap: 260 }, { cout: 4800, cap: 420 }, { cout: 9000, cap: 650 }] },
   vestiaires: { nom: 'Vestiaires', effet: 'Récupération : −2 de fatigue par jour et par niveau.', niveaux: [{}, { cout: 1200 }, { cout: 3000 }] },
   muscu: { nom: 'Salle de musculation', effet: '+20 % d’XP en physique par niveau, séances moins usantes.', niveaux: [{}, { cout: 1500 }, { cout: 3600 }] },
-  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense davantage.', niveaux: [{ panier: 1.2 }, { cout: 700, panier: 2 }, { cout: 1800, panier: 3 }] },
+  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense à la buvette ; plus elle est grande, plus il dépense.', niveaux: [{ panier: 0 }, { cout: 300, panier: 1.2 }, { cout: 900, panier: 2 }, { cout: 2000, panier: 3 }] },
   sono: { nom: 'Sono et animation', effet: 'La salle pousse : avantage du terrain, plus de monde.', niveaux: [{}, { cout: 600 }, { cout: 1600 }] },
   ecole: { nom: 'École de hand', effet: 'Plus de licenciés et une subvention ; des jeunes à faire monter.', niveaux: [{}, { cout: 1000 }, { cout: 2600 }] },
   tableau: { nom: 'Tableau d’affichage', effet: 'La réputation monte une fois et demie plus vite.', niveaux: [{}, { cout: 2200 }] }
@@ -25,11 +25,12 @@ const SPONSORS = [
 ];
 const MAX_SPONSORS = 4; // autant de banderoles dans la salle
 
+// Un club qui part de rien : gymnase nu, pas de buvette, pas de sponsor, pas de staff
 function nouveauClub() {
   return {
-    budget: 1500, reputation: 35, confiance: 62, licencies: 84, prix: 'normal', spectateurs: 0, frequentation: [],
+    budget: 1500, reputation: 20, confiance: 55, licencies: 46, prix: 'normal', spectateurs: 0, frequentation: [],
     installations: { tribune: 0, vestiaires: 0, muscu: 0, buvette: 0, sono: 0, ecole: 0, tableau: 0 }, staff: {},
-    sponsors: [{ nom: 'Boulangerie de la Place', secteur: 'boulangerie', parSemaine: 40, fin: 22, condition: null }],
+    sponsors: [],
     offres: [], semaine: [], dernierPoint: null, historique: [4200], objectif: { rang: 3, texte: 'Finir dans les 3 premiers' }, evenements: []
   };
 }
@@ -58,8 +59,11 @@ function reglerMatchClub(p, mj, r, a) {
   if (mj.domicile) {
     const n = affluence(p, mj.adv), prix = PRIX_PLACES[c.prix].prix, panier = INSTALLATIONS.buvette.niveaux[niv(p, 'buvette')].panier;
     c.spectateurs = n; c.frequentation.push(n);
-    lignes.push({ libelle: `Billetterie (${n} spectateurs)`, montant: n * prix }, { libelle: 'Buvette', montant: Math.round(n * panier) }, { libelle: 'Arbitres et table de marque', montant: -90 });
+    lignes.push({ libelle: `Billetterie${mj.amical ? ' du match amical' : ''} (${n} spectateurs)`, montant: Math.round(n * prix * (mj.amical ? 0.5 : 1)) });
+    if (panier) lignes.push({ libelle: 'Buvette', montant: Math.round(n * panier) });
+    if (!mj.amical) lignes.push({ libelle: 'Arbitres et table de marque', montant: -90 });
   } else lignes.push({ libelle: 'Déplacement en minibus', montant: -150 });
+  if (mj.amical) { for (const l of lignes) c.budget += l.montant; c.semaine.push(...lignes); return lignes; } // un amical ne change ni la réputation ni la confiance
   const d = r - a, gain = (d > 0 ? 1.2 : d === 0 ? 0.4 : -1.2) * (niv(p, 'tableau') ? 1.5 : 1) + (d >= 8 ? 1 : 0);
   c.reputation = Math.max(5, Math.min(100, c.reputation + gain));
   const rang = rangRioz(p);

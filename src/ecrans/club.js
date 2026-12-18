@@ -82,6 +82,9 @@ function ecranClub(vue) {
   agir('[data-signer]', b => signerSponsor(P, b.dataset.signer));
   agir('[data-embauche]', b => embaucher(P, b.dataset.embauche));
   agir('[data-conge]', b => congedier(P, b.dataset.conge));
+  if (!ouvert('installations')) document.querySelectorAll('[data-ameliorer]').forEach(b => { b.disabled = true; b.textContent = 'Bientôt'; });
+  if (!ouvert('sponsors')) document.querySelectorAll('#club-vue [data-v="finances"], #club-vue [data-v="partenaires"]').forEach(b => { b.disabled = true; b.classList.add('verrou'); });
+  guider('club');
 }
 
 // Des confettis pour une victoire (une seule fois, rien si l'animation est réduite)

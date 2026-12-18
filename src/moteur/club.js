@@ -90,7 +90,7 @@ function nouvellePartie(graine) {
   }
   const gbSrc = rioz.joueurs.find(s => s.gb && /Cognard/.test(s.nom)), b = gbSrc ? gbSrc.def : 70;
   const p = {
-    v: 2, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
+    v: 2, graine: graine >>> 0, saison: 1, journee: -1, jour: 0, joueurs, // journées −1 et 0 : les deux semaines de présaison
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
     classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub()
@@ -102,13 +102,13 @@ function nouvellePartie(graine) {
 }
 const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
 const valeurJour = j => (j.att + j.def) / 2 + bonusForme(j) - j.fatigue / 8;
-const jouePoste = (j, poste) => (j.postes || [j.poste]).includes(poste);
+const jouePoste = (j, poste) => penalitePoste(j, poste) !== null;
 // Compo par défaut : les postes les moins fournis d'abord, le poste principal compte 3 points de plus
 function compoParDefaut(p) {
   const pris = new Set(), t = {};
   const postes = ['GB', ...POSTES_CHAMP].sort((a, b) => p.joueurs.filter(j => jouePoste(j, a)).length - p.joueurs.filter(j => jouePoste(j, b)).length);
   for (const poste of postes) {
-    const l = p.joueurs.filter(j => jouePoste(j, poste) && !pris.has(j.id)).sort((a, b) => (b.moi - a.moi) || (valeurJour(b) + (b.postes[0] === poste ? 3 : 0)) - (valeurJour(a) + (a.postes[0] === poste ? 3 : 0)));
+    const l = p.joueurs.filter(j => jouePoste(j, poste) && !pris.has(j.id)).sort((a, b) => (b.moi - a.moi) || (valeurJour(b) - 2 * penalitePoste(b, poste)) - (valeurJour(a) - 2 * penalitePoste(a, poste)));
     if (l[0]) { t[poste] = l[0].id; pris.add(l[0].id); }
   }
   p.compo.titulaires = t;
@@ -132,9 +132,9 @@ function equipeRiozMatch(p) {
   const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), t = p.compo.titulaires, posteDe = {};
   for (const x in t) posteDe[t[x]] = x;
   const joueurs = p.joueurs.map(j => {
-    const poste = posteDe[j.id] || j.poste, hors = poste !== j.postes[0] ? 3 : 0; // hors de son poste principal : −3
+    const poste = posteDe[j.id] || j.poste, hors = penalitePoste(j, poste) || 0; // hors de son poste principal : pénalité selon la proximité
     return {
-      id: j.id, nom: j.nom, num: j.num, poste, postes: j.postes, horsPoste: !!hors, moi: !!j.moi, titulaire: j.id in posteDe, energieDepart: Math.round(100 - j.fatigue * 0.6),
+      id: j.id, nom: j.nom, num: j.num, poste, postes: j.postes, horsPoste: !!hors, pen: hors, moi: !!j.moi, titulaire: j.id in posteDe, energieDepart: Math.round(100 - j.fatigue * 0.6),
       att: j.att + bonusForme(j) - hors, def: (j.moi ? noteGardien(p) : j.def + (poste !== 'GB' ? lead : 0)) + bonusForme(j) - hors
     };
   });
@@ -150,8 +150,12 @@ function equipeClub(id) {
   return { id, nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
 }
 const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
+// Présaison : deux matchs amicaux à Rioz, qui ne comptent pas au classement
+const AMICAUX = { '-1': { date: '2026-08-29', adv: 'palente' }, '0': { date: '2026-09-05', adv: 'danj' } };
+const enPresaison = p => p.journee <= 0;
 function matchDeLaJournee(p, j) {
-  j = j || p.journee;
+  j = j == null ? p.journee : j;
+  if (j <= 0) { const a = AMICAUX[j]; return a ? { j, date: a.date, domicile: true, adv: a.adv, club: clubPoule(a.adv), amical: true } : null; }
   const m = POULE_HON.calendrier.find(x => x[0] === j && (x[2] === 'rioz' || x[3] === 'rioz'));
   if (!m) return null;
   const domicile = m[2] === 'rioz', adv = domicile ? m[3] : m[2];
@@ -194,7 +198,7 @@ function simulerAutresMatchs(p, j) {
 }
 // Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
 function chancesTitre(p) {
-  const restants = POULE_HON.calendrier.filter(x => x[0] >= p.journee), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
   const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
   for (let n = 0; n < 300; n++) {
     const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
@@ -233,12 +237,12 @@ function suiteMatchJoueurs(p, d, gagne, champ) {
 function appliquerMatch(p, d) {
   if (matchDuWeekend(p).coupe) return appliquerMatchCoupe(p, d);
   const mj = matchDeLaJournee(p), [r, a] = d.score;
-  enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  if (!mj.amical) enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
   const caisse = reglerMatchClub(p, mj, r, a);
-  const { montees } = suiteMatchJoueurs(p, d, r > a, true);
-  simulerAutresMatchs(p, mj.j);
+  const { montees } = suiteMatchJoueurs(p, d, r > a, !mj.amical);
+  if (!mj.amical) simulerAutresMatchs(p, mj.j);
   const g = gazette(d);
-  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
+  p.dernierMatch = { amical: !!mj.amical, j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
   p.jour = 5; // dimanche : le bilan
   return p.dernierMatch;
 }
@@ -301,7 +305,7 @@ function rapportAdverse(p, id) {
   }
   const c = clubPoule(id), tri = c.joueurs.filter(j => !j.gb).sort((a, b) => b.buts / b.m - a.buts / a.m), gb = c.joueurs.find(j => j.gb), cl = classementTrie(p);
   const r = cl.findIndex(x => x.id === id) + 1;
-  return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: r, niveau: c.niveau };
+  return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: p.classement.rioz.J ? r : 0, niveau: c.niveau };
 }
 
 // ---------- Sauvegarde ----------

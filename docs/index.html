@@ -545,6 +545,51 @@ body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%
 .coupe-l.prochain { outline: 2px solid var(--orange, #FF7A1A); outline-offset: -2px; border-radius: 8px; }
 .coupe-gagnee { border: 2px solid #f5c400; }
 
+/* Terrain de la composition : vue attaque ou défense */
+.demi-terrain { background: #2D6BB5; }
+.terrain-compo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tc-legende { font: 600 3px var(--texte); fill: rgba(255,255,255,0.8); letter-spacing: 0.05em; }
+.petit-seg button { min-height: 40px; font-size: 13px; }
+.pion.hors span { background: #A2321B; }
+.tag-coupe.amical { background: #2FA35E; }
+.chip.vert-plein { background: #1F8A4C; color: #fff; }
+
+/* Le but des mini-jeux : poteaux et transversale rayés rouge et blanc, filet en losanges, sol */
+.but-mj { position: relative; display: grid; gap: 0; padding: 12px 12px 0; border: none; border-image: none; border-radius: 0; aspect-ratio: 1.5;
+  background: repeating-linear-gradient(45deg, transparent 0 11px, rgba(120,140,165,0.35) 11px 12px), repeating-linear-gradient(-45deg, transparent 0 11px, rgba(120,140,165,0.35) 11px 12px), linear-gradient(180deg, #EEF3F9, #DDE6F0);
+  box-shadow: 0 10px 0 -4px rgba(20,32,46,0.18); }
+.but-mj .poteau, .but-mj .transversale { position: absolute; z-index: 1; pointer-events: none; }
+.but-mj .poteau { top: 0; bottom: 0; width: 12px; background: repeating-linear-gradient(180deg, #D7262E 0 20px, #fff 20px 40px); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+.but-mj .poteau.gauche { left: 0; } .but-mj .poteau.droit { right: 0; }
+.but-mj .transversale { top: 0; left: 0; right: 0; height: 12px; background: repeating-linear-gradient(90deg, #D7262E 0 20px, #fff 20px 40px); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+.but-mj .case-but { background: transparent; border-radius: 0; border: 1px dashed rgba(45,107,181,0.18); min-height: 44px; }
+.but-mj .case-but.cible { background: radial-gradient(circle, #fff 0 30%, #14202E 31% 34%, #FF7A1A 35% 56%, transparent 57%); }
+.but-mj .balle-mj { z-index: 2; }
+
+.demi-terrain { aspect-ratio: 1.05; }
+.pion span { font-size: 10px; padding: 1px 4px; }
+.pion { min-width: 56px; }
+.pion-poste { position: absolute; top: -9px; right: 2px; font: 700 9px var(--texte); font-style: normal; color: var(--noir); background: var(--jaune); border-radius: 4px; padding: 0 3px; }
+
+/* Tutoriel : le président éclaire un endroit de l'écran */
+#tuto { position: fixed; inset: 0; z-index: 60; }
+.tuto-voile { position: absolute; inset: 0; }
+.tuto-voile.plein { background: rgba(8,12,20,0.66); }
+.tuto-trou { position: fixed; border-radius: 14px; box-shadow: 0 0 0 9999px rgba(8,12,20,0.66); outline: 3px solid var(--jaune); pointer-events: none; animation: tuto-pouls 1.6s var(--ease-in-out) infinite; }
+@keyframes tuto-pouls { 50% { outline-color: #FFE7A0; outline-offset: 3px; } }
+.tuto-bulle { position: fixed; left: 12px; right: 12px; max-width: 460px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 14px 34px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 8px; animation: entre 240ms var(--ease-out); }
+.tuto-bulle.bas { bottom: calc(18px + env(safe-area-inset-bottom)); }
+.tuto-bulle.haut { top: calc(18px + env(safe-area-inset-top)); }
+.tuto-qui { display: flex; align-items: center; gap: 8px; }
+.tuto-qui b { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(160deg, #FF8A2A, #F26A0D); color: #14202E; display: flex; align-items: center; justify-content: center; font: 700 18px var(--titre); }
+.tuto-qui span { font: 700 13px var(--texte); color: var(--brun); letter-spacing: 0.02em; }
+.tuto-bulle p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--noir); }
+.tuto-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tuto-indice { font: 700 13px var(--texte); color: #B7791F; }
+.nav-bas button.verrou { opacity: 0.32; }
+.seg button.verrou { opacity: 0.4; }
+@media (prefers-reduced-motion: reduce) { .tuto-trou, .tuto-bulle { animation: none; } }
+
 </style>
 </head>
 <body>
@@ -905,12 +950,28 @@ const LECTURE_ZONE = { '9m': 'les tirs de loin', aile: 'les ailes', pivot: 'le p
 const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
 // Remplaçants possibles à un poste : ceux dont c'est le poste d'abord, puis ceux qui peuvent y dépanner
-const peutJouer = (j, poste) => (j.postes || [j.poste]).includes(poste);
-const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && peutJouer(j, poste)).sort((a, b) => ((b.postes || [b.poste])[0] === poste) - ((a.postes || [a.poste])[0] === poste) || (b.energie || 0) - (a.energie || 0));
-// L'entrant prend le poste du sortant ; hors de son poste principal, il perd 3 points
+// N'importe quel joueur de champ peut jouer à n'importe quel poste de champ, avec une pénalité selon la proximité des postes :
+// poste principal 0, 2e poste connu −3, poste voisin −4 (arrières entre eux) ou −5 (une aile à l'autre), arrière à l'aile −6, ailier à l'arrière −7, pivot −8
+const FAMILLE_POSTE = { AG: 'aile', AD: 'aile', ARG: 'arriere', ARD: 'arriere', DC: 'arriere', PIV: 'pivot', GB: 'gb' };
+function penalitePoste(j, poste) {
+  const postes = j.postes || [j.poste];
+  if (postes[0] === poste) return 0;
+  if (postes.includes(poste)) return 3;
+  const f1 = FAMILLE_POSTE[postes[0]], f2 = FAMILLE_POSTE[poste];
+  if ((f1 === 'gb') !== (f2 === 'gb')) return null; // un gardien ne joue pas dans le champ, et l'inverse
+  if (f1 === f2) return f1 === 'aile' ? 5 : 4;
+  if (f1 === 'arriere' && f2 === 'aile') return 6;
+  if (f1 === 'aile' && f2 === 'arriere') return 7;
+  return 8;
+}
+const peutJouer = (j, poste) => penalitePoste(j, poste) !== null;
+const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && peutJouer(j, poste)).sort((a, b) => penalitePoste(a, poste) - penalitePoste(b, poste) || (b.energie || 0) - (a.energie || 0));
+// L'entrant prend le poste du sortant, avec la pénalité de ce poste (celle d'avant est rendue)
 function permuter(s, e) {
   const p = s.poste; s.titulaire = false; e.titulaire = true;
-  if (e.poste !== p) { if (e.postes && e.postes[0] !== p && !e.horsPoste) { e.att -= 3; e.def -= 3; e.horsPoste = true; } e.poste = p; }
+  if (!e.postes) e.postes = [e.poste];
+  const pen = penalitePoste(e, p) || 0, avant = e.pen || 0;
+  e.att += avant - pen; e.def += avant - pen; e.pen = pen; e.horsPoste = pen > 0; e.poste = p;
 }
 
 // Rioz : en attendant l'effectif réel (étape 3), un effectif fictif dont le gardien titulaire est toi
@@ -1277,7 +1338,7 @@ function nouvellePartie(graine) {
   }
   const gbSrc = rioz.joueurs.find(s => s.gb && /Cognard/.test(s.nom)), b = gbSrc ? gbSrc.def : 70;
   const p = {
-    v: 2, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
+    v: 2, graine: graine >>> 0, saison: 1, journee: -1, jour: 0, joueurs, // journées −1 et 0 : les deux semaines de présaison
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
     classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub()
@@ -1289,13 +1350,13 @@ function nouvellePartie(graine) {
 }
 const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
 const valeurJour = j => (j.att + j.def) / 2 + bonusForme(j) - j.fatigue / 8;
-const jouePoste = (j, poste) => (j.postes || [j.poste]).includes(poste);
+const jouePoste = (j, poste) => penalitePoste(j, poste) !== null;
 // Compo par défaut : les postes les moins fournis d'abord, le poste principal compte 3 points de plus
 function compoParDefaut(p) {
   const pris = new Set(), t = {};
   const postes = ['GB', ...POSTES_CHAMP].sort((a, b) => p.joueurs.filter(j => jouePoste(j, a)).length - p.joueurs.filter(j => jouePoste(j, b)).length);
   for (const poste of postes) {
-    const l = p.joueurs.filter(j => jouePoste(j, poste) && !pris.has(j.id)).sort((a, b) => (b.moi - a.moi) || (valeurJour(b) + (b.postes[0] === poste ? 3 : 0)) - (valeurJour(a) + (a.postes[0] === poste ? 3 : 0)));
+    const l = p.joueurs.filter(j => jouePoste(j, poste) && !pris.has(j.id)).sort((a, b) => (b.moi - a.moi) || (valeurJour(b) - 2 * penalitePoste(b, poste)) - (valeurJour(a) - 2 * penalitePoste(a, poste)));
     if (l[0]) { t[poste] = l[0].id; pris.add(l[0].id); }
   }
   p.compo.titulaires = t;
@@ -1319,9 +1380,9 @@ function equipeRiozMatch(p) {
   const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), t = p.compo.titulaires, posteDe = {};
   for (const x in t) posteDe[t[x]] = x;
   const joueurs = p.joueurs.map(j => {
-    const poste = posteDe[j.id] || j.poste, hors = poste !== j.postes[0] ? 3 : 0; // hors de son poste principal : −3
+    const poste = posteDe[j.id] || j.poste, hors = penalitePoste(j, poste) || 0; // hors de son poste principal : pénalité selon la proximité
     return {
-      id: j.id, nom: j.nom, num: j.num, poste, postes: j.postes, horsPoste: !!hors, moi: !!j.moi, titulaire: j.id in posteDe, energieDepart: Math.round(100 - j.fatigue * 0.6),
+      id: j.id, nom: j.nom, num: j.num, poste, postes: j.postes, horsPoste: !!hors, pen: hors, moi: !!j.moi, titulaire: j.id in posteDe, energieDepart: Math.round(100 - j.fatigue * 0.6),
       att: j.att + bonusForme(j) - hors, def: (j.moi ? noteGardien(p) : j.def + (poste !== 'GB' ? lead : 0)) + bonusForme(j) - hors
     };
   });
@@ -1337,8 +1398,12 @@ function equipeClub(id) {
   return { id, nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
 }
 const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
+// Présaison : deux matchs amicaux à Rioz, qui ne comptent pas au classement
+const AMICAUX = { '-1': { date: '2026-08-29', adv: 'palente' }, '0': { date: '2026-09-05', adv: 'danj' } };
+const enPresaison = p => p.journee <= 0;
 function matchDeLaJournee(p, j) {
-  j = j || p.journee;
+  j = j == null ? p.journee : j;
+  if (j <= 0) { const a = AMICAUX[j]; return a ? { j, date: a.date, domicile: true, adv: a.adv, club: clubPoule(a.adv), amical: true } : null; }
   const m = POULE_HON.calendrier.find(x => x[0] === j && (x[2] === 'rioz' || x[3] === 'rioz'));
   if (!m) return null;
   const domicile = m[2] === 'rioz', adv = domicile ? m[3] : m[2];
@@ -1381,7 +1446,7 @@ function simulerAutresMatchs(p, j) {
 }
 // Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
 function chancesTitre(p) {
-  const restants = POULE_HON.calendrier.filter(x => x[0] >= p.journee), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
   const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
   for (let n = 0; n < 300; n++) {
     const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
@@ -1420,12 +1485,12 @@ function suiteMatchJoueurs(p, d, gagne, champ) {
 function appliquerMatch(p, d) {
   if (matchDuWeekend(p).coupe) return appliquerMatchCoupe(p, d);
   const mj = matchDeLaJournee(p), [r, a] = d.score;
-  enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  if (!mj.amical) enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
   const caisse = reglerMatchClub(p, mj, r, a);
-  const { montees } = suiteMatchJoueurs(p, d, r > a, true);
-  simulerAutresMatchs(p, mj.j);
+  const { montees } = suiteMatchJoueurs(p, d, r > a, !mj.amical);
+  if (!mj.amical) simulerAutresMatchs(p, mj.j);
   const g = gazette(d);
-  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
+  p.dernierMatch = { amical: !!mj.amical, j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
   p.jour = 5; // dimanche : le bilan
   return p.dernierMatch;
 }
@@ -1488,7 +1553,7 @@ function rapportAdverse(p, id) {
   }
   const c = clubPoule(id), tri = c.joueurs.filter(j => !j.gb).sort((a, b) => b.buts / b.m - a.buts / a.m), gb = c.joueurs.find(j => j.gb), cl = classementTrie(p);
   const r = cl.findIndex(x => x.id === id) + 1;
-  return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: r, niveau: c.niveau };
+  return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: p.classement.rioz.J ? r : 0, niveau: c.niveau };
 }
 
 // ---------- Sauvegarde ----------
@@ -1506,10 +1571,10 @@ function migrerCoupe(p) {
 // billetterie, réputation, affluence, licenciés et confiance du bureau. Chaque choix a un effet en jeu.
 
 const INSTALLATIONS = {
-  tribune: { nom: 'Tribune', effet: 'Plus de places : recettes et avantage du terrain.', niveaux: [{ cap: 160 }, { cout: 1800, cap: 260 }, { cout: 4200, cap: 420 }, { cout: 8500, cap: 650 }] },
+  tribune: { nom: 'Tribune', effet: 'Plus de places : recettes et avantage du terrain.', niveaux: [{ cap: 80, nom: 'deux rangées de bancs' }, { cout: 900, cap: 160 }, { cout: 2200, cap: 260 }, { cout: 4800, cap: 420 }, { cout: 9000, cap: 650 }] },
   vestiaires: { nom: 'Vestiaires', effet: 'Récupération : −2 de fatigue par jour et par niveau.', niveaux: [{}, { cout: 1200 }, { cout: 3000 }] },
   muscu: { nom: 'Salle de musculation', effet: '+20 % d’XP en physique par niveau, séances moins usantes.', niveaux: [{}, { cout: 1500 }, { cout: 3600 }] },
-  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense davantage.', niveaux: [{ panier: 1.2 }, { cout: 700, panier: 2 }, { cout: 1800, panier: 3 }] },
+  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense à la buvette ; plus elle est grande, plus il dépense.', niveaux: [{ panier: 0 }, { cout: 300, panier: 1.2 }, { cout: 900, panier: 2 }, { cout: 2000, panier: 3 }] },
   sono: { nom: 'Sono et animation', effet: 'La salle pousse : avantage du terrain, plus de monde.', niveaux: [{}, { cout: 600 }, { cout: 1600 }] },
   ecole: { nom: 'École de hand', effet: 'Plus de licenciés et une subvention ; des jeunes à faire monter.', niveaux: [{}, { cout: 1000 }, { cout: 2600 }] },
   tableau: { nom: 'Tableau d’affichage', effet: 'La réputation monte une fois et demie plus vite.', niveaux: [{}, { cout: 2200 }] }
@@ -1529,11 +1594,12 @@ const SPONSORS = [
 ];
 const MAX_SPONSORS = 4; // autant de banderoles dans la salle
 
+// Un club qui part de rien : gymnase nu, pas de buvette, pas de sponsor, pas de staff
 function nouveauClub() {
   return {
-    budget: 1500, reputation: 35, confiance: 62, licencies: 84, prix: 'normal', spectateurs: 0, frequentation: [],
+    budget: 1500, reputation: 20, confiance: 55, licencies: 46, prix: 'normal', spectateurs: 0, frequentation: [],
     installations: { tribune: 0, vestiaires: 0, muscu: 0, buvette: 0, sono: 0, ecole: 0, tableau: 0 }, staff: {},
-    sponsors: [{ nom: 'Boulangerie de la Place', secteur: 'boulangerie', parSemaine: 40, fin: 22, condition: null }],
+    sponsors: [],
     offres: [], semaine: [], dernierPoint: null, historique: [4200], objectif: { rang: 3, texte: 'Finir dans les 3 premiers' }, evenements: []
   };
 }
@@ -1562,8 +1628,11 @@ function reglerMatchClub(p, mj, r, a) {
   if (mj.domicile) {
     const n = affluence(p, mj.adv), prix = PRIX_PLACES[c.prix].prix, panier = INSTALLATIONS.buvette.niveaux[niv(p, 'buvette')].panier;
     c.spectateurs = n; c.frequentation.push(n);
-    lignes.push({ libelle: `Billetterie (${n} spectateurs)`, montant: n * prix }, { libelle: 'Buvette', montant: Math.round(n * panier) }, { libelle: 'Arbitres et table de marque', montant: -90 });
+    lignes.push({ libelle: `Billetterie${mj.amical ? ' du match amical' : ''} (${n} spectateurs)`, montant: Math.round(n * prix * (mj.amical ? 0.5 : 1)) });
+    if (panier) lignes.push({ libelle: 'Buvette', montant: Math.round(n * panier) });
+    if (!mj.amical) lignes.push({ libelle: 'Arbitres et table de marque', montant: -90 });
   } else lignes.push({ libelle: 'Déplacement en minibus', montant: -150 });
+  if (mj.amical) { for (const l of lignes) c.budget += l.montant; c.semaine.push(...lignes); return lignes; } // un amical ne change ni la réputation ni la confiance
   const d = r - a, gain = (d > 0 ? 1.2 : d === 0 ? 0.4 : -1.2) * (niv(p, 'tableau') ? 1.5 : 1) + (d >= 8 ? 1 : 0);
   c.reputation = Math.max(5, Math.min(100, c.reputation + gain));
   const rang = rangRioz(p);
@@ -1762,7 +1831,7 @@ const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v15';
+const VERSION_SM = 'v16';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -2054,7 +2123,7 @@ function finTempsFort(reussi, titre, explication) {
 // situations de décision, temps forts, mi-temps, et la gazette du lendemain.
 
 const ICONES = { staff: '✎', but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
-const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, vus: 0, onglet: 'fil' };
+const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, tutoPause: false, vus: 0, onglet: 'fil' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
 
@@ -2112,9 +2181,10 @@ function rendreMatch() {
   document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { M.onglet = b.dataset.o; majOnglet(); });
   M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet();
   if (d.attente) montrerAttente();
+  if (typeof guider === 'function' && typeof P !== 'undefined' && P && M.fin) guider('match');
 }
 function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 2 : M.vitesse === 2 ? 4 : 1; majTableau(); }
-function basculerPause() { M.arret = !M.arret; majTableau(); }
+function basculerPause() { M.arret = !M.arret; if (!M.arret) { const z = document.getElementById('alerte'); if (z && z.querySelector('.carte-conseil')) z.innerHTML = ''; } majTableau(); }
 function majOnglet() {
   document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === M.onglet); b.setAttribute('aria-selected', b.dataset.o === M.onglet); });
   const fil = document.getElementById('fil'), tj = document.getElementById('tableau-j'); if (!fil) return;
@@ -2164,8 +2234,9 @@ function majFil() {
   }
   M.vus = d.fil.length;
   while (ol.children.length > 40) ol.lastChild.remove();
-  const c = neufs.filter(l => l.conseil).pop();
-  if (c && !d.attente) carteConseil(c);
+  // le point du staff arrête le match : à toi de t'adapter, puis tu relances
+  const st = neufs.filter(l => l.ic === 'staff');
+  if (st.length && !d.attente && M.vus > neufs.length) { M.arret = true; carteConseil(st, st.find(l => l.conseil)); majTableau(); }
   majJoueurs();
 }
 function majBanc() {
@@ -2183,11 +2254,16 @@ function majBanc() {
 }
 
 // Un conseil du staff : non bloquant, avec un accès direct à la bonne fiche
-function carteConseil(l) {
+function carteConseil(lignes, conseil) {
   const z = document.getElementById('alerte'); if (!z) return;
-  z.innerHTML = `<div class="carte-conseil"><p><small>LE STAFF</small>${esc(l.txt)}</p><div><button type="button" class="chip" id="cc-agir">${l.conseil === 'defense' ? 'Changer la défense' : 'Changer la consigne'}</button><button type="button" class="chip clair" id="cc-non">Plus tard</button></div></div>`;
-  document.getElementById('cc-non').onclick = () => { z.innerHTML = ''; };
-  document.getElementById('cc-agir').onclick = () => { z.innerHTML = ''; (l.conseil === 'defense' ? ficheDefense : ficheConsigne)(); };
+  const c = conseil ? conseil.conseil : null;
+  z.innerHTML = `<div class="carte-conseil" id="carte-staff"><p><small>LE STAFF · MATCH EN PAUSE</small>${lignes.map(l => esc(l.txt)).join('<br>')}</p>
+    <div><button type="button" class="chip ${c === 'defense' ? '' : 'clair'}" id="cc-def">Défense</button><button type="button" class="chip ${c === 'consigne' ? '' : 'clair'}" id="cc-cons">Consigne</button><button type="button" class="chip clair" id="cc-chg">Changer</button><button type="button" class="chip vert-plein" id="cc-reprendre">Reprendre ▶</button></div></div>`;
+  document.getElementById('cc-def').onclick = ficheDefense;
+  document.getElementById('cc-cons').onclick = ficheConsigne;
+  document.getElementById('cc-chg').onclick = ficheChanger;
+  document.getElementById('cc-reprendre').onclick = () => { z.innerHTML = ''; M.arret = false; majTableau(); };
+  if (M.fin) guider('staff', false);
 }
 
 // ---------- Boucle du direct ----------
@@ -2195,7 +2271,7 @@ async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
   while (!d.fini) {
-    if (M.pause || M.arret || d.attente) { await dormir(80); continue; }
+    if (M.pause || M.arret || M.tutoPause || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
     const delai = (lignes.some(l => l.conseil) ? 2600 : lignes.some(l => l.fort) ? 1600 : lignes.length ? 1000 : 260) / (M.vitesse * TFX);
@@ -2244,6 +2320,7 @@ function alerteTempsFort(a) {
       fin: reussi => { const l = resoudreTF(d, reussi); if (l) d.fil.push(l); rendreMatch(); }
     });
   };
+  if (M.fin) guider('tf', false);
 }
 function ecranSituation(a) {
   const d = M.d, s = SITUATIONS.find(x => x.id === a.id), c = a.ctx;
@@ -2259,6 +2336,7 @@ function ecranSituation(a) {
     }).join('')}</div>`;
   app().appendChild(voile);
   voile.querySelectorAll('.sit-opt').forEach(b => b.onclick = () => { const l = choisirSituation(d, +b.dataset.i); if (!l) return; voile.remove(); ajouterLigne(l); });
+  if (M.fin) guider('situation', false);
 }
 function ecranMiTemps() {
   const d = M.d, moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 }, enc = d.encaisses[moi.id] || 0;
@@ -2273,6 +2351,7 @@ function ecranMiTemps() {
     <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
   app().appendChild(voile);
   document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
+  if (M.fin) guider('mitemps', false);
 }
 
 // ---------- Fiches du banc ----------
@@ -2312,6 +2391,7 @@ function ficheDefense() {
     `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}${repere(faceA(k, lect.zone), 'ferme leur jeu', 'les laisse faire')}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirDefense(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+  if (M.fin) guider('fiche-defense', false);
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
@@ -2367,7 +2447,7 @@ function radarGardien() {
 const noteGlobale = j => j.gb ? (j.moi ? noteGardien(P) : j.def) : Math.round((j.att * 2 + j.def * 2 + j.phy) / 5);
 const pastilleNote = v => `<b class="note-ronde ${v >= 75 ? 'or' : v >= 65 ? 'argent' : 'bronze'}">${v}</b>`;
 function demarrerPartie(nouvelle) {
-  if (nouvelle || !(P = chargerPartie())) { P = nouvellePartie(Date.now() % 1e9); sauver(); }
+  if (nouvelle || !(P = chargerPartie())) { P = nouvellePartie(Date.now() % 1e9); P.tuto = nouveauTuto(); P.debloque = {}; sauver(); }
   ecranSemaine();
 }
 
@@ -2375,12 +2455,12 @@ function demarrerPartie(nouvelle) {
 function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
-    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : `Honneur, poule A · journée ${j} sur ${NB_JOURNEES}`}</span></div>
+    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : enPresaison(P) ? `Présaison · semaine ${P.journee + 2} sur 2` : `Honneur, poule A · journée ${j} sur ${NB_JOURNEES}`}</span></div>
       <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${euros(P.club.budget)}</span></div></header>
     <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
     ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
-    <nav class="nav-bas">${['semaine', 'effectif', 'club', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', club: 'Club', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
+    <nav class="nav-bas">${['semaine', 'effectif', 'club', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}${o !== 'semaine' && !ouvert(o) ? ' verrou' : ''}" ${o !== 'semaine' && !ouvert(o) ? 'disabled aria-disabled="true"' : ''}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', club: 'Club', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
   document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, club: () => ecranClub(), classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
 }
 
@@ -2408,19 +2488,20 @@ function ecranSemaine() {
     <button type="button" class="salle-mini" id="salle-mini" aria-label="Ouvrir le club">${sceneSalle(P, 150)}</button>
     <section class="affiche-match">
       <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
-      <p class="surtitre">${mj.coupe ? `<span class="tag-coupe">COUPE DE FRANCE</span> ${esc(mj.tour.nom.toUpperCase())}` : `J${mj.j}`} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${esc(lieuMatch(mj).toUpperCase())}</p>
+      <p class="surtitre">${mj.coupe ? `<span class="tag-coupe">COUPE DE FRANCE</span> ${esc(mj.tour.nom.toUpperCase())}` : mj.amical ? '<span class="tag-coupe amical">MATCH AMICAL</span>' : `J${mj.j}`} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${esc(lieuMatch(mj).toUpperCase())}</p>
       <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue && !mj.coupe ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.neutre ? 'contre' : mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${mj.coupe ? `<span>${esc(r.region === 'Bourgogne-Franche-Comté' || !r.region ? (r.rang ? 'Honneur' : 'BFC') : r.region)}</span>` : joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
       <p class="am-danger">Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match</p>
-      ${mj.coupe ? `<p class="am-danger">${P.coupe.enchainer ? 'Deuxième match de la journée. ' : ''}Match sec : en cas d’égalité, tirs au but.</p>` : `<p class="chances"><b>${chances} %</b> de chances de finir premier</p>`}</section>
+      ${mj.amical ? '<p class="am-danger">Match de préparation : il ne compte pas au classement.</p>' : mj.coupe ? `<p class="am-danger">${P.coupe.enchainer ? 'Deuxième match de la journée. ' : ''}Match sec : en cas d’égalité, tirs au but.</p>` : `<p class="chances"><b>${chances} %</b> de chances de finir premier</p>`}</section>
     ${club}${seance}
     <button type="button" class="carte moi-mini" id="vers-moi"><span class="maillot-mini"><b>1</b></span><span class="mm-corps"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
       <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></span></button>`,
-    `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
+    `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' && !enPresaison(P) ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
   document.getElementById('cta').onclick = cta[1];
   document.getElementById('vers-moi').onclick = ecranMoi;
   document.getElementById('salle-mini').onclick = () => ecranClub();
   const vc = document.getElementById('vers-club'); if (vc) vc.onclick = () => ecranClub();
   const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
+  guider('semaine');
 }
 function messageCoupe(mj) {
   const t = mj.tour.id;
@@ -2430,6 +2511,7 @@ function messageCoupe(mj) {
   return `Coupe de France, ${mj.tour.nom} : un match sec, pas de deuxième chance. Le bureau rêve des finales.`;
 }
 function messageBureau(rang, joue) {
+  if (enPresaison(P)) return P.journee === -1 ? 'Le président t’attend au gymnase : « Bienvenue coach ! Deux semaines de présaison pour tout mettre en place avant la J1. »' : 'Dernière semaine de présaison : le championnat commence samedi prochain.';
   if (!joue) return 'Le président passe au gymnase : « Cette saison, on veut jouer les premiers rôles. Et on compte sur toi dans les buts. »';
   if (rang === 1) return 'Le bureau est ravi : Rioz est en tête. Le président parle déjà de la montée, sans trop y croire à voix haute.';
   if (rang <= 3) return 'Le bureau suit la course à la montée de près. Une victoire samedi et tout redevient possible.';
@@ -2438,18 +2520,49 @@ function messageBureau(rang, joue) {
 }
 
 // ---------- Vendredi : la préparation ----------
-const PLACES = { GB: [50, 90], AG: [10, 26], ARG: [26, 50], DC: [50, 58], ARD: [74, 50], AD: [90, 26], PIV: [50, 30] };
+// Le terrain de la composition : en attaque face au but adverse (ailiers dans les coins, arrières à 9 m, pivot sur les 6 m),
+// en défense devant ton but, placés selon le système choisi. Positions en % de la largeur et de la hauteur du terrain.
+const PLACES_ATTAQUE = { AG: [11, 12], AD: [89, 12], PIV: [50, 33], ARG: [22, 50], ARD: [78, 50], DC: [50, 62], GB: [50, 91] };
+const LIGNES_DEFENSE = {
+  '6-0': [['AG', 'ARG', 'PIV', 'DC', 'ARD', 'AD']],
+  '5-1': [['AG', 'ARG', 'PIV', 'ARD', 'AD'], [], ['DC']],
+  '3-2-1': [['ARG', 'PIV', 'ARD'], ['AG', 'AD'], ['DC']],
+  '4-2': [['AG', 'ARG', 'ARD', 'AD'], ['DC', 'PIV']]
+};
+function placesDefense(systeme) {
+  const lignes = LIGNES_DEFENSE[systeme] || LIGNES_DEFENSE['6-0'], pl = { GB: [50, 92] };
+  lignes.forEach((l, k) => l.forEach((poste, i) => {
+    const x = l.length === 1 ? 50 : 9 + i * 82 / (l.length - 1);
+    const xx = k === 1 && l.length === 2 ? (i ? 76 : 24) : x;
+    const yLigne = 100 - 34 * Math.sqrt(Math.max(0, 1 - Math.pow((xx - 50) / 46, 2))) - 4; // juste devant la ligne des 6 m
+    pl[poste] = [xx, k === 0 ? yLigne : k === 1 ? 47 : 31];
+  }));
+  return pl;
+}
+function terrainCompo(vue) {
+  const att = vue === 'attaque';
+  // le but est en haut en attaque (le leur), en bas en défense (le tien)
+  const H = 95, arc = (rx, ry, extra) => att ? `<path d="M${50 - rx} 0 A${rx} ${ry} 0 0 0 ${50 + rx} 0" ${extra}/>` : `<path d="M${50 - rx} ${H} A${rx} ${ry} 0 0 1 ${50 + rx} ${H}" ${extra}/>`;
+  const yb = att ? 0 : H - 2.4, but = `<rect x="43" y="${yb}" width="14" height="2.4" fill="#fff"/><rect x="43" y="${yb}" width="14" height="2.4" fill="none" stroke="#D7262E" stroke-width="0.7" stroke-dasharray="1.6 1.6"/>`;
+  return `<svg class="terrain-compo" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="${H}" fill="#2D6BB5"/>
+    ${arc(30, 28, 'fill="#F07F2E" stroke="#fff" stroke-width="0.6"')}${arc(44, 41, 'fill="none" stroke="#fff" stroke-width="0.5" stroke-dasharray="2 1.6" opacity="0.8"')}${but}
+    ${att ? '<text x="62" y="5" class="tc-legende">← leur but</text>' : '<text x="50" y="6" text-anchor="middle" class="tc-legende">leurs attaquants arrivent d’ici</text>'}</svg>`;
+}
+let vueCompo = 'attaque';
 function ecranPrepa() {
   const mj = matchDuWeekend(P), r = rapportAdverse(P, mj.adv), t = P.compo.titulaires;
-  const pions = Object.entries(PLACES).map(([poste, [x, y]]) => {
-    const j = joueurParId(P, t[poste]), e = etatJoueur(j);
-    return `<button type="button" class="pion ${e.cle}" data-poste="${poste}" style="left:${x}%;top:${y}%"><b>${j.num}</b><span>${esc(j.nom)}</span></button>`;
+  const places = vueCompo === 'attaque' ? PLACES_ATTAQUE : placesDefense(P.compo.systeme);
+  const pions = Object.entries(places).map(([poste, [x, y]]) => {
+    const j = joueurParId(P, t[poste]); if (!j) return '';
+    const e = etatJoueur(j), pen = penalitePoste(j, poste);
+    return `<button type="button" class="pion ${e.cle}${pen ? ' hors' : ''}" data-poste="${poste}" style="left:${x}%;top:${y}%"><b>${j.num}</b><span>${esc(j.nom)}${pen ? ` −${pen}` : ''}</span><i class="pion-poste">${poste}</i></button>`;
   }).join('');
   const sys = SYSTEMES[P.compo.systeme];
   coquille('semaine', `
-    <p class="surtitre">${P.coupe && P.coupe.enchainer && mj.coupe ? 'ENTRE LES DEUX MATCHS' : 'VENDREDI · PRÉPARATION'} · ${mj.coupe ? esc('Coupe de France, ' + mj.tour.nom).toUpperCase() : `J${mj.j}`}</p><h2 class="titre-ecran">Rioz contre ${esc(mj.club.ville)}</h2>
-    <div class="demi-terrain" aria-label="Composition">${pions}</div>
-    <p class="aide-compo">Touche un joueur pour le changer. Couleur : en feu, en confiance, fatigué ou en doute.</p>
+    <p class="surtitre">${P.coupe && P.coupe.enchainer && mj.coupe ? 'ENTRE LES DEUX MATCHS' : 'VENDREDI · PRÉPARATION'} · ${mj.coupe ? esc('Coupe de France, ' + mj.tour.nom).toUpperCase() : mj.amical ? 'MATCH AMICAL' : `J${mj.j}`}</p><h2 class="titre-ecran">Rioz contre ${esc(mj.club.ville)}</h2>
+    <div class="seg petit-seg" id="vue-compo"><button type="button" id="vue-att" data-v="attaque" class="${vueCompo === 'attaque' ? 'on' : ''}">En attaque</button><button type="button" id="vue-def" data-v="defense" class="${vueCompo === 'defense' ? 'on' : ''}">En défense (${esc(P.compo.systeme)})</button></div>
+    <div class="demi-terrain" aria-label="Composition ${vueCompo === 'attaque' ? 'en attaque' : 'en défense'}">${terrainCompo(vueCompo)}${pions}</div>
+    <p class="aide-compo">Touche un joueur pour le changer. Tout le monde peut jouer partout, avec une pénalité hors de son poste. Cercle : en feu, en confiance, fatigué ou en doute.</p>
     <section class="carte"><p class="surtitre">CE QU’ON SAIT D’EUX</p><p class="texte">${r.coupe ? `Club ${r.region === 'Bourgogne-Franche-Comté' ? 'de la région' : 'de la ligue ' + esc(r.region)}, ${r.niveau >= 62 ? 'un cran au-dessus de Rioz sur le papier' : r.niveau >= 58 ? 'du niveau de Rioz' : 'à la portée de Rioz'}. ` : r.rang ? `${r.rang}${r.rang === 1 ? 'er' : 'e'} de la poule. ` : ''}Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match${r.coupe ? ' environ' : ' la saison passée'}. Leur gardien, ${esc(r.gardien ? r.gardien.nom : 'inconnu')}, ${r.gardien && r.gardien.def >= 62 ? 'arrête beaucoup' : 'est prenable'}.</p></section>
     <h3>Défense de départ</h3>
     <div class="seg" id="pr-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-v="${s}" class="${s === P.compo.systeme ? 'on' : ''}">${s}</button>`).join('')}</div>
@@ -2460,20 +2573,24 @@ function ecranPrepa() {
   document.querySelectorAll('#pr-def button').forEach(b => b.onclick = () => { P.compo.systeme = b.dataset.v; sauver(); ecranPrepa(); });
   document.querySelectorAll('#pr-cons button').forEach(b => b.onclick = () => { P.compo.consigne = b.dataset.v; sauver(); ecranPrepa(); });
   document.querySelectorAll('.pion').forEach(b => b.onclick = () => ficheChoixPoste(b.dataset.poste));
+  document.querySelectorAll('#vue-compo button').forEach(b => b.onclick = () => { vueCompo = b.dataset.v; ecranPrepa(); });
   document.getElementById('valider').onclick = () => { jourSuivant(P); sauver(); ecranSemaine(); };
+  if (!ouvert('tactique')) document.querySelectorAll('#pr-def button, #pr-cons button').forEach(b => { b.disabled = true; });
+  guider('prepa');
 }
 function ficheChoixPoste(poste) {
   const t = P.compo.titulaires, posteDe = {}; for (const x in t) posteDe[t[x]] = x;
-  const l = P.joueurs.filter(j => jouePoste(j, poste)).sort((a, b) => (b.postes[0] === poste) - (a.postes[0] === poste) || valeurJour(b) - valeurJour(a));
+  const l = P.joueurs.filter(j => jouePoste(j, poste)).sort((a, b) => (valeurJour(b) - 2 * penalitePoste(b, poste)) - (valeurJour(a) - 2 * penalitePoste(a, poste)));
   const voile = document.createElement('div'); voile.className = 'voile';
   voile.innerHTML = `<div class="fiche"><h3>${esc(POSTES[poste])}</h3><div class="choix-liste">${l.map(j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i>${j.postes[0] !== poste ? '<i class="puce cout">2e poste : −3</i>' : ''}${posteDe[j.id] && posteDe[j.id] !== poste ? `<i class="puce">titulaire ${posteDe[j.id]}</i>` : ''}</span></button>`;
+    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i>${penalitePoste(j, poste) ? `<i class="puce cout">${j.postes.includes(poste) ? '2e poste' : 'hors poste'} : −${penalitePoste(j, poste)}</i>` : '<i class="puce gain">son poste</i>'}${posteDe[j.id] && posteDe[j.id] !== poste ? `<i class="puce">titulaire ${posteDe[j.id]}</i>` : ''}</span></button>`;
   }).join('')}</div><button class="btn second" type="button" id="fermer">Fermer</button></div>`;
   app().appendChild(voile);
   voile.onclick = e => { if (e.target === voile) voile.remove(); };
   document.getElementById('fermer').onclick = () => voile.remove();
   voile.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { changerTitulaire(P, poste, b.dataset.id); sauver(); ecranPrepa(); });
+  guider('choixposte', false);
 }
 
 // ---------- Samedi : le match ----------
@@ -2500,12 +2617,13 @@ function ecranBilan() {
       <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
       ${montee}
       ${m.caisse ? `<section class="gz-notes"><h2>LA CAISSE DU CLUB</h2>${m.caisse.map(l => `<div class="res caisse"><span>${esc(l.libelle)}</span><b class="${l.montant < 0 ? 'rouge' : 'vert'}">${l.montant > 0 ? '+' : ''}${euros(l.montant)}</b></div>`).join('')}</section>` : ''}
-      ${m.coupe ? bilanCoupe(m) : `<section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
+      ${m.coupe ? bilanCoupe(m) : m.amical ? '<p class="chapeau">Un match amical : il ne compte pas au classement, mais les joueurs ont pris de l’XP.</p>' : `<section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
       <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>`}
     </main>
-    <div class="actions"><button class="btn principal" type="button" id="suite">${enchaine ? `Enchaîner : ${esc(tourCoupe(P).nom)}` : P.journee >= NB_JOURNEES && !(P.coupe && P.coupe.semaine) ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
+    <div class="actions"><button class="btn principal" type="button" id="suite">${enchaine ? `Enchaîner : ${esc(tourCoupe(P).nom)}` : P.journee >= NB_JOURNEES && !(P.coupe && P.coupe.semaine) ? 'Fin de la saison' : P.journee === 0 ? 'Vers la première journée' : 'Semaine suivante'}</button></div>`;
   if ((m.coupe ? m.gagne : m.score[0] > m.score[1]) && !m.fete) { m.fete = true; sauver(); confettis(); }
   document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
+  guider('bilan');
 }
 
 // La page coupe de la gazette : tirs au but, et la suite du parcours
@@ -2537,6 +2655,7 @@ function ecranEffectif() {
     ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.postes[0] === poste).map(ligneJ).join('')).join('')}
     <p class="aide-compo">Un joueur peut dépanner à son 2e poste, avec 3 points de moins.</p>`);
   document.querySelectorAll('.eff').forEach(b => b.onclick = () => ficheJoueur(b.dataset.id));
+  guider('effectif');
 }
 function ficheJoueur(id) {
   const j = joueurParId(P, id); if (j.moi) return ecranMoi();
@@ -2553,6 +2672,7 @@ function ficheJoueur(id) {
   app().appendChild(voile);
   voile.onclick = ev => { if (ev.target === voile) voile.remove(); };
   document.getElementById('fermer').onclick = () => voile.remove();
+  guider('fiche', false);
 }
 
 // ---------- Classement, résultats, buteurs ----------
@@ -2586,6 +2706,7 @@ function ecranClassement(vue) {
   coquille('classement', `<p class="surtitre">${vue === 'coupe' ? 'COUPE DE FRANCE RÉGIONALE' : `HONNEUR · POULE A · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}`}</p>
     <div class="seg" id="cl-vue">${[['classement', 'Classement'], ['resultats', 'Résultats'], ['buteurs', 'Buteurs'], ['coupe', 'Coupe']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
   document.querySelectorAll('#cl-vue button').forEach(b => b.onclick = () => ecranClassement(b.dataset.v));
+  guider('classement');
 }
 
 // ---------- Moi : ton gardien ----------
@@ -2605,6 +2726,7 @@ function ecranMoi() {
     <h3>Ma saison</h3><ul class="liste-st"><li>Matchs<em>${s.m}</em></li><li>Arrêts<em>${s.arrets}</em></li><li>Pourcentage d’arrêts<em>${tirs ? Math.round(s.arrets / tirs * 100) : 0} %</em></li><li>Note moyenne<em>${s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-'}</em></li></ul>`);
   document.querySelectorAll('.plus').forEach(b => b.onclick = () => { repartirPoint(P, b.dataset.a); sauver(); ecranMoi(); });
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { choisirTalent(P, b.dataset.t); sauver(); ecranMoi(); });
+  guider('moi');
 }
 
 // ---------- Fin de saison ----------
@@ -2703,6 +2825,9 @@ function ecranClub(vue) {
   agir('[data-signer]', b => signerSponsor(P, b.dataset.signer));
   agir('[data-embauche]', b => embaucher(P, b.dataset.embauche));
   agir('[data-conge]', b => congedier(P, b.dataset.conge));
+  if (!ouvert('installations')) document.querySelectorAll('[data-ameliorer]').forEach(b => { b.disabled = true; b.textContent = 'Bientôt'; });
+  if (!ouvert('sponsors')) document.querySelectorAll('#club-vue [data-v="finances"], #club-vue [data-v="partenaires"]').forEach(b => { b.disabled = true; b.classList.add('verrou'); });
+  guider('club');
 }
 
 // Des confettis pour une victoire (une seule fois, rien si l'animation est réduite)
@@ -2730,6 +2855,7 @@ function ecranSeances() {
     <p class="aide-compo">Fatigue moyenne de l’équipe : ${fatigue} %. Les joueurs progressent selon ton score au mini-jeu, jusqu’à leur potentiel.</p>
     <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance s-${k}" data-k="${k}"><svg class="ic-seance" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_SEANCE[k]}</svg><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
   document.querySelectorAll('.seance').forEach(b => b.onclick = () => lancerSeance(b.dataset.k));
+  guider('seances');
 }
 function lancerSeance(k) {
   const s = SEANCES[k];
@@ -2739,6 +2865,7 @@ function lancerSeance(k) {
     <main class="ecran-m mj"><h2 class="titre-ecran">${esc(mj.titre)}</h2><p class="texte">${esc(mj.regle)}</p><div class="mj-zone" id="mj-zone"></div></main>
     <div class="actions"><button class="btn principal" type="button" id="mj-go">Commencer</button><button class="btn lien" type="button" id="mj-sans">Faire la séance sans jouer</button></div>`;
   mj.apercu && mj.apercu(document.getElementById('mj-zone'));
+  setTimeout(() => guider('minijeu'), 0);
   document.getElementById('mj-sans').onclick = () => finSeance(k, 0.5);
   document.getElementById('mj-go').onclick = () => {
     document.querySelector('.actions').innerHTML = '<p class="mj-info" id="mj-info"></p>';
@@ -2756,11 +2883,12 @@ function finSeance(k, score) {
     ${r.progres.length ? `<h3>Les progrès</h3>${r.progres.map(g => `<div class="talent${g.moi ? ' moi' : ''}"><b>${esc(g.nom)}</b><span>+${g.n} ${esc(nomA(g.attr))}</span></div>`).join('')}` : '<p class="texte">Pas de point gagné cette fois : les jauges d’XP se remplissent (Effectif, fiche d’un joueur).</p>'}`,
     '<button class="btn principal" type="button" id="suite">Continuer la semaine</button>');
   document.getElementById('suite').onclick = ecranSemaine;
+  guider('seance-fin');
 }
 
 // ---------- Les mini-jeux ----------
 const attendreMs = ms => new Promise(r => setTimeout(r, ms / TFX));
-const GRILLE_BUT = (n, balle) => `<div class="but-mj g${n}">${Array.from({ length: n }, (_, i) => `<button type="button" class="case-but" data-i="${i}"></button>`).join('')}${balle ? '<i class="balle-mj" id="balle"></i>' : ''}</div>`;
+const GRILLE_BUT = (n, balle) => `<div class="but-mj g${n}"><i class="poteau gauche"></i><i class="poteau droit"></i><i class="transversale"></i>${Array.from({ length: n }, (_, i) => `<button type="button" class="case-but" data-i="${i}"></button>`).join('')}${balle ? '<i class="balle-mj" id="balle"></i>' : ''}</div>`;
 const MINI_JEUX = {
   lucarnes: {
     titre: 'Viser les lucarnes', regle: 'Un ballon s’allume dans le but : touche-le avant qu’il ne s’éteigne. De plus en plus vite.',
@@ -2890,6 +3018,154 @@ const MINI_JEUX = {
     }
   }
 };
+
+// Le tutoriel : Gérard, le président du club, t'accompagne pas à pas pendant la présaison et les premières journées.
+// Chaque étape éclaire un endroit de l'écran ; « touche ici » ne laisse passer que ce toucher-là.
+// Les fonctions s'ouvrent au fil du parcours (effectif, club, Moi, tactique, installations, classement, sponsors).
+
+const OUVERTURES = ['effectif', 'club', 'moi', 'tactique', 'installations', 'classement', 'sponsors'];
+// Une fonction est-elle ouverte ? Toujours, hors tutoriel (ancienne partie, tutoriel passé ou fini)
+const ouvert = k => !P || !P.tuto || P.tuto.passe || P.tuto.fini || !!(P.debloque && P.debloque[k]);
+const phase = (j, jour) => p => p.journee === j && (jour == null || p.jour === jour);
+// Une étape est périmée quand la partie est déjà plus loin (match simulé, écran sauté) : elle ne bloque pas la suite
+const perimee = (e, p) => e.pj && (p.journee > e.pj[0] || (p.journee === e.pj[0] && e.pj[1] != null && p.jour > e.pj[1]));
+
+const TUTO = [
+  // Présaison, semaine 1 : lundi
+  { id: 'bienvenue', ecran: 'semaine', pj: [-1, 0], texte: 'Bienvenue au Pays Riolais HB, coach ! Je suis Gérard, le président. Tu es entraîneur-joueur, et tu gardes nos buts. Avant le championnat, deux semaines de présaison : je te montre tout, pas à pas.' },
+  { id: 'jours', ecran: 'semaine', pj: [-1, 0], cible: '.jours', texte: 'Ta semaine : lundi le club, mardi et jeudi l’entraînement, vendredi la compo, samedi le match, dimanche le bilan. Le jour en orange, c’est aujourd’hui.' },
+  { id: 'salle', ecran: 'semaine', pj: [-1, 0], cible: '#salle-mini', texte: 'Notre salle. Pour l’instant : deux rangées de bancs, pas de buvette, pas un sponsor. Tout est à construire, et c’est toi qui décides.' },
+  { id: 'affiche', ecran: 'semaine', pj: [-1, 0], cible: '.affiche-match', texte: 'Le prochain match. Cette semaine, un amical contre Palente : il ne compte pas, c’est pour se mettre en route.' },
+  { id: 'nav-club', ecran: 'semaine', pj: [-1, 0], cible: '[data-nav="club"]', tap: true, debloque: 'club', texte: 'Allons voir le club. Touche « Club ».' },
+  { id: 'club-chiffres', ecran: 'club', pj: [-1, 0], cible: '.club-chiffres', texte: 'Le budget, les spectateurs, les licenciés. Chaque lundi, je te fais le point des comptes : ce qui est rentré, ce qui est sorti.' },
+  { id: 'club-bureau', ecran: 'club', pj: [-1, 0], cible: '.carte.bureau', texte: 'Le bureau, c’est nous. On te fixe un objectif pour la saison. Si les résultats et les comptes suivent, on te fait confiance.' },
+  { id: 'club-inst', ecran: 'club', pj: [-1, 0], cible: '.inst', texte: 'Les installations : tribune, buvette, vestiaires… Chacune change quelque chose en jeu. On commencera la semaine prochaine, avec la recette du premier match.' },
+  { id: 'nav-effectif', ecran: 'club', pj: [-1, 0], cible: '[data-nav="effectif"]', tap: true, debloque: 'effectif', texte: 'Maintenant, ton groupe. Touche « Effectif ».' },
+  { id: 'eff-liste', ecran: 'effectif', pj: [-1, 0], cible: '.eff.titulaire', texte: 'Tes 10 joueurs de champ et tes 2 gardiens. La pastille, c’est la note globale. Le trait orange : les titulaires. Le badge : la forme du moment.' },
+  { id: 'eff-fiche', ecran: 'effectif', pj: [-1, 0], cible: '.eff[data-id="r2"]', tap: true, texte: 'Touche un joueur pour ouvrir sa fiche.' },
+  { id: 'fiche', ecran: 'fiche', pj: [-1, 0], cible: '.fiche .attr', texte: 'Attaque, défense, physique. Le petit trait noir, c’est son potentiel : il ne pourra pas aller au-delà. L’entraînement et les matchs remplissent sa jauge d’XP : à 100 %, il gagne un point.' },
+  { id: 'fiche-fermer', ecran: 'fiche', pj: [-1, 0], cible: '#fermer', tap: true, texte: 'Ferme la fiche.' },
+  { id: 'eff-retour', ecran: 'effectif', pj: [-1, 0], cible: '[data-nav="semaine"]', tap: true, texte: 'Retour à la semaine.' },
+  { id: 'lundi-fin', ecran: 'semaine', pj: [-1, 0], cible: '#cta', tap: true, texte: 'C’est tout pour lundi. Passe à mardi.' },
+  // Mardi : la première séance
+  { id: 'mardi', ecran: 'semaine', pj: [-1, 1], cible: '#cta', tap: true, texte: 'Mardi, entraînement. Allons choisir la séance.' },
+  { id: 'seances', ecran: 'seances', pj: [-1, 1], cible: '.choix-liste', texte: 'Chaque séance fait progresser une qualité, et fatigue un peu les joueurs. La récupération, elle, enlève de la fatigue.' },
+  { id: 'seance-tir', ecran: 'seances', pj: [-1, 1], cible: '.seance[data-k="tir"]', tap: true, texte: 'Commençons par les tirs.' },
+  { id: 'mj', ecran: 'minijeu', pj: [-1, 1], cible: '#mj-go', tap: true, texte: 'Chaque séance a son mini-jeu : mieux tu joues, plus tes joueurs progressent. Tu peux aussi faire la séance sans jouer, avec des progrès moyens. À toi !' },
+  { id: 'mj-fin', ecran: 'seance-fin', pj: [-1, 1], cible: '#suite', tap: true, texte: 'Voilà les progrès de la séance. Continue la semaine.' },
+  // Jeudi : la séance des gardiens
+  { id: 'jeudi', ecran: 'semaine', pj: [-1, 2], cible: '#cta', tap: true, texte: 'Jeudi : à ton tour de t’entraîner.' },
+  { id: 'seance-gb', ecran: 'seances', pj: [-1, 2], cible: '.seance[data-k="gardien"]', tap: true, texte: 'Les séances de gardiens, c’est pour toi : réflexes et placement, plus de l’XP pour ton niveau.' },
+  // Vendredi : Moi, puis la compo
+  { id: 'nav-moi', ecran: 'semaine', pj: [-1, 3], cible: '[data-nav="moi"]', tap: true, debloque: 'moi', texte: 'Avant la compo, regarde où tu en es. Touche « Moi ».' },
+  { id: 'moi-radar', ecran: 'moi', pj: [-1, 3], cible: '.radar-carte', texte: 'Ton profil de gardien, sur six qualités. Ta note de gardien en dépend.' },
+  { id: 'moi-xp', ecran: 'moi', pj: [-1, 3], cible: '.barre-xp.grande', texte: 'Les matchs et les séances de gardiens te donnent de l’XP. À chaque niveau : 3 points à répartir, et souvent un talent à choisir.' },
+  { id: 'moi-retour', ecran: 'moi', pj: [-1, 3], cible: '[data-nav="semaine"]', tap: true, texte: 'Retour à la semaine.' },
+  { id: 'vendredi', ecran: 'semaine', pj: [-1, 3], cible: '#cta', tap: true, texte: 'Vendredi : la composition du match.' },
+  { id: 'prepa-att', ecran: 'prepa', pj: [-1, 3], cible: '.demi-terrain', texte: 'Ton équipe en attaque, face à leur but : ailiers dans les coins, arrières à 9 m, demi-centre au milieu, pivot collé à leur défense.' },
+  { id: 'prepa-def', ecran: 'prepa', pj: [-1, 3], cible: '#vue-def', tap: true, debloque: 'tactique', texte: 'Touche « En défense » pour voir ton placement devant ton but.' },
+  { id: 'prepa-def2', ecran: 'prepa', pj: [-1, 3], cible: '.demi-terrain', texte: 'En défense, tes joueurs se placent selon ton système. En 6-0, tout le monde sur la ligne des 6 m.' },
+  { id: 'prepa-sys', ecran: 'prepa', pj: [-1, 3], cible: '#pr-def', texte: 'Ton système : 6-0, 5-1, 3-2-1 ou 4-2. Chacun ferme certaines zones et en laisse d’autres. Pendant le match, le staff te dira lesquelles.' },
+  { id: 'prepa-pion', ecran: 'prepa', pj: [-1, 3], cible: '.pion[data-poste="DC"]', tap: true, texte: 'Touche un joueur pour le remplacer.' },
+  { id: 'choixposte', ecran: 'choixposte', pj: [-1, 3], cible: '.fiche .choix-liste', texte: 'Tout le monde peut jouer partout. Hors de son poste, un joueur perd des points : peu pour un arrière au centre, beaucoup pour un pivot.' },
+  { id: 'choixposte-fermer', ecran: 'choixposte', pj: [-1, 3], cible: '#fermer', tap: true, texte: 'On garde cette compo : ferme la liste.' },
+  { id: 'prepa-valider', ecran: 'prepa', pj: [-1, 3], cible: '#valider', tap: true, texte: 'Valide ta compo.' },
+  // Samedi : le premier match, expliqué
+  { id: 'samedi', ecran: 'semaine', pj: [-1, 4], cible: '#cta', tap: true, texte: 'Samedi, le match ! Plus tard, tu pourras aussi le simuler sans le jouer. Aujourd’hui, on le joue.' },
+  { id: 'm-tableau', ecran: 'match', pj: [-1, 4], cible: '.led', texte: 'Le tableau d’affichage : le score et le chrono.' },
+  { id: 'm-dyn', ecran: 'match', pj: [-1, 4], cible: '.dyn', texte: 'La dynamique : l’équipe qui a le vent en poupe. Elle pèse sur la réussite au tir.' },
+  { id: 'm-fil', ecran: 'match', pj: [-1, 4], cible: '#fil-zone', texte: 'Le fil du match : les actions qui comptent, avec le score à chaque ligne. Rioz en orange, l’adversaire en gris.' },
+  { id: 'm-cmd', ecran: 'match', pj: [-1, 4], cible: '.commandes', texte: 'Pause, vitesse, et l’onglet Joueurs : buts, énergie et exclusions de chacun.' },
+  { id: 'm-banc', ecran: 'match', pj: [-1, 4], cible: '#banc', texte: 'Ton banc : temps morts (3 par match), changements, défense et consigne d’attaque. Tu peux t’en servir à tout moment.' },
+  { id: 'm-go', ecran: 'match', pj: [-1, 4], texte: 'Toutes les 10 minutes, le staff fait le point et le match s’arrête : c’est là que tu t’adaptes. Allez, coup d’envoi !' },
+  { id: 'bilan', ecran: 'bilan', pj: [-1, 5], cible: '.gz-notes', texte: 'Le lendemain, la gazette : les notes des joueurs, ton XP, et la caisse du club.' },
+  { id: 'bilan-suite', ecran: 'bilan', pj: [-1, 5], cible: '#suite', tap: true, texte: 'En route pour la deuxième semaine.' },
+  // Présaison, semaine 2 : la première construction
+  { id: 's2', ecran: 'semaine', pj: [0, 0], cible: '#salle-mini', texte: 'Deuxième semaine. Avec la recette du premier match, on peut construire quelque chose.' },
+  { id: 's2-club', ecran: 'semaine', pj: [0, 0], cible: '[data-nav="club"]', tap: true, debloque: 'installations', texte: 'Allons au club.' },
+  { id: 'club-buvette', ecran: 'club', pj: [0, 0], cible: '[data-ameliorer="buvette"]', tap: true, texte: 'Une buvette tenue par les bénévoles : 300 €. Chaque spectateur y dépensera un peu. C’est souvent le premier investissement d’un club.' },
+  { id: 'club-salle', ecran: 'club', pj: [0, 0], cible: '.salle-cadre', texte: 'Regarde la salle : la buvette est là. Chaque amélioration se voit et a un effet en jeu. Les suivantes, c’est toi qui choisis.' },
+  { id: 's2-retour', ecran: 'club', pj: [0, 0], cible: '[data-nav="semaine"]', tap: true, texte: 'Le reste de la semaine, je te laisse faire : entraînements, compo et match. Je reste dans le coin.' },
+  // Le championnat commence
+  { id: 'j1', ecran: 'semaine', pj: [1, 0], cible: '[data-nav="classement"]', tap: true, debloque: 'classement', texte: 'La présaison est finie : place au championnat ! Touche « Classement ».' },
+  { id: 'classement', ecran: 'classement', pj: [1, 0], cible: '.tab-cl', texte: 'La poule : 12 clubs, 22 journées. Victoire 3 points, nul 2, défaite 1. Le premier monte en Prénationale, les deux derniers descendent.' },
+  { id: 'cl-retour', ecran: 'classement', pj: [1, 0], cible: '[data-nav="semaine"]', tap: true, texte: 'Retour à la semaine. Bonne J1, coach !' },
+  { id: 'j2', ecran: 'semaine', pj: [2, 0], cible: '[data-nav="club"]', tap: true, debloque: 'sponsors', texte: 'Des sponsors s’intéressent à nous ! Va au club.' },
+  { id: 'club-sponsors', ecran: 'club', pj: [2, 0], cible: '[data-v="partenaires"]', tap: true, texte: 'Touche « Sponsors et staff ».' },
+  { id: 'offres', ecran: 'club', pj: [2, 0], cible: '[data-signer]', texte: 'Chaque sponsor paie chaque semaine. Certains posent une condition. Quatre banderoles au plus dans la salle : choisis bien.' },
+  { id: 'staff', ecran: 'club', pj: [2, 0], cible: '[data-embauche]', texte: 'Le staff : adjoint, kiné, préparateur, analyste vidéo. Ils coûtent chaque semaine, mais ils changent beaucoup de choses.' },
+  { id: 'finances', ecran: 'club', pj: [2, 0], cible: '[data-v="finances"]', tap: true, texte: 'Dernier onglet : les finances.' },
+  { id: 'billetterie', ecran: 'club', pj: [2, 0], cible: '.choix-liste', texte: 'Le prix des places : un petit prix remplit la salle, un prix fort rapporte plus par spectateur. Une salle pleine pousse l’équipe.' },
+  { id: 'fin', ecran: 'club', pj: [2, 0], texte: 'Tu as toutes les clés, coach. À partir de maintenant, je te laisse faire. Je repasserai quand il se passera quelque chose de nouveau.', fin: true },
+  // Au moment où ça arrive, une seule fois
+  { id: 'e-staff', libre: true, ecran: 'staff', cible: '#carte-staff', texte: 'Le point du staff, toutes les 10 minutes. Le score de la période, où ils marquent, leur nouveau plan. Change ta défense ou ta consigne, fais souffler un joueur fatigué, puis « Reprendre ».' },
+  { id: 'e-conseil', libre: true, ecran: 'staff', apres: 'e-staff', quand: () => !!document.querySelector('#cc-def:not(.clair), #cc-cons:not(.clair)'), cible: '#cc-def:not(.clair), #cc-cons:not(.clair)', texte: 'Là, le staff te prévient : ton système laisse faire leur jeu. Le bouton en bleu t’emmène au bon réglage. Choisis une option marquée en vert.' },
+  { id: 'e-defense', libre: true, ecran: 'fiche-defense', apres: 'e-staff', cible: '#fiche-banc .choix-liste', texte: 'En vert, les systèmes qui ferment leur jeu. En rouge, ceux qui les laissent faire. À toi de choisir.' },
+  { id: 'e-situation', libre: true, ecran: 'situation', cible: '.sit-opts', texte: 'Une décision de coach ! Chaque choix a un gain, en vert, et un coût, en rouge. Pas de bonne réponse toute faite.' },
+  { id: 'e-tf', libre: true, ecran: 'tf', cible: '.alerte-tf', texte: 'Un temps fort : c’est toi qui joues l’action. Touche « Jouer », ou laisse filer.' },
+  { id: 'e-mitemps', libre: true, ecran: 'mitemps', cible: '#mi-temps .fiche', texte: 'La mi-temps : le point sur les tirs et tes arrêts. Le staff te glisse aussi où les attaquer.' },
+  { id: 'e-points', libre: true, ecran: 'moi', quand: p => p.moi.points > 0, cible: '.plus', texte: 'Tu as des points à répartir : touche « + » sur une qualité.' },
+  { id: 'e-talent', libre: true, ecran: 'moi', quand: p => !!p.moi.talentAChoisir, cible: '.talent-choix', texte: 'Un talent à choisir ! Deux possibilités, un seul choix : il te suivra toute la carrière.' }
+];
+
+let ECRAN_PRINCIPAL = null;
+function nouveauTuto() { return { faits: {}, passe: false, fini: false }; }
+function prochaineEtape(ecran) {
+  const f = P.tuto.faits;
+  const libre = TUTO.find(e => e.libre && !f[e.id] && e.ecran === ecran && (!e.apres || f[e.apres]) && (!e.quand || e.quand(P)) && (!e.cible || document.querySelector(e.cible)));
+  if (libre) return libre;
+  if (P.tuto.fini) return null;
+  for (const e of TUTO) {
+    if (e.libre || f[e.id]) continue;
+    if (perimee(e, P)) { f[e.id] = true; continue; } // la partie est déjà plus loin : on n'y revient pas
+    if (e.ecran !== ecran || (e.pj && (P.journee !== e.pj[0] || (e.pj[1] != null && P.jour !== e.pj[1])))) return null;
+    if (e.cible && !document.querySelector(e.cible)) { f[e.id] = true; continue; } // rien à montrer ici : on passe
+    return e;
+  }
+  return null;
+}
+// Appelé à la fin de chaque écran : montre l'étape suivante si elle concerne cet écran
+function guider(ecran, principal) {
+  if (!P || !P.tuto || P.tuto.passe) return;
+  if (principal !== false) ECRAN_PRINCIPAL = ecran;
+  if (document.getElementById('tuto')) return;
+  const e = prochaineEtape(ecran);
+  if (!e) { M.tutoPause = false; return; }
+  setTimeout(() => montrerEtape(e, ecran), 30);
+}
+function terminerEtape(e) {
+  P.tuto.faits[e.id] = true;
+  for (const k of [].concat(e.debloque || [])) (P.debloque || (P.debloque = {}))[k] = true;
+  if (e.fin) { P.tuto.fini = true; for (const k of OUVERTURES) P.debloque[k] = true; }
+  sauver();
+}
+function montrerEtape(e, ecran) {
+  if (document.getElementById('tuto')) return;
+  const cible = e.cible ? document.querySelector(e.cible) : null;
+  if (e.cible && !cible) { terminerEtape(e); return guider(ecran, false); }
+  if (ecran === 'match' || ecran === 'staff' || ecran === 'situation' || ecran === 'tf' || ecran === 'mitemps' || ecran === 'fiche-defense') M.tutoPause = true;
+  if (cible) cible.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const r = cible ? cible.getBoundingClientRect() : null, marge = 6;
+  const z = document.createElement('div'); z.id = 'tuto'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Tutoriel');
+  const enBas = !r || r.top + r.height / 2 < innerHeight * 0.5;
+  z.innerHTML = `<div class="tuto-voile${r ? '' : ' plein'}"></div>${r ? `<div class="tuto-trou" style="left:${r.left - marge}px;top:${r.top - marge}px;width:${r.width + 2 * marge}px;height:${r.height + 2 * marge}px"></div>` : ''}
+    <div class="tuto-bulle ${enBas ? 'bas' : 'haut'}"><div class="tuto-qui"><b>G</b><span>Gérard, le président</span></div><p>${esc(e.texte)}</p>
+      <div class="tuto-actions">${e.tap ? '<span class="tuto-indice">Touche l’endroit éclairé</span>' : '<button type="button" class="chip" id="tuto-ok">Compris</button>'}<button type="button" class="btn lien petit" id="tuto-passer">Passer le tutoriel</button></div></div>`;
+  document.body.appendChild(z);
+  const fermer = () => z.remove();
+  const suite = () => setTimeout(() => { if (!document.getElementById('tuto')) guider(ecran, false); setTimeout(() => { if (!document.getElementById('tuto')) guider(ECRAN_PRINCIPAL, false); }, 80); }, 40);
+  document.getElementById('tuto-passer').onclick = () => { P.tuto.passe = true; for (const k of OUVERTURES) (P.debloque || (P.debloque = {}))[k] = true; sauver(); fermer(); M.tutoPause = false; };
+  const ok = document.getElementById('tuto-ok');
+  if (ok) ok.onclick = () => { terminerEtape(e); fermer(); suite(); };
+  if (e.tap) z.querySelector('.tuto-voile').onclick = ev => {
+    if (!r) return;
+    const dedans = ev.clientX >= r.left - marge && ev.clientX <= r.right + marge && ev.clientY >= r.top - marge && ev.clientY <= r.bottom + marge;
+    if (!dedans) return;
+    terminerEtape(e); fermer();
+    if (e.ecran === 'match' || !['staff', 'situation', 'tf', 'mitemps'].includes(ecran)) M.tutoPause = false;
+    cible.disabled = false; cible.click(); suite(); // la fonction vient d'être ouverte : le bouton ne doit plus être grisé
+  };
+}
 
 afficherAccueil();
 // Appli installable seulement sur le site du jeu (GitHub Pages), pas dans l'aperçu claude.ai

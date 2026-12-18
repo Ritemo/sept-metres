@@ -15,6 +15,7 @@ function ecranSeances() {
     <p class="aide-compo">Fatigue moyenne de l’équipe : ${fatigue} %. Les joueurs progressent selon ton score au mini-jeu, jusqu’à leur potentiel.</p>
     <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance s-${k}" data-k="${k}"><svg class="ic-seance" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_SEANCE[k]}</svg><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
   document.querySelectorAll('.seance').forEach(b => b.onclick = () => lancerSeance(b.dataset.k));
+  guider('seances');
 }
 function lancerSeance(k) {
   const s = SEANCES[k];
@@ -24,6 +25,7 @@ function lancerSeance(k) {
     <main class="ecran-m mj"><h2 class="titre-ecran">${esc(mj.titre)}</h2><p class="texte">${esc(mj.regle)}</p><div class="mj-zone" id="mj-zone"></div></main>
     <div class="actions"><button class="btn principal" type="button" id="mj-go">Commencer</button><button class="btn lien" type="button" id="mj-sans">Faire la séance sans jouer</button></div>`;
   mj.apercu && mj.apercu(document.getElementById('mj-zone'));
+  setTimeout(() => guider('minijeu'), 0);
   document.getElementById('mj-sans').onclick = () => finSeance(k, 0.5);
   document.getElementById('mj-go').onclick = () => {
     document.querySelector('.actions').innerHTML = '<p class="mj-info" id="mj-info"></p>';
@@ -41,11 +43,12 @@ function finSeance(k, score) {
     ${r.progres.length ? `<h3>Les progrès</h3>${r.progres.map(g => `<div class="talent${g.moi ? ' moi' : ''}"><b>${esc(g.nom)}</b><span>+${g.n} ${esc(nomA(g.attr))}</span></div>`).join('')}` : '<p class="texte">Pas de point gagné cette fois : les jauges d’XP se remplissent (Effectif, fiche d’un joueur).</p>'}`,
     '<button class="btn principal" type="button" id="suite">Continuer la semaine</button>');
   document.getElementById('suite').onclick = ecranSemaine;
+  guider('seance-fin');
 }
 
 // ---------- Les mini-jeux ----------
 const attendreMs = ms => new Promise(r => setTimeout(r, ms / TFX));
-const GRILLE_BUT = (n, balle) => `<div class="but-mj g${n}">${Array.from({ length: n }, (_, i) => `<button type="button" class="case-but" data-i="${i}"></button>`).join('')}${balle ? '<i class="balle-mj" id="balle"></i>' : ''}</div>`;
+const GRILLE_BUT = (n, balle) => `<div class="but-mj g${n}"><i class="poteau gauche"></i><i class="poteau droit"></i><i class="transversale"></i>${Array.from({ length: n }, (_, i) => `<button type="button" class="case-but" data-i="${i}"></button>`).join('')}${balle ? '<i class="balle-mj" id="balle"></i>' : ''}</div>`;
 const MINI_JEUX = {
   lucarnes: {
     titre: 'Viser les lucarnes', regle: 'Un ballon s’allume dans le but : touche-le avant qu’il ne s’éteigne. De plus en plus vite.',

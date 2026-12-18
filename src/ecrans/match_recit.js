@@ -2,7 +2,7 @@
 // situations de décision, temps forts, mi-temps, et la gazette du lendemain.
 
 const ICONES = { staff: '✎', but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
-const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, vus: 0, onglet: 'fil' };
+const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, tutoPause: false, vus: 0, onglet: 'fil' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
 
@@ -60,9 +60,10 @@ function rendreMatch() {
   document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { M.onglet = b.dataset.o; majOnglet(); });
   M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet();
   if (d.attente) montrerAttente();
+  if (typeof guider === 'function' && typeof P !== 'undefined' && P && M.fin) guider('match');
 }
 function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 2 : M.vitesse === 2 ? 4 : 1; majTableau(); }
-function basculerPause() { M.arret = !M.arret; majTableau(); }
+function basculerPause() { M.arret = !M.arret; if (!M.arret) { const z = document.getElementById('alerte'); if (z && z.querySelector('.carte-conseil')) z.innerHTML = ''; } majTableau(); }
 function majOnglet() {
   document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === M.onglet); b.setAttribute('aria-selected', b.dataset.o === M.onglet); });
   const fil = document.getElementById('fil'), tj = document.getElementById('tableau-j'); if (!fil) return;
@@ -112,8 +113,9 @@ function majFil() {
   }
   M.vus = d.fil.length;
   while (ol.children.length > 40) ol.lastChild.remove();
-  const c = neufs.filter(l => l.conseil).pop();
-  if (c && !d.attente) carteConseil(c);
+  // le point du staff arrête le match : à toi de t'adapter, puis tu relances
+  const st = neufs.filter(l => l.ic === 'staff');
+  if (st.length && !d.attente && M.vus > neufs.length) { M.arret = true; carteConseil(st, st.find(l => l.conseil)); majTableau(); }
   majJoueurs();
 }
 function majBanc() {
@@ -131,11 +133,16 @@ function majBanc() {
 }
 
 // Un conseil du staff : non bloquant, avec un accès direct à la bonne fiche
-function carteConseil(l) {
+function carteConseil(lignes, conseil) {
   const z = document.getElementById('alerte'); if (!z) return;
-  z.innerHTML = `<div class="carte-conseil"><p><small>LE STAFF</small>${esc(l.txt)}</p><div><button type="button" class="chip" id="cc-agir">${l.conseil === 'defense' ? 'Changer la défense' : 'Changer la consigne'}</button><button type="button" class="chip clair" id="cc-non">Plus tard</button></div></div>`;
-  document.getElementById('cc-non').onclick = () => { z.innerHTML = ''; };
-  document.getElementById('cc-agir').onclick = () => { z.innerHTML = ''; (l.conseil === 'defense' ? ficheDefense : ficheConsigne)(); };
+  const c = conseil ? conseil.conseil : null;
+  z.innerHTML = `<div class="carte-conseil" id="carte-staff"><p><small>LE STAFF · MATCH EN PAUSE</small>${lignes.map(l => esc(l.txt)).join('<br>')}</p>
+    <div><button type="button" class="chip ${c === 'defense' ? '' : 'clair'}" id="cc-def">Défense</button><button type="button" class="chip ${c === 'consigne' ? '' : 'clair'}" id="cc-cons">Consigne</button><button type="button" class="chip clair" id="cc-chg">Changer</button><button type="button" class="chip vert-plein" id="cc-reprendre">Reprendre ▶</button></div></div>`;
+  document.getElementById('cc-def').onclick = ficheDefense;
+  document.getElementById('cc-cons').onclick = ficheConsigne;
+  document.getElementById('cc-chg').onclick = ficheChanger;
+  document.getElementById('cc-reprendre').onclick = () => { z.innerHTML = ''; M.arret = false; majTableau(); };
+  if (M.fin) guider('staff', false);
 }
 
 // ---------- Boucle du direct ----------
@@ -143,7 +150,7 @@ async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
   while (!d.fini) {
-    if (M.pause || M.arret || d.attente) { await dormir(80); continue; }
+    if (M.pause || M.arret || M.tutoPause || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
     const delai = (lignes.some(l => l.conseil) ? 2600 : lignes.some(l => l.fort) ? 1600 : lignes.length ? 1000 : 260) / (M.vitesse * TFX);
@@ -192,6 +199,7 @@ function alerteTempsFort(a) {
       fin: reussi => { const l = resoudreTF(d, reussi); if (l) d.fil.push(l); rendreMatch(); }
     });
   };
+  if (M.fin) guider('tf', false);
 }
 function ecranSituation(a) {
   const d = M.d, s = SITUATIONS.find(x => x.id === a.id), c = a.ctx;
@@ -207,6 +215,7 @@ function ecranSituation(a) {
     }).join('')}</div>`;
   app().appendChild(voile);
   voile.querySelectorAll('.sit-opt').forEach(b => b.onclick = () => { const l = choisirSituation(d, +b.dataset.i); if (!l) return; voile.remove(); ajouterLigne(l); });
+  if (M.fin) guider('situation', false);
 }
 function ecranMiTemps() {
   const d = M.d, moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 }, enc = d.encaisses[moi.id] || 0;
@@ -221,6 +230,7 @@ function ecranMiTemps() {
     <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
   app().appendChild(voile);
   document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
+  if (M.fin) guider('mitemps', false);
 }
 
 // ---------- Fiches du banc ----------
@@ -260,6 +270,7 @@ function ficheDefense() {
     `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}${repere(faceA(k, lect.zone), 'ferme leur jeu', 'les laisse faire')}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirDefense(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
+  if (M.fin) guider('fiche-defense', false);
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);

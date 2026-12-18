@@ -15,14 +15,14 @@ const saison = (p, politique) => {
 };
 
 const p0 = A.nouvellePartie(11);
-ok(p0.club.budget > 3500 && p0.club.budget < 6500 && p0.club.dernierPoint.lignes.length >= 3, `budget de départ ${p0.club.budget} € (cotisations et subvention comprises)`);
+ok(p0.club.budget >= 1000 && p0.club.budget <= 2500 && !p0.club.sponsors.length && !Object.values(p0.club.installations).some(Boolean) && A.capacite(p0) === 80, `club parti de rien : ${p0.club.budget} €, aucun sponsor, aucune installation, ${A.capacite(p0)} places sur les bancs`);
 ok(p0.club.offres.length === 2, 'deux offres de sponsors au départ');
 
 // Une saison sans rien dépenser : les comptes restent sains
 const p1 = saison(A.nouvellePartie(11));
 ok(p1.club.budget > p0.club.budget, `saison sans dépense : ${p0.club.budget} € → ${p1.club.budget} €`);
 const domCoupe = p1.coupe.parcours.filter(x => x.dom === true && !x.exempt).length;
-ok(p1.club.frequentation.length === 11 + domCoupe && p1.club.frequentation.every(n => n <= A.capacite(p1)), `11 matchs à domicile (+${domCoupe} en coupe), affluence moyenne ${Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / p1.club.frequentation.length)}`);
+ok(p1.club.frequentation.length === 13 + domCoupe && p1.club.frequentation.every(n => n <= A.capacite(p1)), `11 matchs à domicile, 2 amicaux (+${domCoupe} en coupe), affluence moyenne ${Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / p1.club.frequentation.length)}`);
 ok(p1.club.reputation > 35, `la réputation monte avec les victoires : ${Math.round(p1.club.reputation)}`);
 ok(p1.bilanClub && typeof p1.bilanClub.prime === 'number', `fin de saison : prime d’objectif ${p1.bilanClub.prime} €`);
 
@@ -36,7 +36,7 @@ const p2 = saison(A.nouvellePartie(11), investir);
 const nInst = Object.values(p2.club.installations).reduce((a, b) => a + b, 0);
 ok(nInst >= 5 && p2.club.sponsors.length <= A.MAX_SPONSORS, `en investissant : ${nInst} niveaux d’installations, ${p2.club.sponsors.length} sponsors en fin de saison, budget ${p2.club.budget} €`);
 ok(p2.club.budget > -2000, 'le club investisseur ne s’effondre pas');
-console.log('   spectateurs moyens : sans investir', Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / 11), '· en investissant', Math.round(p2.club.frequentation.reduce((a, b) => a + b, 0) / 11));
+console.log('   spectateurs moyens : sans investir', Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / p1.club.frequentation.length), '· en investissant', Math.round(p2.club.frequentation.reduce((a, b) => a + b, 0) / p2.club.frequentation.length));
 
 // Effets précis
 const p3 = A.nouvellePartie(3); p3.club.budget = 50000;

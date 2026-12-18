@@ -21,12 +21,28 @@ const LECTURE_ZONE = { '9m': 'les tirs de loin', aile: 'les ailes', pivot: 'le p
 const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
 // Remplaçants possibles à un poste : ceux dont c'est le poste d'abord, puis ceux qui peuvent y dépanner
-const peutJouer = (j, poste) => (j.postes || [j.poste]).includes(poste);
-const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && peutJouer(j, poste)).sort((a, b) => ((b.postes || [b.poste])[0] === poste) - ((a.postes || [a.poste])[0] === poste) || (b.energie || 0) - (a.energie || 0));
-// L'entrant prend le poste du sortant ; hors de son poste principal, il perd 3 points
+// N'importe quel joueur de champ peut jouer à n'importe quel poste de champ, avec une pénalité selon la proximité des postes :
+// poste principal 0, 2e poste connu −3, poste voisin −4 (arrières entre eux) ou −5 (une aile à l'autre), arrière à l'aile −6, ailier à l'arrière −7, pivot −8
+const FAMILLE_POSTE = { AG: 'aile', AD: 'aile', ARG: 'arriere', ARD: 'arriere', DC: 'arriere', PIV: 'pivot', GB: 'gb' };
+function penalitePoste(j, poste) {
+  const postes = j.postes || [j.poste];
+  if (postes[0] === poste) return 0;
+  if (postes.includes(poste)) return 3;
+  const f1 = FAMILLE_POSTE[postes[0]], f2 = FAMILLE_POSTE[poste];
+  if ((f1 === 'gb') !== (f2 === 'gb')) return null; // un gardien ne joue pas dans le champ, et l'inverse
+  if (f1 === f2) return f1 === 'aile' ? 5 : 4;
+  if (f1 === 'arriere' && f2 === 'aile') return 6;
+  if (f1 === 'aile' && f2 === 'arriere') return 7;
+  return 8;
+}
+const peutJouer = (j, poste) => penalitePoste(j, poste) !== null;
+const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && peutJouer(j, poste)).sort((a, b) => penalitePoste(a, poste) - penalitePoste(b, poste) || (b.energie || 0) - (a.energie || 0));
+// L'entrant prend le poste du sortant, avec la pénalité de ce poste (celle d'avant est rendue)
 function permuter(s, e) {
   const p = s.poste; s.titulaire = false; e.titulaire = true;
-  if (e.poste !== p) { if (e.postes && e.postes[0] !== p && !e.horsPoste) { e.att -= 3; e.def -= 3; e.horsPoste = true; } e.poste = p; }
+  if (!e.postes) e.postes = [e.poste];
+  const pen = penalitePoste(e, p) || 0, avant = e.pen || 0;
+  e.att += avant - pen; e.def += avant - pen; e.pen = pen; e.horsPoste = pen > 0; e.poste = p;
 }
 
 // Rioz : en attendant l'effectif réel (étape 3), un effectif fictif dont le gardien titulaire est toi
