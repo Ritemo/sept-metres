@@ -10,7 +10,8 @@ function genererEquipe(nom, court, niveau, alea) {
   const joueurs = []; let n = 1;
   for (const poste of Object.keys(POSTES)) for (let k = 0; k < 2; k++) {
     const t = k === 0 ? 4 : -4, v = () => Math.round(Math.max(20, Math.min(99, niveau + t + (alea() - 0.5) * 16)));
-    joueurs.push({ id: court + n, nom: smPioche(alea, NOMS_FICTIFS), num: n === 1 ? 1 : n === 2 ? 12 : n + 1, poste, att: v(), def: v(), titulaire: k === 0 });
+    let nom; do nom = smPioche(alea, NOMS_FICTIFS); while (joueurs.some(j => j.nom === nom));
+    joueurs.push({ id: court + n, nom, num: n === 1 ? 1 : n === 2 ? 12 : n + 1, poste, att: v(), def: v(), titulaire: k === 0 });
     n++;
   }
   return { nom, court, niveau, joueurs };
