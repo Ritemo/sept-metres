@@ -10,13 +10,8 @@ const ICONES_NAV = {
   classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
 };
 function sauver() { sauverPartie(P); }
-// Blasons inventés (pas de vrais logos) : écusson aux couleurs du club, initiales
-const COULEURS_CLUBS = { rioz: ['#FF7A1A', '#14202E'], doubs: ['#1F5FA8', '#FFFFFF'], gy: ['#2E8B57', '#FFFFFF'], franois: ['#7B1F2E', '#F2C230'], ponta: ['#C8102E', '#FFFFFF'], beex: ['#4B2E83', '#FFFFFF'],
-  gilley: ['#0B6E4F', '#F2C230'], danj: ['#E4572E', '#14202E'], maiche: ['#1C3F94', '#E4C200'], lure: ['#B71C1C', '#FFFFFF'], vesoul: ['#0057B8', '#F2C230'], palente: ['#2F2F2F', '#E63946'] };
-function blason(id, taille) {
-  const [c1, c2] = COULEURS_CLUBS[id] || ['#5A6B80', '#fff'], txt = id === 'rioz' ? 'PRHB' : clubPoule(id).ville.replace(/^(Le |La )/, '').split(/[ -]/).filter(m => m.length > 2).map(m => m[0]).join('').slice(0, 3).toUpperCase() || clubPoule(id).ville.slice(0, 2).toUpperCase();
-  return `<svg class="blason" width="${taille}" height="${Math.round(taille * 1.15)}" viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 34 30 41 20 45 C10 41 2 34 2 22 V7 Z" fill="${c1}" stroke="#14202E" stroke-width="2"/><path d="M6 13 H34" stroke="${c2}" stroke-width="2.5" opacity="0.9"/><text x="20" y="31" text-anchor="middle" font-family="Oswald, sans-serif" font-weight="700" font-size="${txt.length > 3 ? 11 : 13}" fill="${c2}">${txt}</text></svg>`;
-}
+// Logos des clubs (repris de l'appli de stats de Mathieu, logos/<club>.png)
+const blason = (id, taille) => `<img class="logo-club" src="logos/${id}.png" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async">`;
 // Radar des 6 attributs de ton gardien
 function radarGardien() {
   const cles = Object.keys(ATTR_GB), n = cles.length, R = 92, cx = 120, cy = 110, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * Math.max(0, (v - 30) / 69); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
@@ -194,7 +189,7 @@ function ecranClassement(vue) {
   const cl = classementTrie(P), j = P.classement.rioz.J;
   let corps = '';
   if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
-    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 18)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 24)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
     <p class="aide-compo"><i class="leg montee"></i> montée en Prénationale · <i class="leg descente"></i> descente</p>
     ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
   if (vue === 'resultats') {

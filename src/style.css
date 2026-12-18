@@ -510,3 +510,10 @@ body { background: radial-gradient(120% 50% at 50% -10%, #DCE6F3 0, transparent 
 .affiche-match > svg.am-sol { position: absolute; left: 0; right: 0; bottom: 0; top: auto; width: 100%; height: 62%; opacity: 0.9; }
 .affiche-match .am-face b, .affiche-match .am-danger { position: relative; }
 .affiche-match { padding-bottom: 46px; } .affiche-match > svg.am-sol { height: 48%; }
+
+/* Logos des clubs : sur une pastille blanche, lisibles sur fond sombre comme clair */
+.logo-club { display: inline-block; flex-shrink: 0; object-fit: contain; background: #fff; border-radius: 24%; padding: 2px; box-shadow: 0 1px 3px rgba(11,17,25,0.25); vertical-align: middle; }
+.bandeau-club .logo-club { box-shadow: 0 0 0 2px var(--orange), 0 2px 8px rgba(255,122,26,0.35); }
+.am-face .logo-club { padding: 4px; border-radius: 22%; box-shadow: 0 6px 14px rgba(0,0,0,0.3); }
+.led-eq span .logo-club { margin-right: 6px; padding: 1px; border-radius: 6px; }
+.led-eq span { display: flex; align-items: center; }

@@ -116,7 +116,7 @@ function equipeRiozMatch(p) {
     id: j.id, nom: j.nom, num: j.num, poste: j.poste, moi: !!j.moi, titulaire: tit.has(j.id), energieDepart: Math.round(100 - j.fatigue * 0.6),
     att: j.att + bonusForme(j), def: j.moi ? noteGardien(p) + bonusForme(j) : j.def + bonusForme(j) + (j.poste !== 'GB' ? lead : 0)
   }));
-  return { nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
+  return { id: 'rioz', nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
 }
 // Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
 function equipeClub(id) {
@@ -125,7 +125,7 @@ function equipeClub(id) {
   tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att, def: s.def, titulaire: i < 6 }));
   gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def, titulaire: i === 0 }));
   if (!gbs.length) joueurs.push({ id: id + 'g0', nom: 'Gardien', num: 1, poste: 'GB', att: 30, def: c.niveau, titulaire: true });
-  return { nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
+  return { id, nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
 }
 const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
 function matchDeLaJournee(p, j) {

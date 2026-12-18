@@ -1,6 +1,6 @@
 // Changer la version à chaque mise en ligne, sinon les téléphones gardent l'ancien jeu
-const VERSION = 'sept-metres-v10';
-const FICHIERS = ['./', './index.html', './manifest.json', './icone.svg'];
+const VERSION = 'sept-metres-v11';
+const FICHIERS = ['./', './index.html', './manifest.json', './icone.svg', ...['rioz', 'doubs', 'gy', 'franois', 'ponta', 'beex', 'gilley', 'danj', 'maiche', 'lure', 'vesoul', 'palente'].map(c => `./logos/${c}.png`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS))); self.skipWaiting(); });
 // Ne supprime que les anciens caches de Sept Mètres : ceux de Carton Plein restent intacts
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('sept-metres-') && n !== VERSION).map(n => caches.delete(n))))); self.clients.claim(); });

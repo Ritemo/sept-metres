@@ -49,9 +49,9 @@ function rendreMatch() {
   const d = M.d;
   app().innerHTML = `
     <header class="led-zone">
-      <div class="led"><div class="led-eq"><span>RIOZ</span><b id="sc0">${d.score[0]}</b></div>
+      <div class="led"><div class="led-eq"><span>${d.dom.id ? blason('rioz', 22) : ''}RIOZ</span><b id="sc0">${d.score[0]}</b></div>
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
-        <div class="led-eq"><span>${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
+        <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
       <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span></div>
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
         <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>

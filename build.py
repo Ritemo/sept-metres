@@ -21,4 +21,5 @@ sortie = os.path.join(ICI, 'docs'); os.makedirs(sortie, exist_ok=True)
 open(os.path.join(sortie, 'index.html'), 'w', encoding='utf-8').write(html)
 for f in ('sw.js', 'manifest.json', 'icone.svg'):
     shutil.copy(os.path.join(ICI, 'pwa', f), sortie)
+shutil.copytree(os.path.join(ICI, 'pwa', 'logos'), os.path.join(sortie, 'logos'), dirs_exist_ok=True)  # logos des clubs de la poule
 print(f'docs/index.html : {len(html.encode()) // 1024} Ko')
