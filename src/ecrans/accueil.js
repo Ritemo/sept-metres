@@ -7,13 +7,12 @@ function afficherAccueil() {
     <main class="accueil">
       <img src="icone.svg" alt="">
       <h1>Sept Mètres</h1>
-      <p>Entraîne Rioz de l’Honneur jusqu’à la Starligue.</p>
+      <p>Entraîneur-joueur et gardien du Pays Riolais HB : fais grandir le club, de l’Honneur jusqu’à la Starligue.</p>
     </main>
     <div class="actions">
-      <button class="btn principal" type="button" id="proto">Essayer : temps forts</button>
-      <button class="btn second" type="button" id="jouer">Match (version 1)</button>
+      <button class="btn principal" type="button" id="tf">Temps fort : contre-attaque</button>
+      <p class="aide">Premier temps fort jouable. La semaine de jeu arrive ensuite.</p>
     </div>
     <div class="version">Sept Mètres ${VERSION_SM}</div>`;
-  document.getElementById('jouer').onclick = lancerMatch;
-  document.getElementById('proto').onclick = lancerProto;
+  document.getElementById('tf').onclick = lancerContreAttaque;
 }

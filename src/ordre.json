@@ -1,4 +1,12 @@
 {
-  "moteur": ["moteur/base.js", "moteur/donnees.js", "moteur/match.js"],
-  "ecrans": ["ecrans/accueil.js", "ecrans/match.js", "ecrans/proto.js"]
+  "moteur": [
+    "moteur/base.js",
+    "moteur/donnees.js",
+    "moteur/match.js"
+  ],
+  "ecrans": [
+    "ecrans/commun.js",
+    "ecrans/accueil.js",
+    "ecrans/tf_contre.js"
+  ]
 }

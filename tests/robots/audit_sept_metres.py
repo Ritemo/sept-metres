@@ -24,44 +24,24 @@ with sync_playwright() as p:
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(F); pg.wait_for_timeout(300)
     import os; os.makedirs('/tmp/audit_sm', exist_ok=True)
-    ecrans = [
-        ('accueil', None),
-        ('avant_match', "()=>lancerMatch()"),
-        ('defense', "()=>ecranDefense()"),
-        ('attaque', "()=>{ecranDefense(); ecranAttaque()}"),
-        ('attaque_joueur', "()=>{ACTEUR='DC'; ecranAttaque()}"),
-        ('attaque_plan_plein', "()=>{ACTEUR='ARG'; CH.plan=[{poste:'PIV',action:'ecran'},{poste:'DC',action:'passe'},{poste:'ARG',action:'suspension'}]; ecranAttaque()}"),
-        ('fiche', "()=>ficheJoueur(auPoste(M.dom,'DC'))"),
-        ('deroule', "()=>{document.querySelectorAll('.voile').forEach(v=>v.remove()); lancerSequence()}"),
-        ('bilan', "()=>{ecranBilan(M.sequences[M.sequences.length-1])}"),
-        ('mi_temps', "()=>{while(M.seq<3) jouerSequence(M); ecranBilan(M.sequences[2])}"),
-        ('resume', "()=>{while(!matchFini(M)) jouerSequence(M); ecranResume()}"),
-    ]
-    for nom, js in ecrans:
-        if js: pg.evaluate(js); pg.wait_for_timeout(350)
+    def regarde(nom):
         pg.screenshot(path=f'/tmp/audit_sm/{LARG}_{nom}.png')
-        pb = pg.evaluate(JS, ZOOM); total += len(pb)
-        print(nom, 'ok' if not pb else pb)
-        if ZOOM != 1: pg.evaluate("()=>document.querySelectorAll('[style]').forEach(e=>e.style.fontSize='')")
-    # Un match complet joué au doigt : accueil, coup d'envoi, 6 fois défense puis attaque puis bilan, résumé
-    pg.evaluate("()=>afficherAccueil()"); pg.click('#jouer'); pg.click('#go')
-    for k in range(6):
-        pg.click('#ok'); pg.click('#go'); pg.click('#der'); pg.wait_for_selector('.gros', timeout=15000); pg.click('#ok')
-    pg.wait_for_timeout(200)
-    fin = pg.evaluate("()=>({fini: matchFini(M), titre: document.querySelector('h2').textContent, seq: M.sequences.length})")
-    ok_fin = fin['fini'] and fin['seq'] == 6 and fin['titre'] in ('Victoire', 'Défaite', 'Match nul')
-    print('match complet au doigt', 'ok' if ok_fin else fin); total += 0 if ok_fin else 1
-    # Le prototype « temps forts » joué en entier, animations réelles
-    pg.evaluate("()=>afficherAccueil()"); pg.click('#proto'); pg.click('#pt-go')
-    for etape in range(15):
-        pg.wait_for_selector('.pt-opt, #pt-suite, #pt-re', timeout=15000); pg.wait_for_timeout(200)
-        if pg.query_selector('#pt-re'): break
-        pb = pg.evaluate(JS, 1); total += len(pb)
-        if pb: print('prototype', pb)
-        h = pg.query_selector('#pt-suite') or pg.query_selector('.pt-opt >> nth=1')
-        h.click(); pg.wait_for_function("e => !e.isConnected", arg=h, timeout=15000)
-    ok_p = bool(pg.query_selector('#pt-re'))
-    print('prototype joué en entier', 'ok' if ok_p else 'BLOQUÉ'); total += 0 if ok_p else 1
+        pb = pg.evaluate(JS, ZOOM); print(nom, 'ok' if not pb else pb)
+        if ZOOM != 1: pg.evaluate("()=>document.querySelectorAll('[style]').forEach(e=>{ if(e.id!=='tf-barre' && e.id!=='tf-aig' && !e.classList.contains('vert')) e.style.fontSize=''; })")
+        return len(pb)
+    total += regarde('accueil')
+    # Contre-attaque jouée en entier : attraper à deux mains au bon moment, bonne finition, déclencher
+    pg.click('#tf'); pg.wait_for_selector('#m2'); total += regarde('tf_relance')
+    # appui déclenché dans la page, à l'instant voulu (le clic piloté de l'extérieur a trop de latence)
+    pg.evaluate("()=>new Promise(r=>{const f=()=>{ if(TF.arrivee && performance.now()>=TF.arrivee-20){ document.getElementById('m2').dispatchEvent(new PointerEvent('pointerdown')); r(); } else requestAnimationFrame(f); }; f(); })")
+    pg.wait_for_selector('[data-g], #tf-re', timeout=15000); pg.wait_for_timeout(150)
+    if pg.query_selector('[data-g]'):
+        total += regarde('tf_finition')
+        bon = pg.evaluate("()=>TF.gardien.bon"); pg.click(f'[data-g="{bon}"]')
+        pg.wait_for_selector('#tf-go'); total += regarde('tf_saut'); pg.click('#tf-go')
+    pg.wait_for_selector('#tf-re', timeout=15000); total += regarde('tf_resultat')
+    ok_tf = pg.evaluate("()=>!!document.querySelector('.tf-res')")
+    print('contre-attaque jouée en entier', 'ok' if ok_tf else 'BLOQUÉE'); total += 0 if ok_tf else 1
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)
