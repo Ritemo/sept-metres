@@ -10,9 +10,10 @@ function afficherAccueil() {
       <p>Entraîne Rioz de l’Honneur jusqu’à la Starligue.</p>
     </main>
     <div class="actions">
-      <button class="btn principal" type="button" id="jouer">Jouer un match</button>
-      <button class="btn second" type="button" disabled>Carrière <span class="bientot">bientôt</span></button>
+      <button class="btn principal" type="button" id="proto">Essayer : temps forts</button>
+      <button class="btn second" type="button" id="jouer">Match (version 1)</button>
     </div>
     <div class="version">Sept Mètres ${VERSION_SM}</div>`;
   document.getElementById('jouer').onclick = lancerMatch;
+  document.getElementById('proto').onclick = lancerProto;
 }

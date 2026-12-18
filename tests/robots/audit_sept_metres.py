@@ -51,6 +51,17 @@ with sync_playwright() as p:
     fin = pg.evaluate("()=>({fini: matchFini(M), titre: document.querySelector('h2').textContent, seq: M.sequences.length})")
     ok_fin = fin['fini'] and fin['seq'] == 6 and fin['titre'] in ('Victoire', 'Défaite', 'Match nul')
     print('match complet au doigt', 'ok' if ok_fin else fin); total += 0 if ok_fin else 1
+    # Le prototype « temps forts » joué en entier, animations réelles
+    pg.evaluate("()=>afficherAccueil()"); pg.click('#proto'); pg.click('#pt-go')
+    for etape in range(15):
+        pg.wait_for_selector('.pt-opt, #pt-suite, #pt-re', timeout=15000); pg.wait_for_timeout(200)
+        if pg.query_selector('#pt-re'): break
+        pb = pg.evaluate(JS, 1); total += len(pb)
+        if pb: print('prototype', pb)
+        h = pg.query_selector('#pt-suite') or pg.query_selector('.pt-opt >> nth=1')
+        h.click(); pg.wait_for_function("e => !e.isConnected", arg=h, timeout=15000)
+    ok_p = bool(pg.query_selector('#pt-re'))
+    print('prototype joué en entier', 'ok' if ok_p else 'BLOQUÉ'); total += 0 if ok_p else 1
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)

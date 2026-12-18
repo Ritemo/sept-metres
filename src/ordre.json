@@ -1,4 +1,4 @@
 {
   "moteur": ["moteur/base.js", "moteur/donnees.js", "moteur/match.js"],
-  "ecrans": ["ecrans/accueil.js", "ecrans/match.js"]
+  "ecrans": ["ecrans/accueil.js", "ecrans/match.js", "ecrans/proto.js"]
 }

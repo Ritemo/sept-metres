@@ -108,3 +108,23 @@ body {
 .fiche li { display: flex; justify-content: space-between; font-size: 14px; background: var(--ligne); border-radius: 8px; padding: 6px 10px; }
 .fiche li em { font-style: normal; color: var(--brun); }
 @media (prefers-reduced-motion: reduce) { .fiche { animation: none; } .opt, .joueur, .chip, .case.pleine, .seg button { transition: none; } }
+
+/* ---------- Prototype « temps forts » ---------- */
+.ecran-m.pt { gap: 8px; padding-top: 10px; }
+.pt-contexte { margin: 0; font-size: 14px; line-height: 1.35; min-height: 2.7em; }
+.pt-cadre { border-radius: 14px; overflow: hidden; background: #2D6BB5; flex-shrink: 0; }
+#pt-svg { display: block; width: 100%; height: auto; max-height: 54vh; transition: transform 300ms var(--ease-out); }
+.pt-bas { display: flex; flex-direction: column; gap: 8px; min-height: 172px; }
+.pt-q { margin: 0; font-family: var(--titre); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: 0.03em; }
+.pt-temps { height: 6px; border-radius: 3px; background: rgba(20,54,95,0.15); overflow: hidden; }
+.pt-temps i { display: block; height: 100%; background: var(--orange); transform-origin: left; }
+.pt-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pt-opt { min-height: 64px; border: none; border-radius: 12px; background: var(--noir); color: #fff; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px; font: inherit; transition: transform 160ms var(--ease-out); }
+.pt-opt b { font-family: var(--titre); font-size: 16px; line-height: 1.1; text-transform: uppercase; }
+.pt-opt span { font-size: 11px; color: #CFD8E3; line-height: 1.2; }
+.pt-opt:active { transform: scale(0.97); }
+.pt-res { margin: 0; font-family: var(--titre); font-size: 24px; font-weight: 700; line-height: 1.2; }
+.pt-res small { display: block; margin-top: 4px; font-family: var(--texte); font-weight: 500; font-size: 14px; color: #3E4B5C; }
+.pt-res.bon { color: #1F7A45; }
+.pt-res.rate { color: #B83E0A; }
+@media (prefers-reduced-motion: reduce) { #pt-svg, .pt-opt { transition: none; } }
