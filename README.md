@@ -40,6 +40,10 @@ Le code repris de Carton Plein (sauvegarde cloud) y est copié, pas partagé.
 
 Les joueurs, les notes et le calendrier viennent des feuilles de match FFHandball, via le classeur de stats de Mathieu. Pour les rafraîchir : exporter le Google Sheets en xlsx, puis `python3 outils/importer_stats.py chemin.xlsx` et `python3 build.py`. Les postes de Rioz sont dans `src/moteur/club.js` (`POSTES_RIOZ`). Les logos viennent de l'appli stats-hand.
 
+## Coupe de France régionale
+
+Rioz joue aussi la Coupe de France régionale (`src/moteur/coupe.js`), au format du règlement FFHandball : 4 tours régionaux en matchs secs (1er, 2e, 3e tour, 32e de finale), les finales de secteur (16e et 8e de finale le même jour), les finales de zone (quart et demie le même jour) et la finale. Les dates tombent sur les week-ends libres du calendrier de Rioz. Un nul se règle aux tirs au but (5 tireurs puis mort subite, tes réflexes sur 7 m comptent). Les tours régionaux opposent Rioz aux clubs de sa poule et à d'autres clubs de Bourgogne-Franche-Comté (vrais noms, effectifs fictifs) ; les clubs de la phase nationale (`CLUBS_NAT`) sont pour l'instant inventés. Les matchs de coupe font progresser les joueurs mais ne comptent pas dans les stats de championnat. L'onglet Classement > Coupe montre le parcours.
+
 ## Suivi
 
 Spec : https://claude.ai/artifact/BoZuxjqiY2w9wSEp3UvKMX · Tickets : jalon « Sept Mètres v2 ».

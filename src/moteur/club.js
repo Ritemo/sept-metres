@@ -96,7 +96,7 @@ function nouvellePartie(graine) {
     classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub()
   };
   for (const c of POULE_HON.clubs) p.classement[c.id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
-  compoParDefaut(p);
+  compoParDefaut(p); nouvelleCoupe(p);
   reglerSemaine(p); // avant la saison : cotisations des licenciés et subvention de la mairie
   return p;
 }
@@ -159,8 +159,8 @@ function matchDeLaJournee(p, j) {
 }
 // Un match en direct de la journée, prêt à jouer
 function preparerMatch(p) {
-  const mj = matchDeLaJournee(p), d = nouveauDirect(equipeRiozMatch(p), equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
-  d.domicile = mj.domicile; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
+  const mj = matchDuWeekend(p), d = nouveauDirect(equipeRiozMatch(p), mj.coupe ? equipeCoupe(p, mj.adv) : equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
+  d.domicile = mj.domicile; d.coupe = !!mj.coupe; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
   d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
@@ -209,18 +209,18 @@ function chancesTitre(p) {
 const bonusEquipe = p => { const f = p.joueurs.filter(j => !j.gb); return f.reduce((s, j) => s + (j.att + j.def) / 2, 0) / f.length - 62 + bonusForme({ forme: f.reduce((s, j) => s + j.forme, 0) / f.length }); };
 
 // ---------- Après le match de Rioz ----------
-function appliquerMatch(p, d) {
-  const mj = matchDeLaJournee(p), [r, a] = d.score, notes = notesMatch(d), parId = {};
+// Après n'importe quel match de Rioz : forme, fatigue, XP de tous les joueurs (stats de saison : championnat seulement)
+function suiteMatchJoueurs(p, d, gagne, champ) {
+  const notes = notesMatch(d), parId = {}, capitaine = talentsMoi(p).some(t => t.capitaine), progres = [];
   notes.forEach(n => { parId[n.j.id] = n.note; });
-  enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
-  const caisse = reglerMatchClub(p, mj, r, a);
-  const gagne = r > a, capitaine = talentsMoi(p).some(t => t.capitaine), progres = [];
   for (const j of p.joueurs) {
     const mjo = d.dom.joueurs.find(x => x.id === j.id), s = d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 }, joue = mjo && (mjo.titulaire || mjo.energie < mjo.energieDepart - 1 || s.tirs || s.arrets);
     if (joue) {
-      j.saison.m++; j.saison.buts += s.buts; j.saison.tirs += s.tirs; j.saison.arrets += s.arrets; j.saison.excl += d.exclusions[j.id] || 0;
-      if (j.gb) j.saison.enc = (j.saison.enc || 0) + (d.encaisses[j.id] || 0);
-      if (parId[j.id]) j.saison.notes.push(+parId[j.id].toFixed(1));
+      if (champ) {
+        j.saison.m++; j.saison.buts += s.buts; j.saison.tirs += s.tirs; j.saison.arrets += s.arrets; j.saison.excl += d.exclusions[j.id] || 0;
+        if (j.gb) j.saison.enc = (j.saison.enc || 0) + (d.encaisses[j.id] || 0);
+        if (parId[j.id]) j.saison.notes.push(+parId[j.id].toFixed(1));
+      }
       j.fatigue = Math.min(90, j.fatigue + Math.max(6, (mjo.energieDepart - mjo.energie) * 0.35));
       const n = parId[j.id] || 6, cible = 50 + (n - 6) * 14 + (gagne ? 5 : -3) + (gagne && capitaine ? 6 : 0);
       j.forme = Math.round(j.forme * 0.55 + cible * 0.45);
@@ -228,7 +228,14 @@ function appliquerMatch(p, d) {
       else if (!j.moi) gagnerXp(j, 'def', 20);
     } else j.forme = Math.round(j.forme * 0.8 + 50 * 0.2);
   }
-  const montees = gagnerXpMoi(p, d.xp);
+  return { progres, montees: gagnerXpMoi(p, d.xp) };
+}
+function appliquerMatch(p, d) {
+  if (matchDuWeekend(p).coupe) return appliquerMatchCoupe(p, d);
+  const mj = matchDeLaJournee(p), [r, a] = d.score;
+  enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  const caisse = reglerMatchClub(p, mj, r, a);
+  const { montees } = suiteMatchJoueurs(p, d, r > a, true);
   simulerAutresMatchs(p, mj.j);
   const g = gazette(d);
   p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
@@ -277,14 +284,21 @@ function faireSeance(p, theme, score) {
 function jourSuivant(p) {
   for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - recupParJour(p));
   if (p.jour < 5) { p.jour++; return; }
-  p.jour = 0; p.journee++; p.derniereSeance = null;
-  if (p.journee > NB_JOURNEES) { p.finie = true; p.bilanClub = bilanSaisonClub(p); }
+  if (p.coupe && p.coupe.enchainer) { p.jour = 4; return; } // finales de secteur ou de zone : le 2e match a lieu le même jour
+  p.jour = 0; p.derniereSeance = null;
+  if (p.coupe && p.coupe.semaine) p.coupe.semaine = false; else p.journee++;
+  if (p.coupe && coupeAvant(p)) { p.coupe.semaine = true; reglerSemaine(p); } // un week-end de Coupe de France avant la prochaine journée
+  else if (p.journee > NB_JOURNEES) { p.finie = true; p.bilanClub = bilanSaisonClub(p); }
   else reglerSemaine(p);
   compoParDefautSiAbsent(p);
 }
 function compoParDefautSiAbsent(p) { for (const poste of [...POSTES_CHAMP, 'GB']) if (!joueurParId(p, p.compo.titulaires[poste])) { compoParDefaut(p); return; } }
 // Ce qu'on sait d'eux : leur meilleur attaquant, leur gardien, leur rang
 function rapportAdverse(p, id) {
+  if (!clubPoule(id)) { // club rencontré en coupe : ce que le staff a pu voir de lui
+    const eq = equipeCoupe(p, id), c = clubParId(id, p), danger = champ(eq).slice().sort((a, b) => b.att - a.att)[0] || eq.joueurs[0], gb = eq.joueurs.find(j => j.poste === 'GB' && j.titulaire);
+    return { danger: { prenom: '', nom: danger.nom }, parMatch: (3 + (danger.att - 50) / 6).toFixed(1).replace('.', ','), gardien: gb ? { nom: gb.nom, def: gb.def } : null, rang: 0, niveau: c.niveau, region: c.region, coupe: true };
+  }
   const c = clubPoule(id), tri = c.joueurs.filter(j => !j.gb).sort((a, b) => b.buts / b.m - a.buts / a.m), gb = c.joueurs.find(j => j.gb), cl = classementTrie(p);
   const r = cl.findIndex(x => x.id === id) + 1;
   return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: r, niveau: c.niveau };
@@ -292,4 +306,11 @@ function rapportAdverse(p, id) {
 
 // ---------- Sauvegarde ----------
 const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); return p; }; // une partie d'avant le club le reçoit
+const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
+// Une partie commencée avant la coupe : Rioz est exempté des tours déjà passés
+function migrerCoupe(p) {
+  nouvelleCoupe(p); const mj = p.journee <= NB_JOURNEES ? matchDeLaJournee(p) : null, ref = mj ? mj.date : '2099-01-01';
+  while (tourCoupe(p) && (tourCoupe(p).date < ref || (p.jour > 0 && tourCoupe(p).date === ref))) { p.coupe.parcours.push({ tour: tourCoupe(p).id, exempt: true }); p.coupe.tour++; }
+  if (p.coupe.tour) tirerAdversaire(p);
+  if (!tourCoupe(p)) p.coupe.gagnee = false;
+}

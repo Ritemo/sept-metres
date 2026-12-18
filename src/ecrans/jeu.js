@@ -11,7 +11,10 @@ const ICONES_NAV = {
 };
 function sauver() { sauverPartie(P); }
 // Logos des clubs (repris de l'appli de stats de Mathieu, logos/<club>.png)
-const blason = (id, taille) => `<img class="logo-club" src="logos/${id}.png" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async">`;
+const blason = (id, taille) => POULE_HON.clubs.some(c => c.id === id) ? `<img class="logo-club" src="logos/${id}.png" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async">`
+  : `<span class="logo-club logo-mono" style="width:${taille}px;height:${taille}px;font-size:${Math.round(taille * 0.36)}px" aria-hidden="true">${esc(((clubParId(id, P) || {}).court || '?').replace(/[^A-ZÀ-Ý]/g, '').slice(0, 2))}</span>`;
+const nomTour = t => t.nom.charAt(0).toUpperCase() + t.nom.slice(1);
+const lieuMatch = mj => mj.neutre ? 'terrain neutre' : mj.domicile ? 'à Rioz' : 'à ' + mj.club.ville;
 // Radar des 6 attributs de ton gardien
 function radarGardien() {
   const cles = Object.keys(ATTR_GB), n = cles.length, R = 92, cx = 120, cy = 110, pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * Math.max(0, (v - 30) / 69); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
@@ -31,7 +34,7 @@ function demarrerPartie(nouvelle) {
 function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
-    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>Honneur, poule A · journée ${j} sur ${NB_JOURNEES}</span></div>
+    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : `Honneur, poule A · journée ${j} sur ${NB_JOURNEES}`}</span></div>
       <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${euros(P.club.budget)}</span></div></header>
     <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
@@ -43,13 +46,13 @@ function coquille(onglet, contenu, actions) {
 // ---------- La semaine ----------
 function ecranSemaine() {
   if (P.finie) return ecranFinSaison();
-  const mj = matchDeLaJournee(P), c = mj.club, r = rapportAdverse(P, mj.adv), rr = rangRioz(P), jour = JOURS[P.jour], moi = P.moi;
+  const mj = matchDuWeekend(P), c = mj.club, r = rapportAdverse(P, mj.adv), rr = rangRioz(P), jour = JOURS[P.jour], moi = P.moi;
   const joue = P.classement.rioz.J > 0, chances = chancesTitre(P);
   const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${i < P.jour ? '✓' : x.court}</span></li>`).join('');
   const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte accent-bleu"><p class="surtitre bleu">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
       <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
   const pt = P.club.dernierPoint, h = humeurBureau(P);
-  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI · LE POINT DU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p>
+  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI · LE POINT DU CLUB</p><p class="texte">${esc(mj.coupe ? messageCoupe(mj) : messageBureau(rr, joue))}</p>
       <div class="point-club"><div><b class="${pt && pt.total < 0 ? 'rouge' : 'vert'}">${pt ? (pt.total > 0 ? '+' : '') + euros(pt.total) : '-'}</b><span>${pt && pt.j ? 'cette semaine' : 'avant la saison'}</span></div><div><b>${euros(P.club.budget)}</b><span>budget</span></div><div><b class="humeur ${h.cle}">${h.nom}</b><span>le bureau</span></div></div>
       ${P.club.offres.length ? `<p class="aide-compo">${pluriel(P.club.offres.length, 'offre')} de sponsor sur la table.</p>` : ''}<button type="button" class="chip" id="vers-club">Gérer le club</button></section>` : '';
   const cta = {
@@ -64,10 +67,10 @@ function ecranSemaine() {
     <button type="button" class="salle-mini" id="salle-mini" aria-label="Ouvrir le club">${sceneSalle(P, 150)}</button>
     <section class="affiche-match">
       <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
-      <p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
-      <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
-      <p class="am-danger">Leur danger : <b>${esc(r.danger.prenom + ' ' + r.danger.nom)}</b>, ${r.parMatch} buts par match</p>
-      <p class="chances"><b>${chances} %</b> de chances de finir premier</p></section>
+      <p class="surtitre">${mj.coupe ? `<span class="tag-coupe">COUPE DE FRANCE</span> ${esc(mj.tour.nom.toUpperCase())}` : `J${mj.j}`} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${esc(lieuMatch(mj).toUpperCase())}</p>
+      <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue && !mj.coupe ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.neutre ? 'contre' : mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${mj.coupe ? `<span>${esc(r.region === 'Bourgogne-Franche-Comté' || !r.region ? (r.rang ? 'Honneur' : 'BFC') : r.region)}</span>` : joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
+      <p class="am-danger">Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match</p>
+      ${mj.coupe ? `<p class="am-danger">${P.coupe.enchainer ? 'Deuxième match de la journée. ' : ''}Match sec : en cas d’égalité, tirs au but.</p>` : `<p class="chances"><b>${chances} %</b> de chances de finir premier</p>`}</section>
     ${club}${seance}
     <button type="button" class="carte moi-mini" id="vers-moi"><span class="maillot-mini"><b>1</b></span><span class="mm-corps"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
       <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></span></button>`,
@@ -77,6 +80,13 @@ function ecranSemaine() {
   document.getElementById('salle-mini').onclick = () => ecranClub();
   const vc = document.getElementById('vers-club'); if (vc) vc.onclick = () => ecranClub();
   const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
+}
+function messageCoupe(mj) {
+  const t = mj.tour.id;
+  if (t === 't1') return `Week-end de Coupe de France : le tirage a envoyé Rioz ${mj.neutre ? 'sur terrain neutre' : mj.domicile ? 'à la maison' : 'à ' + mj.club.ville}. Le président veut un beau parcours.`;
+  if (t === 'tf') return 'La finale de la Coupe de France régionale. Le président a réservé un car pour les supporters. Tout le village sera là.';
+  if (mj.tour.etape) return `${mj.tour.etape} : deux matchs le même jour si Rioz passe le premier. Garde des forces, et des joueurs frais sur le banc.`;
+  return `Coupe de France, ${mj.tour.nom} : un match sec, pas de deuxième chance. Le bureau rêve des finales.`;
 }
 function messageBureau(rang, joue) {
   if (!joue) return 'Le président passe au gymnase : « Cette saison, on veut jouer les premiers rôles. Et on compte sur toi dans les buts. »';
@@ -89,17 +99,17 @@ function messageBureau(rang, joue) {
 // ---------- Vendredi : la préparation ----------
 const PLACES = { GB: [50, 90], AG: [10, 26], ARG: [26, 50], DC: [50, 58], ARD: [74, 50], AD: [90, 26], PIV: [50, 30] };
 function ecranPrepa() {
-  const mj = matchDeLaJournee(P), r = rapportAdverse(P, mj.adv), t = P.compo.titulaires;
+  const mj = matchDuWeekend(P), r = rapportAdverse(P, mj.adv), t = P.compo.titulaires;
   const pions = Object.entries(PLACES).map(([poste, [x, y]]) => {
     const j = joueurParId(P, t[poste]), e = etatJoueur(j);
     return `<button type="button" class="pion ${e.cle}" data-poste="${poste}" style="left:${x}%;top:${y}%"><b>${j.num}</b><span>${esc(j.nom)}</span></button>`;
   }).join('');
   const sys = SYSTEMES[P.compo.systeme];
   coquille('semaine', `
-    <p class="surtitre">VENDREDI · PRÉPARATION · J${mj.j}</p><h2 class="titre-ecran">Rioz contre ${esc(mj.club.ville)}</h2>
+    <p class="surtitre">${P.coupe && P.coupe.enchainer && mj.coupe ? 'ENTRE LES DEUX MATCHS' : 'VENDREDI · PRÉPARATION'} · ${mj.coupe ? esc('Coupe de France, ' + mj.tour.nom).toUpperCase() : `J${mj.j}`}</p><h2 class="titre-ecran">Rioz contre ${esc(mj.club.ville)}</h2>
     <div class="demi-terrain" aria-label="Composition">${pions}</div>
     <p class="aide-compo">Touche un joueur pour le changer. Couleur : en feu, en confiance, fatigué ou en doute.</p>
-    <section class="carte"><p class="surtitre">CE QU’ON SAIT D’EUX</p><p class="texte">${r.rang ? `${r.rang}${r.rang === 1 ? 'er' : 'e'} de la poule. ` : ''}Leur danger : <b>${esc(r.danger.prenom + ' ' + r.danger.nom)}</b>, ${r.parMatch} buts par match la saison passée. Leur gardien, ${esc(r.gardien ? r.gardien.nom : 'inconnu')}, ${r.gardien && r.gardien.def >= 62 ? 'arrête beaucoup' : 'est prenable'}.</p></section>
+    <section class="carte"><p class="surtitre">CE QU’ON SAIT D’EUX</p><p class="texte">${r.coupe ? `Club ${r.region === 'Bourgogne-Franche-Comté' ? 'de la région' : 'de la ligue ' + esc(r.region)}, ${r.niveau >= 62 ? 'un cran au-dessus de Rioz sur le papier' : r.niveau >= 58 ? 'du niveau de Rioz' : 'à la portée de Rioz'}. ` : r.rang ? `${r.rang}${r.rang === 1 ? 'er' : 'e'} de la poule. ` : ''}Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match${r.coupe ? ' environ' : ' la saison passée'}. Leur gardien, ${esc(r.gardien ? r.gardien.nom : 'inconnu')}, ${r.gardien && r.gardien.def >= 62 ? 'arrête beaucoup' : 'est prenable'}.</p></section>
     <h3>Défense de départ</h3>
     <div class="seg" id="pr-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-v="${s}" class="${s === P.compo.systeme ? 'on' : ''}">${s}</button>`).join('')}</div>
     <p class="aide-compo">${esc(sys.nom)} : ferme ${esc(sys.fort.map(z => LECTURE_ZONE[z]).join(', '))}, laisse ${esc(sys.faible.map(z => LECTURE_ZONE[z]).join(', '))}.</p>
@@ -127,17 +137,18 @@ function ficheChoixPoste(poste) {
 
 // ---------- Samedi : le match ----------
 function jouerMatchSaison() {
-  const d = preparerMatch(P), mj = matchDeLaJournee(P);
+  const d = preparerMatch(P), mj = matchDuWeekend(P);
   M.d = d; M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
   M.fin = dd => { appliquerMatch(P, dd); sauver(); M.fin = null; ecranBilan(); };
-  d.fil.push(ligne(d, 'tm', 'neutre', `${mj.domicile ? 'À Rioz' : 'À ' + mj.club.ville}, coup d’envoi. Touche le fil pour mettre en pause.`));
+  d.fil.push(ligne(d, 'tm', 'neutre', `${mj.coupe ? `Coupe de France, ${mj.tour.nom}, ${lieuMatch(mj)}` : mj.domicile ? 'À Rioz' : 'À ' + mj.club.ville} : coup d’envoi. Touche le fil pour mettre en pause.`));
   rendreMatch(); boucleMatch();
 }
 
 // ---------- Dimanche : le bilan ----------
 function ecranBilan() {
   const m = P.dernierMatch; if (!m) return ecranSemaine();
-  const autres = P.resultats.filter(r => r.j === m.j && r.dom !== 'rioz' && r.ext !== 'rioz');
+  const autres = m.coupe ? [] : P.resultats.filter(r => r.j === m.j && r.dom !== 'rioz' && r.ext !== 'rioz');
+  const enchaine = m.coupe && P.coupe.enchainer;
   const montee = m.montees && m.montees.length ? `<section class="carte niveau-up"><p class="surtitre">MON GARDIEN</p><p class="texte"><b>Niveau ${m.montees[m.montees.length - 1]} !</b> ${pluriel(3 * m.montees.length, 'point')} à répartir${P.moi.talentAChoisir ? ' et un talent à choisir' : ''}.</p></section>` : '';
   app().innerHTML = `
     <header class="gz-tete"><span>LA GAZETTE DU VAL DE L’OGNON</span><span>DIMANCHE</span></header>
@@ -148,12 +159,23 @@ function ecranBilan() {
       <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
       ${montee}
       ${m.caisse ? `<section class="gz-notes"><h2>LA CAISSE DU CLUB</h2>${m.caisse.map(l => `<div class="res caisse"><span>${esc(l.libelle)}</span><b class="${l.montant < 0 ? 'rouge' : 'vert'}">${l.montant > 0 ? '+' : ''}${euros(l.montant)}</b></div>`).join('')}</section>` : ''}
-      <section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
-      <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>
+      ${m.coupe ? bilanCoupe(m) : `<section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
+      <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>`}
     </main>
-    <div class="actions"><button class="btn principal" type="button" id="suite">${P.journee >= NB_JOURNEES ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
-  if (m.score[0] > m.score[1] && !m.fete) { m.fete = true; sauver(); confettis(); }
+    <div class="actions"><button class="btn principal" type="button" id="suite">${enchaine ? `Enchaîner : ${esc(tourCoupe(P).nom)}` : P.journee >= NB_JOURNEES && !(P.coupe && P.coupe.semaine) ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
+  if ((m.coupe ? m.gagne : m.score[0] > m.score[1]) && !m.fete) { m.fete = true; sauver(); confettis(); }
   document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
+}
+
+// La page coupe de la gazette : tirs au but, et la suite du parcours
+function bilanCoupe(m) {
+  const t = m.tab, ligneTab = l => l.map(x => `<i class="tab-${x.but ? 'but' : 'rate'}" title="${esc(x.nom)}">${x.but ? '●' : '○'}</i>`).join('');
+  const tab = t ? `<section class="gz-notes tab-coupe"><h2>TIRS AU BUT · ${t.nous}-${t.eux}</h2><div class="tab-l"><span>RIOZ</span>${ligneTab(t.serie.nous)}</div><div class="tab-l"><span>${esc(clubParId(m.adv, P).court)}</span>${ligneTab(t.serie.eux)}</div>${t.arrets ? `<p class="texte">${t.arrets} arrêt${t.arrets > 1 ? 's' : ''} de Cognard dans la séance.</p>` : ''}</section>` : '';
+  let suite;
+  if (P.coupe.gagnee) suite = `<section class="carte coupe-gagnee"><p class="surtitre">COUPE DE FRANCE RÉGIONALE</p><p class="texte"><b>Rioz remporte la Coupe de France régionale !</b> Le trophée rentre au gymnase du collège, et toute la vallée de l’Ognon fait la fête.</p></section>`;
+  else if (!m.gagne) suite = `<section class="carte"><p class="surtitre">COUPE DE FRANCE · ${esc(m.tour.toUpperCase())}</p><p class="texte">L’aventure s’arrête là. Rioz peut maintenant se concentrer sur le championnat.</p></section>`;
+  else suite = `<section class="carte accent-orange"><p class="surtitre rouge">QUALIFIÉ · ${esc(m.suivant.tour.toUpperCase())}</p><p class="texte">${m.suivant.memeJour ? 'Pas le temps de souffler : le match suivant a lieu dans la foulée, contre' : 'Le tirage est tombé : Rioz affrontera'} <b>${esc(clubParId(m.suivant.adv, P).nom)}</b>${m.suivant.memeJour ? '. Pense à faire tourner.' : '.'}</p></section>`;
+  return tab + suite;
 }
 
 // ---------- Effectif : forme, stats, progression ----------
@@ -210,8 +232,18 @@ function ecranClassement(vue) {
       .sort((a, b) => b.buts - a.buts).slice(0, 12);
     corps = l.map((b, i) => `<div class="res buteur${b.rioz ? ' rioz' : ''}"><b>${i + 1}</b><span>${esc(b.nom)} <small>${esc(b.club)}</small></span><b>${b.buts}</b></div>`).join('');
   }
-  coquille('classement', `<p class="surtitre">HONNEUR · POULE A · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}</p>
-    <div class="seg" id="cl-vue">${[['classement', 'Classement'], ['resultats', 'Résultats'], ['buteurs', 'Buteurs']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
+  if (vue === 'coupe') {
+    const c = P.coupe, faits = c.parcours.map(x => {
+      const t = TOURS_COUPE.find(k => k.id === x.tour);
+      if (x.exempt) return `<div class="res coupe-l"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">exempté</span><b></b></div>`;
+      return `<div class="res coupe-l ${x.gagne ? 'gagne' : 'perdu'}"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">${blason(x.adv, 20)}${esc(clubParId(x.adv, P).ville)}</span><b>${x.score[0]} - ${x.score[1]}${x.tab ? `<small> tab ${x.tab[0]}-${x.tab[1]}</small>` : ''}</b></div>`;
+    }).join('');
+    const prochain = !c.elimine && !c.gagnee && tourCoupe(P) ? `<div class="res coupe-l prochain"><span class="ct">${esc(nomTour(tourCoupe(P)))}</span><span class="cadv">${blason(c.adv, 20)}${esc(clubParId(c.adv, P).ville)}</span><b>${esc(dateCourte(tourCoupe(P).date))}</b></div>` : '';
+    const reste = !c.elimine && !c.gagnee ? TOURS_COUPE.slice(c.tour + 1).map(t => `<div class="res coupe-l avenir"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">${t.etape ? esc(t.etape) : 'tirage à venir'}</span><b>${esc(dateCourte(t.date))}</b></div>`).join('') : '';
+    corps = `<p class="texte">${c.gagnee ? '<b>Rioz a gagné la Coupe de France régionale.</b>' : c.elimine ? 'Rioz est éliminé.' : 'Matchs secs : en cas d’égalité, tirs au but. Aux finales de secteur et de zone, deux matchs le même jour.'}</p>${faits}${prochain}${reste}`;
+  }
+  coquille('classement', `<p class="surtitre">${vue === 'coupe' ? 'COUPE DE FRANCE RÉGIONALE' : `HONNEUR · POULE A · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}`}</p>
+    <div class="seg" id="cl-vue">${[['classement', 'Classement'], ['resultats', 'Résultats'], ['buteurs', 'Buteurs'], ['coupe', 'Coupe']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
   document.querySelectorAll('#cl-vue button').forEach(b => b.onclick = () => ecranClassement(b.dataset.v));
 }
 
@@ -240,6 +272,7 @@ function ecranFinSaison() {
   coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Prénationale' : `Rioz termine ${r}e`}</h2>
     <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
     ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget final : ${euros(P.club.budget)}.</p>` : ''}
+    <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p>
     <p class="texte">La suite de la carrière (montée, nouvelle poule, recrutement) arrive dans une prochaine étape.</p></section>`,
     '<button class="btn principal" type="button" id="recommencer">Recommencer une saison</button>');
   document.getElementById('recommencer').onclick = () => demarrerPartie(true);

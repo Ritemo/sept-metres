@@ -21,7 +21,8 @@ ok(p0.club.offres.length === 2, 'deux offres de sponsors au départ');
 // Une saison sans rien dépenser : les comptes restent sains
 const p1 = saison(A.nouvellePartie(11));
 ok(p1.club.budget > p0.club.budget, `saison sans dépense : ${p0.club.budget} € → ${p1.club.budget} €`);
-ok(p1.club.frequentation.length === 11 && p1.club.frequentation.every(n => n <= A.capacite(p1)), `11 matchs à domicile, affluence moyenne ${Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / 11)}`);
+const domCoupe = p1.coupe.parcours.filter(x => x.dom === true && !x.exempt).length;
+ok(p1.club.frequentation.length === 11 + domCoupe && p1.club.frequentation.every(n => n <= A.capacite(p1)), `11 matchs à domicile (+${domCoupe} en coupe), affluence moyenne ${Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / p1.club.frequentation.length)}`);
 ok(p1.club.reputation > 35, `la réputation monte avec les victoires : ${Math.round(p1.club.reputation)}`);
 ok(p1.bilanClub && typeof p1.bilanClub.prime === 'number', `fin de saison : prime d’objectif ${p1.bilanClub.prime} €`);
 

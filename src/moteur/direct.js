@@ -274,7 +274,7 @@ function gazette(m) {
   else if (d === 0) titre = `Rioz et ${adv} se quittent dos à dos`;
   else if (d >= -2) titre = `Rioz tombe de peu face à ${adv}`;
   else titre = `Soirée difficile pour Rioz face à ${adv}`;
-  const debut = d > 0 && m.pireEcart2 <= -3 ? `Mené de ${-m.pireEcart2} buts en deuxième mi-temps, le Pays Riolais s’impose` : d > 0 ? 'Le Pays Riolais l’emporte' : d === 0 ? 'Le Pays Riolais partage les points' : 'Le Pays Riolais s’incline';
+  const debut = d > 0 && m.pireEcart2 <= -3 ? `Mené de ${-m.pireEcart2} buts en deuxième mi-temps, le Pays Riolais s’impose` : d > 0 ? 'Le Pays Riolais l’emporte' : d === 0 ? (m.coupe ? 'Le Pays Riolais arrache le nul' : 'Le Pays Riolais partage les points') : 'Le Pays Riolais s’incline';
   const merite = !heros ? '' : d < 0 ? (heros.j.moi ? `malgré un ${heros.j.nom} intraitable` : `malgré ${heros.j.nom} (${heros.ligne})`) : heros.j.moi ? `grâce à un ${heros.j.nom} intraitable` : `porté par ${heros.j.nom} (${heros.ligne})`;
   let chapeau = `${debut} ${a}-${b}${merite ? ' ' + merite : ''}.`;
   const dec = m.journal[m.journal.length - 1];

@@ -520,3 +520,16 @@ body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%
 .case-but { border: none; border-radius: 8px; background: rgba(45,107,181,0.08); min-height: 44px; transition: background 120ms; touch-action: manipulation; }
 .case-but.cible { background: radial-gradient(circle, #fff 0 34%, #14202E 35% 38%, #FF7A1A 39% 60%, transparent 61%); }
 .case-but.bon { background: rgba(47,163,94,0.55); } .case-but.rate { background: rgba(217,83,79,0.45); }
+
+/* ---------- Coupe de France ---------- */
+.logo-club.logo-mono { display: inline-flex; align-items: center; justify-content: center; background: #fff; color: #0b1119; font-weight: 800; letter-spacing: -0.02em; border-radius: 24%; box-shadow: 0 1px 3px rgba(11,17,25,0.25); vertical-align: middle; }
+.tag-coupe { display: inline-block; padding: 1px 6px; border-radius: 4px; background: #D7262E; color: #fff; font-weight: 800; letter-spacing: 0.02em; }
+.tab-coupe .tab-l { display: flex; align-items: center; gap: 6px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.tab-coupe .tab-l span { min-width: 72px; font-weight: 700; }
+.tab-coupe .tab-l i { font-style: normal; font-size: 18px; line-height: 1; }
+.tab-coupe .tab-but { color: #1e8e5a; } .tab-coupe .tab-rate { color: #D7262E; }
+.coupe-l { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; align-items: center; }
+.coupe-l .ct { font-weight: 700; } .coupe-l .cadv { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.coupe-l b small { font-weight: 500; opacity: 0.7; } .coupe-l.perdu b { color: #D7262E; } .coupe-l.avenir { opacity: 0.6; }
+.coupe-l.prochain { outline: 2px solid var(--orange, #FF7A1A); outline-offset: -2px; border-radius: 8px; }
+.coupe-gagnee { border: 2px solid #f5c400; }

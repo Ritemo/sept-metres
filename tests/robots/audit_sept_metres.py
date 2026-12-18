@@ -113,6 +113,14 @@ with sync_playwright() as p:
             pg.click(f'[data-nav="{o}"]'); pg.wait_for_timeout(250); total += regarde('onglet_' + o)
         pg.click('[data-nav="classement"]'); pg.click('[data-v="resultats"]'); total += regarde('classement_resultats'); pg.click('[data-v="buteurs"]'); total += regarde('classement_buteurs')
         pg.click('[data-nav="effectif"]'); pg.click('.eff[data-id="r2"]'); pg.wait_for_timeout(250); total += regarde('fiche_joueur')
+        # Coupe de France : semaine de coupe, préparation, bilan avec tirs au but, parcours, puis deux matchs le même jour
+        pg.evaluate("()=>{ let g = 0; while (!matchDuWeekend(P).coupe && g++ < 80) { if (P.jour === 4) appliquerMatch(P, simulerMatchRioz(P)); jourSuivant(P); } sauver(); ecranSemaine(); }")
+        pg.wait_for_selector('.tag-coupe'); total += regarde('coupe_semaine')
+        pg.evaluate("()=>{ while (P.jour < 3) jourSuivant(P); ecranPrepa(); }"); total += regarde('coupe_preparation')
+        pg.evaluate("()=>{ jourSuivant(P); const d = simulerMatchRioz(P); d.score = [27, 27]; appliquerMatch(P, d); sauver(); ecranBilan(); }"); pg.wait_for_timeout(200); total += regarde('coupe_bilan_tirs_au_but')
+        pg.evaluate("()=>ecranClassement('coupe')"); total += regarde('coupe_parcours')
+        pg.evaluate("()=>{ if (P.coupe.elimine) { P.coupe.elimine = false; P.coupe.tour++; tirerAdversaire(P); } let g = 0; while (!(matchDuWeekend(P).coupe && matchDuWeekend(P).tour.id === 't16') && g++ < 200) { if (P.jour === 4) { const d = simulerMatchRioz(P); if (matchDuWeekend(P).coupe) d.score = [30, 24]; appliquerMatch(P, d); } jourSuivant(P); } while (P.jour < 4) jourSuivant(P); const d = simulerMatchRioz(P); d.score = [29, 25]; appliquerMatch(P, d); ecranBilan(); }")
+        total += regarde('coupe_bilan_enchainer'); pg.click('#suite'); pg.wait_for_selector('.tag-coupe'); total += regarde('coupe_deuxieme_match')
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)

@@ -17,7 +17,7 @@ const n0 = A.noteGardien(p);
 // Une saison complète : 2 séances par semaine, match simulé, bilan
 const themes = Object.keys(A.SEANCES);
 let semaines = 0;
-while (!p.finie && semaines < 30) {
+while (!p.finie && semaines < 40) {
   semaines++;
   A.jourSuivant(p); A.faireSeance(p, themes[semaines % themes.length], 0.7); A.jourSuivant(p); A.faireSeance(p, themes[(semaines + 3) % themes.length], 0.6);
   A.jourSuivant(p); A.jourSuivant(p);
