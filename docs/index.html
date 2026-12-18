@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B1A17">
+<title>Sept Mètres</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Sept Mètres : direction « Parquet de salle » */
+:root {
+  --parquet: #EFD9B2; --parquet-2: #EAD2A8; --zone: #1F5FBF; --orange: #FF7A1A;
+  --noir: #1B1A17; --ligne: #FBF7EF; --brun: #5B4A33;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --titre: 'Oswald', 'Arial Narrow', sans-serif; --texte: 'Inter', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--texte); color: var(--noir);
+  background: repeating-linear-gradient(90deg, var(--parquet) 0 64px, var(--parquet-2) 64px 128px);
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+#app { min-height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+.bandeau { background: var(--noir); color: var(--ligne); padding: calc(14px + env(safe-area-inset-top)) 20px 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.bandeau .club { font-family: var(--titre); font-weight: 600; font-size: 17px; letter-spacing: 0.06em; }
+.bandeau .saison { font-size: 13px; color: #CFC6B4; }
+.liseré { height: 6px; background: #E8590C; }
+.accueil { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 28px 20px; text-align: center; }
+.accueil img { width: 132px; height: 132px; border-radius: 30px; box-shadow: 0 1px 0 #D9BF92, 0 10px 28px rgba(27,26,23,0.16); }
+.accueil h1 { margin: 0; font-family: var(--titre); font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: -0.01em; text-transform: uppercase; }
+.accueil p { margin: 0; font-size: 16px; line-height: 1.45; color: #4A3F30; max-width: 32ch; }
+.actions { padding: 0 20px calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.btn { min-height: 56px; border: none; border-radius: 14px; font-family: var(--titre); font-weight: 700; font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 160ms var(--ease-out); }
+.btn:active { transform: scale(0.97); }
+.btn.principal { background: var(--noir); color: var(--ligne); }
+.btn.second { background: var(--ligne); color: var(--noir); }
+.btn[disabled] { opacity: 1; cursor: default; }
+.btn[disabled]:active { transform: none; }
+.btn .bientot { font-family: var(--texte); font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: none; padding: 3px 8px; border-radius: 999px; background: var(--orange); color: var(--noir); }
+.version { text-align: center; font-size: 12px; color: var(--brun); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+// Socle de Sept Mètres. Toutes les clés de stockage commencent par « sept-metres- » :
+// elles ne se mélangent jamais avec celles de Carton Plein (même site, même navigateur).
+const SM_PREFIXE = 'sept-metres-';
+const smLire = (cle, defaut = null) => { try { const v = localStorage.getItem(SM_PREFIXE + cle); return v === null ? defaut : JSON.parse(v); } catch (e) { return defaut; } };
+const smEcrire = (cle, valeur) => { try { localStorage.setItem(SM_PREFIXE + cle, JSON.stringify(valeur)); } catch (e) { } };
+// Retour haptique : une impulsion courte et légère, seulement sur un but ou un arrêt (jamais de série)
+const smVibrer = () => { try { if (!matchMedia('(prefers-reduced-motion: reduce)').matches && navigator.vibrate) navigator.vibrate(10); } catch (e) { } };
+
+// Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
+const VERSION_SM = 'v1';
+function afficherAccueil() {
+  document.getElementById('app').innerHTML = `
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Saison 1 · Honneur</span></header>
+    <div class="liseré"></div>
+    <main class="accueil">
+      <img src="icone.svg" alt="">
+      <h1>Sept Mètres</h1>
+      <p>Entraîne Rioz de l’Honneur jusqu’à la Starligue.</p>
+    </main>
+    <div class="actions">
+      <button class="btn principal" type="button" disabled>Jouer un match <span class="bientot">bientôt</span></button>
+      <button class="btn second" type="button" disabled>Carrière <span class="bientot">bientôt</span></button>
+    </div>
+    <div class="version">Sept Mètres ${VERSION_SM}</div>`;
+}
+
+afficherAccueil();
+// Appli installable seulement sur le site du jeu (GitHub Pages), pas dans l'aperçu claude.ai
+if ('serviceWorker' in navigator && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

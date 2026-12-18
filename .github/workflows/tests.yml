@@ -1,0 +1,24 @@
+# Vérifie le jeu à chaque envoi sur GitHub.
+name: tests
+on: [push, workflow_dispatch]
+jobs:
+  verif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Le jeu publié correspond bien aux sources
+        run: |
+          python3 build.py
+          git diff --exit-code docs || (echo "docs/ n'est pas à jour : lancer python3 build.py puis renvoyer" && exit 1)
+      - name: Règles
+        run: node tests/sept_metres.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit des textes (écran étroit, police agrandie)
+        run: |
+          pip install playwright >/dev/null && python3 -m playwright install --with-deps chromium >/dev/null
+          python3 tests/robots/audit_sept_metres.py 360 1.15
+          python3 tests/robots/audit_sept_metres.py 390 1

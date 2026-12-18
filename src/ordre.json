@@ -1,0 +1,4 @@
+{
+  "moteur": ["moteur/base.js"],
+  "ecrans": ["ecrans/accueil.js"]
+}
