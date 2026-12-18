@@ -54,7 +54,7 @@ function ajusterDirect(m, p, iAtt, j, placee) {
   const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
   const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
   p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
-  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01;
+  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01 * (m.domicile === false ? -1 : 1); // avantage du terrain
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
@@ -174,7 +174,7 @@ function avancerDirect(m) {
   // un temps fort après une récupération de Rioz (arrêt de ton gardien ou ballon perdu par eux)
   const recup = iAtt === 1 && (e.type === 'arret' || e.type === 'perte');
   if (recup && m.tempsForts < 2 && m.t - m.dernierTF > 900 && m.t > 300) {
-    const p = m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16;
+    const p = Math.min(0.9, (m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16) * (m.bonusTF || 1)); // un gardien bon relanceur en provoque davantage
     if (m.alea() < p) {
       const ailier = auPoste(m.dom, m.alea() < 0.5 ? 'AG' : 'AD'), gb = auPoste(m.dom, 'GB');
       m.attente = { type: 'tf', ailier: ailier.id, relanceur: gb.id, vol: e.type === 'perte', contexte: e.type === 'arret' ? `${gb.nom} arrête et relance, ${ailier.nom} part seul à l’aile` : `Ballon volé, ${ailier.nom} part seul à l’aile` };

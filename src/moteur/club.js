@@ -1,0 +1,270 @@
+// Le club et la saison, sans affichage : l'effectif réel de Rioz, la progression de tous les joueurs,
+// ton gardien en détail (attributs, niveaux, talents), la semaine, l'entraînement, le calendrier réel,
+// les autres matchs simulés, le classement et la sauvegarde.
+
+// Postes à Rioz : provisoires (les feuilles de match ne les donnent pas), à corriger par Mathieu
+const POSTES_RIOZ = {
+  'Côme Bangoura': 'ARG', 'Maxence Pourchet': 'ARG', 'Léonis Monnot': 'ARD', 'Sacha Burgerey': 'ARD', 'Paul Poinsenot': 'DC', 'Eddy Galimard': 'DC',
+  'Grégoire Gelebart': 'AG', 'Louis Ferrand': 'AG', 'Paul Burgerey': 'AD', 'Benjamin Saillard': 'AD', 'Lucas Bonfils': 'PIV', 'Mathieu Revoy': 'PIV'
+};
+const ORDRE_POSTES = ['ARG', 'ARD', 'DC', 'AG', 'AD', 'PIV'];
+const POSTES_CHAMP = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
+const JOURS = [
+  { c: 'LUN', nom: 'Lundi', etape: 'club', court: 'Club' }, { c: 'MAR', nom: 'Mardi', etape: 'entr', court: 'Entr.' }, { c: 'JEU', nom: 'Jeudi', etape: 'entr', court: 'Entr.' },
+  { c: 'VEN', nom: 'Vendredi', etape: 'prepa', court: 'Prépa' }, { c: 'SAM', nom: 'Samedi', etape: 'match', court: 'Match' }, { c: 'DIM', nom: 'Dimanche', etape: 'bilan', court: 'Bilan' }
+];
+const NB_JOURNEES = 22, POINTS = { V: 3, N: 2, D: 1 }; // barème FFHandball
+
+// ---------- Ton gardien : attributs, niveaux, talents ----------
+const ATTR_GB = {
+  reflexes: { nom: 'Réflexes', poids: 0.3, aide: 'Les tirs de près et les rebonds.' },
+  placement: { nom: 'Placement', poids: 0.25, aide: 'Fermer les angles, surtout sur les tirs de loin.' },
+  sorties: { nom: 'Sorties', poids: 0.12, aide: 'Les face-à-face, les ailiers et les contre-attaques adverses.' },
+  mental: { nom: 'Mental', poids: 0.13, aide: 'Rester solide quand l’autre équipe enchaîne.' },
+  sept: { nom: 'Jets de 7 m', poids: 0.1, aide: 'Lire le tireur sur penalty.' },
+  relance: { nom: 'Relance', poids: 0.1, aide: 'Lancer les contre-attaques après un arrêt.' }
+};
+const TALENTS = {
+  2: [{ id: 'chat', nom: 'Réflexes de chat', aide: '+4 en réflexes.', attr: { reflexes: 4 } }, { id: 'relanceur', nom: 'Relanceur', aide: 'Plus de contre-attaques après tes arrêts.', relance: 1.4 }],
+  3: [{ id: 'lecteur', nom: 'Lecteur de 7 m', aide: '+6 aux jets de 7 m.', attr: { sept: 6 } }, { id: 'mur', nom: 'Le mur', aide: '+3 en placement, +2 en mental.', attr: { placement: 3, mental: 2 } }],
+  4: [{ id: 'leader', nom: 'Leader de défense', aide: 'Toute ta défense gagne 2 points.', defense: 2 }, { id: 'sorties', nom: 'Sorties kamikazes', aide: '+5 en sorties.', attr: { sorties: 5 } }],
+  5: [{ id: 'sangfroid', nom: 'Sang-froid', aide: '+5 en mental.', attr: { mental: 5 } }, { id: 'catapulte', nom: 'Catapulte', aide: '+4 en relance, et encore plus de contre-attaques.', attr: { relance: 4 }, relance: 1.25 }],
+  6: [{ id: 'capitaine', nom: 'Capitaine', aide: 'Forme de l’équipe meilleure après une victoire.', capitaine: 1 }, { id: 'pieuvre', nom: 'La pieuvre', aide: '+3 en réflexes et en placement.', attr: { reflexes: 3, placement: 3 } }]
+};
+const xpNiveau = n => 250 + 150 * n; // XP pour passer du niveau n au suivant
+const talentsMoi = p => p.moi.talents.map(id => Object.values(TALENTS).flat().find(t => t.id === id)).filter(Boolean);
+function attrMoi(p, a) { return Math.min(99, p.moi.attrs[a] + talentsMoi(p).reduce((s, t) => s + ((t.attr || {})[a] || 0), 0)); }
+const noteGardien = p => Math.round(Object.keys(ATTR_GB).reduce((s, a) => s + attrMoi(p, a) * ATTR_GB[a].poids, 0));
+function gagnerXpMoi(p, xp) {
+  const m = p.moi, montees = []; m.xp += Math.round(xp);
+  while (m.xp >= xpNiveau(m.niveau)) {
+    m.xp -= xpNiveau(m.niveau); m.niveau++; m.points += 3; montees.push(m.niveau);
+    if (TALENTS[m.niveau]) m.talentAChoisir = m.niveau;
+  }
+  return montees;
+}
+function repartirPoint(p, a) { const m = p.moi; if (!m.points || !ATTR_GB[a] || m.attrs[a] >= 95) return false; m.attrs[a]++; m.points--; return true; }
+function choisirTalent(p, id) {
+  const m = p.moi, choix = TALENTS[m.talentAChoisir]; if (!choix) return false;
+  const t = choix.find(x => x.id === id); if (!t) return false;
+  m.talents.push(id); m.talentAChoisir = null; return true;
+}
+
+// ---------- Tous les joueurs progressent ----------
+function bruitNom(s, a) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % (2 * a + 1) - a; }
+function nouveauJoueur(src, id, poste, num) {
+  const cle = src.prenom + ' ' + src.nom, base = Math.max(src.att || 0, src.def);
+  return {
+    id, prenom: src.prenom, nom: src.nom, num, poste, gb: !!src.gb, att: src.att || 30, def: src.def, phy: 58 + bruitNom(cle + 'p', 8),
+    pot: Math.min(90, base + 6 + Math.abs(bruitNom(cle + 'pot', 6))), xp: { att: 0, def: 0, phy: 0 }, forme: 55, fatigue: 0,
+    saison: { m: 0, buts: 0, tirs: 0, excl: 0, arrets: 0, notes: [] }
+  };
+}
+// XP d'entraînement ou de match : 100 XP font 1 point, jusqu'au potentiel du joueur
+function gagnerXp(j, attr, xp) {
+  if (j[attr] >= j.pot) return 0;
+  j.xp[attr] += xp; let n = 0;
+  while (j.xp[attr] >= 100 && j[attr] < j.pot) { j.xp[attr] -= 100; j[attr]++; n++; }
+  return n;
+}
+// État du moment : vient de la forme (derniers matchs, entraînement) et de la fatigue
+function etatJoueur(j) {
+  if (j.fatigue >= 45) return { cle: 'fatigue', nom: 'FATIGUÉ', effet: `−${Math.round(j.fatigue * 0.6)} % d’énergie au coup d’envoi` };
+  if (j.forme >= 75) return { cle: 'feu', nom: 'EN FEU', effet: '+5 à ses notes samedi' };
+  if (j.forme >= 62) return { cle: 'confiance', nom: 'EN CONFIANCE', effet: '+2 à ses notes samedi' };
+  if (j.forme < 38) return { cle: 'doute', nom: 'EN DOUTE', effet: '−4 à ses notes samedi' };
+  return { cle: 'normal', nom: 'NORMAL', effet: 'aucun effet' };
+}
+const bonusForme = j => j.forme >= 75 ? 5 : j.forme >= 62 ? 2 : j.forme < 38 ? -4 : 0;
+
+// ---------- Une nouvelle partie ----------
+function nouvellePartie(graine) {
+  const rioz = POULE_HON.clubs.find(c => c.id === 'rioz'), joueurs = [];
+  let num = 2;
+  for (const src of rioz.joueurs) {
+    const cle = src.prenom + ' ' + src.nom;
+    if (src.gb) { const moi = /Cognard/.test(src.nom); joueurs.push(Object.assign(nouveauJoueur(src, moi ? 'moi' : 'gb2', 'GB', moi ? 1 : 12), { moi })); continue; }
+    const n = num === 12 ? ++num : num; num = n + 1;
+    joueurs.push(nouveauJoueur(src, 'r' + n, POSTES_RIOZ[cle] || ORDRE_POSTES[joueurs.length % 6], n));
+  }
+  const gbSrc = rioz.joueurs.find(s => s.gb && /Cognard/.test(s.nom)), b = gbSrc ? gbSrc.def : 70;
+  const p = {
+    v: 1, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
+    moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
+    compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
+    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false
+  };
+  for (const c of POULE_HON.clubs) p.classement[c.id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
+  compoParDefaut(p);
+  return p;
+}
+const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
+const valeurJour = j => (j.att + j.def) / 2 + bonusForme(j) - j.fatigue / 8;
+function compoParDefaut(p) {
+  for (const poste of [...POSTES_CHAMP, 'GB']) {
+    const l = p.joueurs.filter(j => j.poste === poste).sort((a, b) => (b.moi - a.moi) || valeurJour(b) - valeurJour(a));
+    if (l[0]) p.compo.titulaires[poste] = l[0].id;
+  }
+}
+function changerTitulaire(p, poste, id) { const j = joueurParId(p, id); if (!j || j.poste !== poste) return false; p.compo.titulaires[poste] = id; return true; }
+
+// ---------- Équipes du match (moteur) ----------
+// Rioz : notes du jour (forme, fatigue, talents), compo choisie le vendredi ; ton gardien joue avec sa note détaillée
+function equipeRiozMatch(p) {
+  const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), tit = new Set(Object.values(p.compo.titulaires));
+  const joueurs = p.joueurs.map(j => ({
+    id: j.id, nom: j.nom, num: j.num, poste: j.poste, moi: !!j.moi, titulaire: tit.has(j.id), energieDepart: Math.round(100 - j.fatigue * 0.6),
+    att: j.att + bonusForme(j), def: j.moi ? noteGardien(p) + bonusForme(j) : j.def + bonusForme(j) + (j.poste !== 'GB' ? lead : 0)
+  }));
+  return { nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
+}
+// Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
+function equipeClub(id) {
+  const c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+  const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
+  tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att, def: s.def, titulaire: i < 6 }));
+  gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def, titulaire: i === 0 }));
+  if (!gbs.length) joueurs.push({ id: id + 'g0', nom: 'Gardien', num: 1, poste: 'GB', att: 30, def: c.niveau, titulaire: true });
+  return { nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
+}
+const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
+function matchDeLaJournee(p, j) {
+  j = j || p.journee;
+  const m = POULE_HON.calendrier.find(x => x[0] === j && (x[2] === 'rioz' || x[3] === 'rioz'));
+  if (!m) return null;
+  const domicile = m[2] === 'rioz', adv = domicile ? m[3] : m[2];
+  return { j, date: m[1], domicile, adv, club: clubPoule(adv) };
+}
+// Un match en direct de la journée, prêt à jouer
+function preparerMatch(p) {
+  const mj = matchDeLaJournee(p), d = nouveauDirect(equipeRiozMatch(p), equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
+  d.domicile = mj.domicile; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
+  d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
+  for (const j of d.dom.joueurs) j.energie = j.energieDepart;
+  return d;
+}
+
+// ---------- Classement et autres matchs ----------
+function enregistrerResultat(p, j, dom, ext, sd, se) {
+  p.resultats.push({ j, dom, ext, sd, se });
+  const maj = (id, pour, contre) => {
+    const c = p.classement[id], r = pour > contre ? 'V' : pour === contre ? 'N' : 'D';
+    c.J++; c[r]++; c.BP += pour; c.BC += contre; c.Pts += POINTS[r]; c.forme = c.forme.concat(r).slice(-5);
+  };
+  maj(dom, sd, se); maj(ext, se, sd);
+}
+function classementTrie(p) {
+  return Object.entries(p.classement).map(([id, c]) => Object.assign({ id, club: clubPoule(id) }, c))
+    .sort((a, b) => b.Pts - a.Pts || (b.BP - b.BC) - (a.BP - a.BC) || b.BP - a.BP);
+}
+const rangRioz = p => classementTrie(p).findIndex(c => c.id === 'rioz') + 1;
+function simulerAutresMatchs(p, j) {
+  POULE_HON.calendrier.filter(x => x[0] === j && x[2] !== 'rioz' && x[3] !== 'rioz').forEach((x, k) => {
+    const dom = equipeClub(x[2]), ext = equipeClub(x[3]), m = simulerMatch(dom, ext, (p.graine + p.saison * 7919 + j * 101 + k) >>> 0);
+    enregistrerResultat(p, j, x[2], x[3], m.score[0], m.score[1]);
+    for (const [i, eq] of [[0, dom], [1, ext]]) for (const jo of eq.joueurs) {
+      const s = m.stats[jo.id]; if (!s || !s.buts) continue;
+      const cle = (i ? x[3] : x[2]) + ':' + jo.nom, b = p.buteurs[cle] || (p.buteurs[cle] = { nom: jo.nom, club: i ? x[3] : x[2], buts: 0 });
+      b.buts += s.buts;
+    }
+  });
+}
+// Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
+function chancesTitre(p) {
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= p.journee), niv = id => id === 'rioz' ? 58 + (rangRioz(p) <= 2 ? 1 : 0) + bonusEquipe(p) : clubPoule(id).niveau;
+  const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
+  for (let n = 0; n < 300; n++) {
+    const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
+    for (const x of restants) {
+      const e = niv(x[2]) + 1 - niv(x[3]), pv = 1 / (1 + Math.exp(-e / 4)), r = alea();
+      if (r < pv * 0.92) { pts[x[2]] += 3; pts[x[3]] += 1; } else if (r < pv * 0.92 + 0.08) { pts[x[2]] += 2; pts[x[3]] += 2; } else { pts[x[2]] += 1; pts[x[3]] += 3; }
+    }
+    if (Object.keys(pts).every(id => id === 'rioz' || pts[id] < pts.rioz)) premier++;
+  }
+  return Math.round(premier / 3);
+}
+const bonusEquipe = p => { const f = p.joueurs.filter(j => !j.gb); return f.reduce((s, j) => s + (j.att + j.def) / 2, 0) / f.length - 62 + bonusForme({ forme: f.reduce((s, j) => s + j.forme, 0) / f.length }); };
+
+// ---------- Après le match de Rioz ----------
+function appliquerMatch(p, d) {
+  const mj = matchDeLaJournee(p), [r, a] = d.score, notes = notesMatch(d), parId = {};
+  notes.forEach(n => { parId[n.j.id] = n.note; });
+  enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  const gagne = r > a, capitaine = talentsMoi(p).some(t => t.capitaine), progres = [];
+  for (const j of p.joueurs) {
+    const mjo = d.dom.joueurs.find(x => x.id === j.id), s = d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 }, joue = mjo && (mjo.titulaire || mjo.energie < mjo.energieDepart - 1 || s.tirs || s.arrets);
+    if (joue) {
+      j.saison.m++; j.saison.buts += s.buts; j.saison.tirs += s.tirs; j.saison.arrets += s.arrets; j.saison.excl += d.exclusions[j.id] || 0;
+      if (j.gb) j.saison.enc = (j.saison.enc || 0) + (d.encaisses[j.id] || 0);
+      if (parId[j.id]) j.saison.notes.push(+parId[j.id].toFixed(1));
+      j.fatigue = Math.min(90, j.fatigue + Math.max(6, (mjo.energieDepart - mjo.energie) * 0.35));
+      const n = parId[j.id] || 6, cible = 50 + (n - 6) * 14 + (gagne ? 5 : -3) + (gagne && capitaine ? 6 : 0);
+      j.forme = Math.round(j.forme * 0.55 + cible * 0.45);
+      if (!j.gb) { const g = gagnerXp(j, 'att', 14 + s.buts * 4) + gagnerXp(j, 'def', 12); if (g) progres.push({ j, attr: 'match', n: g }); }
+      else if (!j.moi) gagnerXp(j, 'def', 20);
+    } else j.forme = Math.round(j.forme * 0.8 + 50 * 0.2);
+  }
+  const montees = gagnerXpMoi(p, d.xp);
+  simulerAutresMatchs(p, mj.j);
+  const g = gazette(d);
+  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
+  p.jour = 5; // dimanche : le bilan
+  return p.dernierMatch;
+}
+// Simuler le match sans le jouer (le samedi peut se passer)
+function simulerMatchRioz(p) {
+  const d = preparerMatch(p);
+  while (!d.fini) { avancerDirect(d); if (d.attente) { if (d.attente.type === 'mitemps') reprendre(d); else if (d.attente.type === 'tf') resoudreTF(d, d.alea() < 0.5); else choisirSituation(d, 0); } }
+  return d;
+}
+
+// ---------- La semaine et l'entraînement ----------
+const SEANCES = {
+  tir: { nom: 'Tirs', aide: 'Précision et puissance : l’attaque progresse.', jeu: 'lucarnes', qui: 'champ', attrs: ['att'], fatigue: 10 },
+  defense: { nom: 'Défense', aide: 'Glissements et duels : la défense progresse.', jeu: 'glissements', qui: 'champ', attrs: ['def'], fatigue: 12 },
+  physique: { nom: 'Physique', aide: 'Navettes : endurance, moins de fatigue en match.', jeu: 'navettes', qui: 'champ', attrs: ['phy'], fatigue: 18 },
+  tactique: { nom: 'Tactique', aide: 'Enchaînements : un peu d’attaque et de défense.', jeu: 'enchainements', qui: 'champ', attrs: ['att', 'def'], fatigue: 6 },
+  contre: { nom: 'Contre-attaque', aide: 'Les ailiers en attaque, ta relance.', jeu: 'contre', qui: 'ailiers', attrs: ['att'], gb: ['relance'], fatigue: 12 },
+  gardien: { nom: 'Gardiens', aide: 'Réflexes et placement de tes gardiens.', jeu: 'reflexes', qui: 'gardiens', gb: ['reflexes', 'placement'], fatigue: 8 },
+  septm: { nom: 'Jets de 7 m', aide: 'Tu lis les tireurs : 7 m et mental.', jeu: 'lecture7m', qui: 'gardiens', gb: ['sept', 'mental'], fatigue: 4 },
+  recup: { nom: 'Récupération', aide: 'Étirements et soins : −25 de fatigue, pas de progrès.', jeu: null, qui: 'tous', fatigue: -25 }
+};
+// Une séance : score du mini-jeu de 0 à 1 (0,5 si la séance se fait sans jouer). Renvoie les progrès.
+function faireSeance(p, theme, score) {
+  const s = SEANCES[theme]; if (!s) return null;
+  score = Math.max(0, Math.min(1, score)); const progres = [], xp = Math.round(22 + 58 * score);
+  const concerne = j => s.qui === 'tous' || (s.qui === 'champ' && !j.gb) || (s.qui === 'gardiens' && j.gb) || (s.qui === 'ailiers' && (j.poste === 'AG' || j.poste === 'AD'));
+  for (const j of p.joueurs) {
+    if (s.qui === 'tous' || concerne(j) || (s.gb && j.moi)) j.fatigue = Math.max(0, Math.min(90, j.fatigue + s.fatigue * (j.phy >= 65 ? 0.8 : 1)));
+    if (!concerne(j)) continue;
+    if (s.attrs && !j.gb) for (const a of s.attrs) { const n = gagnerXp(j, a, xp / s.attrs.length * (0.8 + Math.abs(bruitNom(j.nom + theme + p.journee, 2)) * 0.15)); if (n) progres.push({ nom: j.nom, attr: a, n }); }
+    if (j.gb && !j.moi && s.gb) { const n = gagnerXp(j, 'def', xp * 0.6); if (n) progres.push({ nom: j.nom, attr: 'def', n }); }
+    if (theme !== 'recup') j.forme = Math.round(Math.max(20, Math.min(90, j.forme + (score - 0.5) * 12)));
+  }
+  if (s.gb) { // ton gardien : XP de niveau et progrès des attributs travaillés
+    gagnerXpMoi(p, 20 + 40 * score);
+    for (const a of s.gb) { if (p.moi.attrs[a] < 95 && score >= 0.45 && (score >= 0.75 || p.journee % 2)) { p.moi.attrs[a]++; progres.push({ nom: 'Cognard', attr: a, n: 1, moi: true }); } }
+  }
+  p.seances.push({ j: p.journee, jour: p.jour, theme, score: +score.toFixed(2) });
+  p.derniereSeance = { theme, score: +score.toFixed(2), progres };
+  return p.derniereSeance;
+}
+// Passer au jour suivant : la fatigue redescend un peu chaque jour
+function jourSuivant(p) {
+  for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - 8);
+  if (p.jour < 5) { p.jour++; return; }
+  p.jour = 0; p.journee++; p.derniereSeance = null;
+  if (p.journee > NB_JOURNEES) p.finie = true;
+  compoParDefautSiAbsent(p);
+}
+function compoParDefautSiAbsent(p) { for (const poste of [...POSTES_CHAMP, 'GB']) if (!joueurParId(p, p.compo.titulaires[poste])) { compoParDefaut(p); return; } }
+// Ce qu'on sait d'eux : leur meilleur attaquant, leur gardien, leur rang
+function rapportAdverse(p, id) {
+  const c = clubPoule(id), tri = c.joueurs.filter(j => !j.gb).sort((a, b) => b.buts / b.m - a.buts / a.m), gb = c.joueurs.find(j => j.gb), cl = classementTrie(p);
+  const r = cl.findIndex(x => x.id === id) + 1;
+  return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: r, niveau: c.niveau };
+}
+
+// ---------- Sauvegarde ----------
+const sauverPartie = p => smEcrire('partie', p);
+const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 1 ? p : null; };

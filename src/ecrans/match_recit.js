@@ -16,7 +16,7 @@ function afficherAvantMatch() {
   const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
   const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
   const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
-  M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
+  M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil'; M.fin = null;
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
   app().innerHTML = `
@@ -156,7 +156,7 @@ async function boucleMatch() {
   }
   M.boucle = false;
   await dormir(1200 / TFX);
-  if (M.d === d) afficherGazette();
+  if (M.d === d) (M.fin || afficherGazette)(d);
 }
 function animerChrono(t0, t1, delai) {
   return new Promise(res => {

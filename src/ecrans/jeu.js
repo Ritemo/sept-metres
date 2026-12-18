@@ -1,0 +1,219 @@
+// La partie : la semaine (hub), la préparation du vendredi, le bilan du dimanche,
+// l'effectif, le classement et ta fiche de gardien. Barre du bas : Semaine, Effectif, Classement, Moi.
+
+let P = null; // la partie en cours
+const virgule = (x, n = 1) => (+x).toFixed(n).replace('.', ',');
+const dateCourte = iso => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(new Date(iso + 'T12:00:00'));
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const ICONES_NAV = {
+  semaine: '<path d="M4 6h16M4 12h16M4 18h10"/>', effectif: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c.3-2.6 1.6-4.5 3-4.5 2 0 4 2 4 4.5"/>',
+  classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
+};
+function sauver() { sauverPartie(P); }
+function demarrerPartie(nouvelle) {
+  if (nouvelle || !(P = chargerPartie())) { P = nouvellePartie(Date.now() % 1e9); sauver(); }
+  ecranSemaine();
+}
+
+// ---------- Coquille : bandeau, contenu, barre du bas ----------
+function coquille(onglet, contenu, actions) {
+  const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
+  app().innerHTML = `
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · J${j} · ${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : 'saison 1'}</span></header>
+    <div class="liseré"></div>
+    <main class="jeu" id="jeu">${contenu}</main>
+    ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
+    <nav class="nav-bas">${['semaine', 'effectif', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
+}
+
+// ---------- La semaine ----------
+function ecranSemaine() {
+  if (P.finie) return ecranFinSaison();
+  const mj = matchDeLaJournee(P), c = mj.club, r = rapportAdverse(P, mj.adv), rr = rangRioz(P), jour = JOURS[P.jour], moi = P.moi;
+  const joue = P.classement.rioz.J > 0, chances = chancesTitre(P);
+  const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${x.court}</span></li>`).join('');
+  const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte"><p class="surtitre">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
+      <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
+  const club = P.jour === 0 ? `<section class="carte"><p class="surtitre">LUNDI AU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
+  const cta = {
+    club: ['Passer à mardi', () => { jourSuivant(P); sauver(); ecranSemaine(); }],
+    entr: [`${jour.nom} : choisir la séance`, ecranSeances],
+    prepa: ['Préparer le match', ecranPrepa],
+    match: ['Jouer le match', () => jouerMatchSaison()],
+    bilan: ['Voir le bilan du match', ecranBilan]
+  }[jour.etape];
+  coquille('semaine', `
+    <ol class="jours">${jours}</ol>
+    <section class="carte match-proch"><p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
+      <div class="affiche"><b>RIOZ</b><em>${mj.domicile ? 'reçoit' : 'chez'}</em><b>${esc(c.court)}</b></div>
+      <p class="texte">${joue ? `${rr}${rr === 1 ? 'er' : 'e'} contre ${r.rang}${r.rang === 1 ? 'er' : 'e'}` : 'Première journée'} · leur danger : ${esc(r.danger.prenom + ' ' + r.danger.nom)}, ${r.parMatch} buts par match</p>
+      <p class="chances"><b>${chances} %</b> de chances de finir premier</p></section>
+    ${club}${seance}
+    <button type="button" class="carte moi-mini" id="vers-moi"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
+      <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></button>`,
+    `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
+  document.getElementById('cta').onclick = cta[1];
+  document.getElementById('vers-moi').onclick = ecranMoi;
+  const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
+}
+function messageBureau(rang, joue) {
+  if (!joue) return 'Le président passe au gymnase : « Cette saison, on veut jouer les premiers rôles. Et on compte sur toi dans les buts. »';
+  if (rang === 1) return 'Le bureau est ravi : Rioz est en tête. Le président parle déjà de la montée, sans trop y croire à voix haute.';
+  if (rang <= 3) return 'Le bureau suit la course à la montée de près. Une victoire samedi et tout redevient possible.';
+  if (rang <= 8) return 'Le bureau s’inquiète un peu : le club visait mieux. Il attend une série de victoires.';
+  return 'Ambiance tendue au club. Le président te demande de réveiller l’équipe avant qu’il ne soit trop tard.';
+}
+
+// ---------- Vendredi : la préparation ----------
+const PLACES = { GB: [50, 90], AG: [10, 26], ARG: [26, 50], DC: [50, 58], ARD: [74, 50], AD: [90, 26], PIV: [50, 30] };
+function ecranPrepa() {
+  const mj = matchDeLaJournee(P), r = rapportAdverse(P, mj.adv), t = P.compo.titulaires;
+  const pions = Object.entries(PLACES).map(([poste, [x, y]]) => {
+    const j = joueurParId(P, t[poste]), e = etatJoueur(j);
+    return `<button type="button" class="pion ${e.cle}" data-poste="${poste}" style="left:${x}%;top:${y}%"><b>${j.num}</b><span>${esc(j.nom)}</span></button>`;
+  }).join('');
+  const sys = SYSTEMES[P.compo.systeme];
+  coquille('semaine', `
+    <p class="surtitre">VENDREDI · PRÉPARATION · J${mj.j}</p><h2 class="titre-ecran">Rioz contre ${esc(mj.club.ville)}</h2>
+    <div class="demi-terrain" aria-label="Composition">${pions}</div>
+    <p class="aide-compo">Touche un joueur pour le changer. Couleur : en feu, en confiance, fatigué ou en doute.</p>
+    <section class="carte"><p class="surtitre">CE QU’ON SAIT D’EUX</p><p class="texte">${r.rang ? `${r.rang}${r.rang === 1 ? 'er' : 'e'} de la poule. ` : ''}Leur danger : <b>${esc(r.danger.prenom + ' ' + r.danger.nom)}</b>, ${r.parMatch} buts par match la saison passée. Leur gardien, ${esc(r.gardien ? r.gardien.nom : 'inconnu')}, ${r.gardien && r.gardien.def >= 62 ? 'arrête beaucoup' : 'est prenable'}.</p></section>
+    <h3>Défense de départ</h3>
+    <div class="seg" id="pr-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-v="${s}" class="${s === P.compo.systeme ? 'on' : ''}">${s}</button>`).join('')}</div>
+    <p class="aide-compo">${esc(sys.nom)} : ferme ${esc(sys.fort.map(z => LECTURE_ZONE[z]).join(', '))}, laisse ${esc(sys.faible.map(z => LECTURE_ZONE[z]).join(', '))}.</p>
+    <h3>Consigne d’avant-match</h3>
+    <div class="seg" id="pr-cons">${['equilibre', 'vite', 'placee'].map(c => `<button type="button" data-v="${c}" class="${c === P.compo.consigne ? 'on' : ''}">${esc(CONSIGNES[c].nom)}</button>`).join('')}</div>`,
+    '<button class="btn principal" type="button" id="valider">Valider la compo</button>');
+  document.querySelectorAll('#pr-def button').forEach(b => b.onclick = () => { P.compo.systeme = b.dataset.v; sauver(); ecranPrepa(); });
+  document.querySelectorAll('#pr-cons button').forEach(b => b.onclick = () => { P.compo.consigne = b.dataset.v; sauver(); ecranPrepa(); });
+  document.querySelectorAll('.pion').forEach(b => b.onclick = () => ficheChoixPoste(b.dataset.poste));
+  document.getElementById('valider').onclick = () => { jourSuivant(P); sauver(); ecranSemaine(); };
+}
+function ficheChoixPoste(poste) {
+  const l = P.joueurs.filter(j => j.poste === poste).sort((a, b) => valeurJour(b) - valeurJour(a));
+  const voile = document.createElement('div'); voile.className = 'voile';
+  voile.innerHTML = `<div class="fiche"><h3>${esc(POSTES[poste])}</h3><div class="choix-liste">${l.map(j => {
+    const e = etatJoueur(j);
+    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i></span></button>`;
+  }).join('')}</div><button class="btn second" type="button" id="fermer">Fermer</button></div>`;
+  app().appendChild(voile);
+  voile.onclick = e => { if (e.target === voile) voile.remove(); };
+  document.getElementById('fermer').onclick = () => voile.remove();
+  voile.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { changerTitulaire(P, poste, b.dataset.id); sauver(); ecranPrepa(); });
+}
+
+// ---------- Samedi : le match ----------
+function jouerMatchSaison() {
+  const d = preparerMatch(P), mj = matchDeLaJournee(P);
+  M.d = d; M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
+  M.fin = dd => { appliquerMatch(P, dd); sauver(); M.fin = null; ecranBilan(); };
+  d.fil.push(ligne(d, 'tm', 'neutre', `${mj.domicile ? 'À Rioz' : 'À ' + mj.club.ville}, coup d’envoi. Touche le fil pour mettre en pause.`));
+  rendreMatch(); boucleMatch();
+}
+
+// ---------- Dimanche : le bilan ----------
+function ecranBilan() {
+  const m = P.dernierMatch; if (!m) return ecranSemaine();
+  const autres = P.resultats.filter(r => r.j === m.j && r.dom !== 'rioz' && r.ext !== 'rioz');
+  const montee = m.montees && m.montees.length ? `<section class="carte niveau-up"><p class="surtitre">MON GARDIEN</p><p class="texte"><b>Niveau ${m.montees[m.montees.length - 1]} !</b> ${pluriel(3 * m.montees.length, 'point')} à répartir${P.moi.talentAChoisir ? ' et un talent à choisir' : ''}.</p></section>` : '';
+  app().innerHTML = `
+    <header class="gz-tete"><span>LA GAZETTE DU VAL DE L’OGNON</span><span>DIMANCHE</span></header>
+    <main class="gazette">
+      <h1>${esc(m.titre)}</h1><p class="chapeau">${esc(m.chapeau)}</p>
+      <section class="gz-notes"><h2>NOTES DU MATCH</h2>${m.notes.map(n => `
+        <div class="gz-note${n.moi ? ' moi' : ''}"><b class="num">${n.num}</b><span class="qui"><strong>${esc(n.nom)}</strong> <em>${n.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${virgule(n.note)}</b></div>`).join('')}</section>
+      <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
+      ${montee}
+      <section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
+      <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>
+    </main>
+    <div class="actions"><button class="btn principal" type="button" id="suite">${P.journee >= NB_JOURNEES ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
+  document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
+}
+
+// ---------- Effectif : forme, stats, progression ----------
+function ecranEffectif() {
+  const champ = P.joueurs.filter(j => !j.gb), moi = joueurParId(P, 'moi'), jo = P.classement.rioz;
+  const chauds = P.joueurs.filter(j => etatJoueur(j).cle !== 'normal').sort((a, b) => b.forme - a.forme).slice(0, 4);
+  const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
+  const ligneJ = j => {
+    const e = etatJoueur(j);
+    return `<button type="button" class="eff" data-id="${j.id}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+      <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
+  };
+  coquille('effectif', `
+    <p class="surtitre">EFFECTIF · ${jo.J ? `APRÈS ${pluriel(jo.J, 'JOURNÉE')}` : 'AVANT LA SAISON'}</p>
+    <div class="chiffres"><div><b>${jo.J ? virgule(jo.BP / jo.J) : '0'}</b><span>buts marqués / match</span></div><div><b>${jo.J ? virgule(jo.BC / jo.J) : '0'}</b><span>buts encaissés / match</span></div><div><b>${pct} %</b><span>arrêts de Cognard</span></div></div>
+    ${chauds.length ? `<h3>Qui est chaud cette semaine</h3>${chauds.map(j => { const e = etatJoueur(j); return `<div class="chaud ${e.cle}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong> <em>${j.poste}</em><small>${esc(e.effet)}</small></span><i class="puce etat ${e.cle}">${e.nom}</i></div>`; }).join('')}` : ''}
+    <h3>L’effectif</h3>
+    ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.poste === poste).map(ligneJ).join('')).join('')}
+    <p class="aide-compo">Postes provisoires : dis-moi les vrais postes de chacun et je les corrige.</p>`);
+  document.querySelectorAll('.eff').forEach(b => b.onclick = () => ficheJoueur(b.dataset.id));
+}
+function ficheJoueur(id) {
+  const j = joueurParId(P, id); if (j.moi) return ecranMoi();
+  const e = etatJoueur(j), s = j.saison, moyenne = s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-';
+  const barre = (nom, a) => `<div class="attr"><span>${nom}</span><i class="jauge-attr"><i style="width:${j[a]}%"></i><i class="pot" style="left:${j.pot}%"></i></i><b>${j[a]}</b><small>${j.gb && a !== 'def' ? '' : Math.round(j.xp[a] || 0) + ' %'}</small></div>`;
+  const voile = document.createElement('div'); voile.className = 'voile';
+  voile.innerHTML = `<div class="fiche">
+    <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(POSTES[j.poste])} · potentiel ${j.pot}</span></div></div>
+    <p class="notes"><i class="puce etat ${e.cle}">${e.nom}</i> ${esc(e.effet)} · forme ${Math.round(j.forme)} · fatigue ${Math.round(j.fatigue)} %</p>
+    ${j.gb ? barre('Gardien', 'def') : barre('Attaque', 'att') + barre('Défense', 'def') + barre('Physique', 'phy')}
+    <p class="aide-compo">Le trait marque son potentiel. L’entraînement et les matchs remplissent la jauge d’XP : à 100 %, +1.</p>
+    <ul><li>Matchs<em>${s.m}</em></li>${j.gb ? `<li>Arrêts<em>${s.arrets}</em></li>` : `<li>Buts<em>${s.buts} sur ${s.tirs}${s.tirs ? ` (${Math.round(s.buts / s.tirs * 100)} %)` : ''}</em></li><li>Exclusions<em>${s.excl}</em></li>`}<li>Note moyenne<em>${moyenne}</em></li></ul>
+    <button class="btn second" type="button" id="fermer">Fermer</button></div>`;
+  app().appendChild(voile);
+  voile.onclick = ev => { if (ev.target === voile) voile.remove(); };
+  document.getElementById('fermer').onclick = () => voile.remove();
+}
+
+// ---------- Classement, résultats, buteurs ----------
+function ecranClassement(vue) {
+  vue = vue || 'classement';
+  const cl = classementTrie(P), j = P.classement.rioz.J;
+  let corps = '';
+  if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span>${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <p class="aide-compo"><i class="leg montee"></i> montée en Prénationale · <i class="leg descente"></i> descente</p>
+    ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
+  if (vue === 'resultats') {
+    const jj = Math.max(1, P.journee - (P.jour === 5 || P.finie ? 0 : 1)), l = P.resultats.filter(r => r.j === Math.min(jj, NB_JOURNEES));
+    corps = l.length ? `<p class="surtitre">JOURNÉE ${l[0].j}</p>${l.map(r => `<div class="res${r.dom === 'rioz' || r.ext === 'rioz' ? ' rioz' : ''}"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}` : '<p class="texte">Aucun match joué pour l’instant.</p>';
+  }
+  if (vue === 'buteurs') {
+    const l = Object.values(P.buteurs).map(b => ({ nom: b.nom, club: clubPoule(b.club).ville, buts: b.buts })).concat(P.joueurs.filter(x => !x.gb).map(x => ({ nom: x.nom, club: 'Rioz', buts: x.saison.buts, rioz: true })))
+      .sort((a, b) => b.buts - a.buts).slice(0, 12);
+    corps = l.map((b, i) => `<div class="res buteur${b.rioz ? ' rioz' : ''}"><b>${i + 1}</b><span>${esc(b.nom)} <small>${esc(b.club)}</small></span><b>${b.buts}</b></div>`).join('');
+  }
+  coquille('classement', `<p class="surtitre">HONNEUR · POULE A · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}</p>
+    <div class="seg" id="cl-vue">${[['classement', 'Classement'], ['resultats', 'Résultats'], ['buteurs', 'Buteurs']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
+  document.querySelectorAll('#cl-vue button').forEach(b => b.onclick = () => ecranClassement(b.dataset.v));
+}
+
+// ---------- Moi : ton gardien ----------
+function ecranMoi() {
+  const m = P.moi, j = joueurParId(P, 'moi'), s = j.saison, tirs = s.arrets + (s.enc || 0), tal = talentsMoi(P);
+  const attrs = Object.entries(ATTR_GB).map(([a, d]) => `<div class="attr"><span>${d.nom}<small>${esc(d.aide)}</small></span><i class="jauge-attr"><i style="width:${attrMoi(P, a)}%"></i></i><b>${attrMoi(P, a)}</b>${m.points ? `<button type="button" class="plus" data-a="${a}" aria-label="+1 ${d.nom}">+</button>` : '<span></span>'}</div>`).join('');
+  const choix = m.talentAChoisir ? `<section class="carte talent-choix"><p class="surtitre">NIVEAU ${m.talentAChoisir} · CHOISIS UN TALENT</p>${TALENTS[m.talentAChoisir].map(t => `<button type="button" class="opt" data-t="${t.id}"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></button>`).join('')}</section>` : '';
+  const prochains = Object.entries(TALENTS).filter(([n]) => +n > m.niveau).slice(0, 1).map(([n, l]) => `Au niveau ${n} : ${l.map(t => t.nom).join(' ou ')}.`).join('');
+  coquille('moi', `
+    <section class="carte carte-moi"><div class="maillot"><b>1</b></div><div><p class="surtitre">ENTRAÎNEUR-JOUEUR · GARDIEN</p><strong>Mathieu Cognard</strong><span>Niveau ${m.niveau} · note ${noteGardien(P)}</span></div></section>
+    <i class="barre-xp grande"><i style="width:${Math.round(m.xp / xpNiveau(m.niveau) * 100)}%"></i></i><p class="aide-compo">${m.xp} / ${xpNiveau(m.niveau)} XP pour le niveau ${m.niveau + 1} · les matchs et les séances de gardien en rapportent</p>
+    ${choix}
+    <h3>Mes attributs${m.points ? ` <span class="a-repartir">${pluriel(m.points, 'point')} à répartir</span>` : ''}</h3>${attrs}
+    <h3>Mes talents</h3>${tal.length ? tal.map(t => `<div class="talent"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></div>`).join('') : '<p class="texte">Aucun pour l’instant.</p>'}<p class="aide-compo">${esc(prochains)}</p>
+    <h3>Ma saison</h3><ul class="liste-st"><li>Matchs<em>${s.m}</em></li><li>Arrêts<em>${s.arrets}</em></li><li>Pourcentage d’arrêts<em>${tirs ? Math.round(s.arrets / tirs * 100) : 0} %</em></li><li>Note moyenne<em>${s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-'}</em></li></ul>`);
+  document.querySelectorAll('.plus').forEach(b => b.onclick = () => { repartirPoint(P, b.dataset.a); sauver(); ecranMoi(); });
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { choisirTalent(P, b.dataset.t); sauver(); ecranMoi(); });
+}
+
+// ---------- Fin de saison ----------
+function ecranFinSaison() {
+  const r = rangRioz(P), c = P.classement.rioz;
+  coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Prénationale' : `Rioz termine ${r}e`}</h2>
+    <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
+    <p class="texte">La suite de la carrière (montée, nouvelle poule, recrutement) arrive dans une prochaine étape.</p></section>`,
+    '<button class="btn principal" type="button" id="recommencer">Recommencer une saison</button>');
+  document.getElementById('recommencer').onclick = () => demarrerPartie(true);
+}

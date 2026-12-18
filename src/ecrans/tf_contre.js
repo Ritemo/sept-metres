@@ -144,7 +144,7 @@ async function lancerContreAttaque(opts) {
     gardien: smPioche(alea, [{ type: 'sortie', nom: 'sort vite et ouvre les bras', bon: 'lob' }, { type: 'ligne', nom: 'reste sur sa ligne', bon: 'fort' }, { type: 'etoile', nom: 'se jette en étoile', bon: 'roucoulette' }])
   });
   TF.score[1] = TF.score[0] + Math.floor(alea() * 3) - 1;
-  TF.fin = opts.fin || null;
+  TF.fin = opts.fin || null; TF.libelle = opts.libelle || 'Reprendre le match';
   if (opts.fin) Object.assign(TF, { score: opts.score.slice(), adv: opts.adv, minute: opts.minute, note: opts.ailier.note });
   const qui = opts.fin ? `Tu es ${esc(opts.ailier.nom)}, ailier ${cote < 0 ? 'gauche' : 'droit'}. ${esc(opts.relanceur)} relance` : `Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'}`;
   tfEcran(`${qui} : file à l’aile, le ballon arrive dans ton dos.`);
@@ -253,7 +253,7 @@ function finTempsFort(reussi, titre, explication) {
   tfBas(`<p class="tf-res ${reussi ? 'bon' : 'rate'}">${esc(titre)}<small>${esc(explication)}</small></p>
     <div class="tf-deux"><button class="btn principal" id="tf-re">Rejouer</button><button class="btn second" id="tf-acc">Accueil</button></div>`);
   if (TF.fin) {
-    document.querySelector('.tf-bas .tf-deux').outerHTML = '<button class="btn principal" id="tf-reprendre">Reprendre le match</button>';
+    document.querySelector('.tf-bas .tf-deux').outerHTML = `<button class="btn principal" id="tf-reprendre">${esc(TF.libelle)}</button>`;
     const f = TF.fin; TF.fin = null;
     document.getElementById('tf-reprendre').onclick = () => f(reussi);
     return;

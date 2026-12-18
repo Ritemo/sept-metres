@@ -81,6 +81,32 @@ with sync_playwright() as p:
     print('match joué jusqu’à la gazette', 'ok' if ok_gz else 'BLOQUÉ', '· temps fort joué' if tf_joue else '· pas de temps fort', '· situation' if 'sit' in vus else '· pas de situation')
     total += 0 if ok_gz else 1
     if ok_gz: total += regarde('gazette')
+    # Une semaine de la saison : lundi au club, deux séances (un mini-jeu montré, puis terminé seul), préparation, match joué, bilan, onglets
+    pg.goto(F); pg.wait_for_timeout(300); pg.click('#continuer'); pg.wait_for_selector('.jours'); total += regarde('semaine_lundi')
+    pg.click('#cta'); pg.click('#cta'); pg.wait_for_selector('.seance'); total += regarde('seances')
+    pg.click('[data-k="gardien"]'); pg.wait_for_selector('#mj-go'); total += regarde('mini_jeu_intro')
+    pg.click('#mj-go'); pg.wait_for_timeout(900); total += regarde('mini_jeu_en_cours')
+    pg.wait_for_selector('#suite', timeout=60000); total += regarde('seance_resultat'); pg.click('#suite')
+    pg.evaluate("()=>{ MJ_AUTO = true; }")
+    pg.click('#cta'); pg.click('[data-k="defense"]'); pg.click('#mj-go'); pg.wait_for_selector('#suite', timeout=20000); pg.click('#suite')
+    pg.click('#cta'); pg.wait_for_selector('.demi-terrain'); total += regarde('preparation')
+    pg.click('.pion[data-poste="PIV"]'); pg.wait_for_timeout(250); total += regarde('choix_poste'); pg.click('#fermer')
+    pg.click('#valider'); pg.wait_for_selector('#simuler'); total += regarde('semaine_samedi')
+    pg.click('#cta'); pg.wait_for_selector('#fil'); pg.evaluate("()=>{ TFX = 12; }")
+    for _ in range(3000):
+        pg.wait_for_timeout(50)
+        if pg.query_selector('.gz-tete'): break
+        if pg.query_selector('#sit'): pg.wait_for_timeout(300); pg.click('#sit .sit-opt:not([disabled])'); continue
+        if pg.query_selector('#tf-passer'): pg.click('#tf-passer'); continue
+        if pg.query_selector('#reprendre'): pg.wait_for_timeout(300); pg.click('#reprendre'); continue
+    ok_bilan = bool(pg.query_selector('.gz-tete') and pg.query_selector('#suite'))
+    print('match de championnat joué jusqu’au bilan', 'ok' if ok_bilan else 'BLOQUÉ'); total += 0 if ok_bilan else 1
+    if ok_bilan:
+        total += regarde('bilan_dimanche'); pg.click('#suite'); pg.wait_for_timeout(200)
+        for o in ('effectif', 'classement', 'moi'):
+            pg.click(f'[data-nav="{o}"]'); pg.wait_for_timeout(250); total += regarde('onglet_' + o)
+        pg.click('[data-nav="classement"]'); pg.click('[data-v="resultats"]'); total += regarde('classement_resultats'); pg.click('[data-v="buteurs"]'); total += regarde('classement_buteurs')
+        pg.click('[data-nav="effectif"]'); pg.click('.eff[data-id="r2"]'); pg.wait_for_timeout(250); total += regarde('fiche_joueur')
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)

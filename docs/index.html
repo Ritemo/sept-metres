@@ -307,6 +307,146 @@ body {
 .opt b { flex-shrink: 0; }
 .opt span { flex: 1; min-width: 0; }
 
+/* ---------- La partie : semaine, effectif, classement, moi ---------- */
+.jeu { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+.jeu h3, .mj h3 { margin: 6px 0 0; font-family: var(--titre); font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; }
+.actions-jeu { padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--fond); box-shadow: 0 -6px 14px rgba(233,238,245,0.9); }
+.nav-bas { background: var(--nuit); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+.nav-bas button { position: relative; min-height: 52px; border: none; background: transparent; color: #8A97A8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 11px var(--texte); }
+.nav-bas button.on { color: var(--led); }
+.pastille { position: absolute; top: 6px; right: calc(50% - 18px); width: 9px; height: 9px; border-radius: 50%; background: var(--but); }
+.surtitre { margin: 0; font: 700 11px var(--texte); letter-spacing: 0.1em; color: var(--brun); }
+.texte { margin: 0; font-size: 14px; line-height: 1.4; color: #3E4B5C; }
+.titre-ecran { margin: 0; font-family: var(--titre); font-size: 26px; line-height: 1.1; text-transform: uppercase; }
+.carte { background: #fff; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; border: none; text-align: left; font: inherit; color: inherit; }
+.jours { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.jours li { background: #fff; border-radius: 10px; padding: 6px 2px; text-align: center; display: flex; flex-direction: column; gap: 1px; }
+.jours b { font: 700 13px var(--titre); letter-spacing: 0.04em; }
+.jours span { font-size: 10px; color: var(--brun); }
+.jours li.fait { opacity: 0.5; }
+.jours li.auj { background: var(--orange); }
+.jours li.auj span { color: var(--noir); }
+.match-proch { background: var(--nuit); color: #fff; }
+.match-proch .surtitre { color: var(--led); }
+.match-proch .texte { color: #C9D4E2; }
+.affiche { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
+.affiche b { font: 700 30px var(--titre); color: var(--led); text-shadow: 0 0 10px rgba(255,122,26,0.45); letter-spacing: 0.03em; }
+.affiche em { font-style: normal; font-size: 13px; color: #9AA8BA; }
+.chances { margin: 0; font-size: 13px; color: #9AA8BA; }
+.chances b { font: 700 20px var(--titre); color: #7CF0A8; margin-right: 4px; }
+.carte .chances { color: var(--brun); } .carte .chances b { color: #1F7A45; }
+.moi-mini { cursor: pointer; transition: transform 160ms var(--ease-out); }
+.moi-mini:active { transform: scale(0.98); }
+.ligne-moi { display: flex; justify-content: space-between; align-items: baseline; }
+.ligne-moi b { font: 700 19px var(--titre); }
+.ligne-moi span { font-size: 13px; color: var(--brun); font-variant-numeric: tabular-nums; }
+.moi-mini small, .barre-xp + small { font-size: 12px; color: var(--brun); font-variant-numeric: tabular-nums; }
+.barre-xp { display: block; height: 8px; border-radius: 4px; background: rgba(20,32,46,0.1); overflow: hidden; }
+.barre-xp > i { display: block; height: 100%; background: var(--orange); border-radius: 4px; }
+.barre-xp.grande { height: 12px; border-radius: 6px; }
+.aide-compo { margin: 0; font-size: 12px; line-height: 1.4; color: var(--brun); }
+.demi-terrain { position: relative; aspect-ratio: 1.25; border-radius: 16px; overflow: hidden; background:
+  radial-gradient(ellipse 44% 34% at 50% 100%, #F07F2E 0 98%, #fff 98.5% 99.5%, transparent 100%),
+  radial-gradient(ellipse 66% 52% at 50% 100%, transparent 0 98.5%, rgba(255,255,255,0.75) 99% 100%, transparent 100%), var(--sol); flex-shrink: 0; }
+.pion { position: absolute; transform: translate(-50%, -50%); border: none; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; min-width: 64px; min-height: 44px; transition: transform 160ms var(--ease-out); }
+.pion b { width: 36px; height: 36px; border-radius: 50%; background: var(--noir); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 16px var(--titre); box-shadow: 0 0 0 3px #fff; }
+.pion span { font: 600 11px var(--texte); color: #fff; background: rgba(11,17,25,0.75); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+.pion.feu b { box-shadow: 0 0 0 3px #FF7A1A; } .pion.confiance b { box-shadow: 0 0 0 3px #7CF0A8; } .pion.fatigue b { box-shadow: 0 0 0 3px #FFB199; } .pion.doute b { box-shadow: 0 0 0 3px #9AA8BA; }
+.pion:active { transform: translate(-50%, -50%) scale(0.96); }
+.puce { display: inline-block; font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-left: 6px; background: rgba(20,32,46,0.08); color: var(--noir); white-space: nowrap; }
+.puce.etat { margin-left: 0; letter-spacing: 0.04em; }
+.etat.feu { background: #FFE3CC; color: #B44A00; } .etat.confiance { background: #DDF3E5; color: #1F6B3E; } .etat.fatigue { background: #FCE3DD; color: #A2321B; } .etat.doute { background: #E3E8EF; color: #4B5A6E; } .etat.normal { background: #EEF1F5; color: #5A6B80; }
+.chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.chiffres div { background: #fff; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.chiffres b { font: 700 24px var(--titre); font-variant-numeric: tabular-nums; }
+.chiffres span { font-size: 11px; color: var(--brun); line-height: 1.25; }
+.chaud, .eff { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; background: #fff; border-radius: 12px; padding: 8px 12px; border: none; font: inherit; color: inherit; text-align: left; }
+.eff { transition: transform 160ms var(--ease-out); } .eff:active { transform: scale(0.98); }
+.chaud .num, .eff .num, .res.buteur > b:first-child { width: 30px; height: 30px; border-radius: 50%; background: var(--noir); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 14px var(--titre); }
+.chaud.feu { box-shadow: inset 4px 0 0 var(--orange); } .chaud.fatigue { box-shadow: inset 4px 0 0 #E2725B; } .chaud.doute { box-shadow: inset 4px 0 0 #9AA8BA; } .chaud.confiance { box-shadow: inset 4px 0 0 #2FA35E; }
+.chaud .qui, .eff .qui { min-width: 0; font-size: 14px; }
+.chaud em { font-style: normal; font-size: 12px; color: var(--brun); }
+.chaud small, .eff small { display: block; font-size: 12px; color: var(--brun); }
+.eff-st { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.attr { display: grid; grid-template-columns: 1fr 1.1fr 30px 44px; align-items: center; gap: 8px; min-height: 44px; }
+.attr > span:first-child { font-size: 14px; font-weight: 600; }
+.attr > span small { display: block; font-size: 11px; font-weight: 400; color: var(--brun); }
+.jauge-attr { position: relative; display: block; height: 8px; border-radius: 4px; background: rgba(20,32,46,0.1); }
+.jauge-attr > i:first-child { display: block; height: 100%; border-radius: 4px; background: var(--sol); }
+.jauge-attr .pot { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--noir); }
+.attr b { font: 700 18px var(--titre); font-variant-numeric: tabular-nums; text-align: right; }
+.attr > small { font-size: 11px; color: var(--brun); text-align: right; }
+.plus { width: 44px; height: 44px; border: none; border-radius: 12px; background: var(--orange); color: var(--noir); font: 700 22px var(--titre); transition: transform 160ms var(--ease-out); }
+.plus:active { transform: scale(0.94); }
+.a-repartir { font: 600 12px var(--texte); text-transform: none; letter-spacing: 0; color: #B44A00; background: #FFE3CC; border-radius: 999px; padding: 2px 8px; }
+.talent { background: #fff; border-radius: 12px; padding: 8px 12px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 14px; }
+.talent span { font-size: 13px; color: var(--brun); text-align: right; }
+.talent.moi { box-shadow: inset 4px 0 0 var(--orange); }
+.talent-choix { border: 2px solid var(--orange); }
+.carte-moi { flex-direction: row; align-items: center; gap: 14px; background: var(--nuit); color: #fff; }
+.carte-moi .surtitre { color: var(--led); }
+.carte-moi strong { display: block; font: 700 24px var(--titre); }
+.carte-moi span { font-size: 13px; color: #C9D4E2; }
+.maillot { width: 64px; height: 64px; flex-shrink: 0; border-radius: 16px; background: #F2C230; display: flex; align-items: center; justify-content: center; }
+.maillot b { font: 700 32px var(--titre); color: var(--noir); }
+.liste-st { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.liste-st li { display: flex; justify-content: space-between; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.liste-st em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tab-cl { display: flex; flex-direction: column; gap: 3px; }
+.cl-tete, .cl-ligne { display: grid; grid-template-columns: 24px 1fr 92px 36px 40px; gap: 6px; align-items: center; padding: 7px 10px; font-variant-numeric: tabular-nums; }
+.cl-tete { font: 700 10px var(--texte); letter-spacing: 0.08em; color: var(--brun); padding-top: 0; padding-bottom: 0; }
+.cl-ligne { background: #fff; border-radius: 10px; font-size: 14px; }
+.cl-ligne > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.cl-ligne > span:last-child { text-align: right; color: var(--brun); font-size: 13px; }
+.cl-ligne > b:nth-child(4) { font: 700 17px var(--titre); text-align: right; }
+.cl-ligne.rioz { background: #FFF1E4; font-weight: 700; }
+.cl-ligne.montee { box-shadow: inset 4px 0 0 #2FA35E; } .cl-ligne.descente { box-shadow: inset 4px 0 0 var(--but); }
+.forme { display: flex; gap: 2px; }
+.forme i { width: 16px; height: 16px; border-radius: 4px; font: 700 9px var(--texte); font-style: normal; color: #fff; display: flex; align-items: center; justify-content: center; }
+.f-V { background: #2FA35E; } .f-N { background: #9AA8BA; } .f-D { background: #D9534F; }
+.leg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
+.leg.montee { background: #2FA35E; } .leg.descente { background: var(--but); }
+.res { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; background: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; }
+.res > span:last-child { text-align: right; }
+.res > b { font: 700 16px var(--titre); font-variant-numeric: tabular-nums; }
+.res.rioz { background: #FFF1E4; font-weight: 600; }
+.res.buteur { grid-template-columns: 30px 1fr auto; }
+.res.buteur small { color: var(--brun); font-weight: 400; }
+.gazette .res { background: #fff; }
+.niveau-up { border: 2px solid var(--orange); }
+.liens { display: flex; justify-content: center; gap: 8px; }
+.liens .btn { font-size: 14px; }
+/* ---------- Mini-jeux d'entraînement ---------- */
+.mj { gap: 10px; }
+.mj-zone { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; position: relative; min-height: 260px; }
+.mj-info { margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font: 600 15px var(--texte); font-variant-numeric: tabular-nums; }
+.but-mj { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 6px; border: 8px solid; border-image: repeating-linear-gradient(90deg, #D7262E 0 18px, #fff 18px 36px) 8; background: repeating-linear-gradient(0deg, transparent 0 15px, rgba(150,168,190,0.35) 15px 16px), repeating-linear-gradient(90deg, #EEF2F7 0 15px, rgba(150,168,190,0.35) 15px 16px); aspect-ratio: 1.5; }
+.but-mj.g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.but-mj.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.case-but { border: none; border-radius: 8px; background: rgba(45,107,181,0.08); min-height: 44px; transition: background 120ms; touch-action: manipulation; }
+.case-but.cible { background: radial-gradient(circle, #fff 0 34%, #14202E 35% 38%, #FF7A1A 39% 60%, transparent 61%); }
+.case-but.bon { background: rgba(47,163,94,0.55); } .case-but.rate { background: rgba(217,83,79,0.45); }
+.balle-mj { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 40%, #D9E2EC 41%); box-shadow: 0 2px 6px rgba(0,0,0,0.35); transform: translate(-50%, -50%) scale(0.4); pointer-events: none; opacity: 0; }
+.tireur { position: relative; height: 110px; }
+.tireur::before { content: ''; position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #14365F; box-shadow: 0 0 0 4px #fff; }
+.fleche { position: relative; width: 70px; height: 6px; background: transparent; transform-origin: left center; margin-left: 70px; opacity: 0; }
+.fleche::after { content: ''; position: absolute; right: -2px; top: -7px; border: 10px solid transparent; border-left: 14px solid var(--orange); }
+.fleche::before { content: ''; position: absolute; inset: 0; background: var(--orange); border-radius: 3px; }
+.fleche.on { opacity: 1; }
+.tireur .fleche { position: absolute; left: 50%; top: calc(50% - 3px); margin: 0; transform-origin: left center; }
+.couloirs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; height: 240px; padding: 8px; border-radius: 14px; background: var(--sol); }
+.couloirs.bon { box-shadow: 0 0 0 4px #2FA35E; } .couloirs.rate { box-shadow: 0 0 0 4px #D9534F; }
+.couloir { border: none; border-radius: 10px; background: rgba(255,255,255,0.12); display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 10px 0; touch-action: manipulation; }
+.couloir i { width: 34px; height: 34px; border-radius: 50%; }
+.couloir i.att { background: #D7262E; box-shadow: 0 0 0 3px #fff; } .couloir i.def { background: var(--orange); box-shadow: 0 0 0 3px var(--noir); }
+.pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pad { min-height: 96px; border: none; border-radius: 16px; font: 700 20px var(--titre); text-transform: uppercase; color: #fff; opacity: 0.55; transition: opacity 100ms, transform 100ms; touch-action: manipulation; }
+.pad.on { opacity: 1; transform: scale(1.03); }
+.p0 { background: var(--sol); } .p1 { background: #7B4FC9; } .p2 { background: #1F7A45; } .p3 { background: #D7262E; }
+.tf-saut.bon { box-shadow: 0 0 0 3px #2FA35E; } .tf-saut.rate { box-shadow: 0 0 0 3px #D9534F; }
+@media (prefers-reduced-motion: reduce) { .pion, .eff, .moi-mini, .plus { transition: none; } }
+.jeu > * { flex-shrink: 0; }
+
 </style>
 </head>
 <body>
@@ -700,7 +840,7 @@ function ajusterDirect(m, p, iAtt, j, placee) {
   const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
   const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
   p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
-  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01;
+  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01 * (m.domicile === false ? -1 : 1); // avantage du terrain
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
@@ -820,7 +960,7 @@ function avancerDirect(m) {
   // un temps fort après une récupération de Rioz (arrêt de ton gardien ou ballon perdu par eux)
   const recup = iAtt === 1 && (e.type === 'arret' || e.type === 'perte');
   if (recup && m.tempsForts < 2 && m.t - m.dernierTF > 900 && m.t > 300) {
-    const p = m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16;
+    const p = Math.min(0.9, (m.tempsForts === 0 && m.t > 2700 ? 0.6 : 0.16) * (m.bonusTF || 1)); // un gardien bon relanceur en provoque davantage
     if (m.alea() < p) {
       const ailier = auPoste(m.dom, m.alea() < 0.5 ? 'AG' : 'AD'), gb = auPoste(m.dom, 'GB');
       m.attente = { type: 'tf', ailier: ailier.id, relanceur: gb.id, vol: e.type === 'perte', contexte: e.type === 'arret' ? `${gb.nom} arrête et relance, ${ailier.nom} part seul à l’aile` : `Ballon volé, ${ailier.nom} part seul à l’aile` };
@@ -936,13 +1076,289 @@ function simulerDirect(dom, ext, graine, joueur) {
   return m;
 }
 
+// Poule réelle : Honneur masculine, poule A, saison 2026-2027 (feuilles de match FFHandball, via le classeur de stats de Mathieu).
+// Généré par outils/importer_stats.py : ne pas modifier à la main.
+const POULE_HON = {"nom":"Honneur masculine, poule A","saison":"2026-2027","clubs":[{"id":"rioz","nom":"Pays Riolais HB","court":"RIOZ","ville":"Rioz","niveau":60,"salle":"Gymnase Du College","joueurs":[{"prenom":"Côme","nom":"Bangoura","m":9,"def":60,"att":69,"buts":69,"tirs":108,"excl":5},{"prenom":"Lucas","nom":"Bonfils","m":9,"def":67,"att":72,"buts":68,"tirs":79,"excl":2},{"prenom":"Léonis","nom":"Monnot","m":9,"def":58,"att":60,"buts":40,"tirs":64,"excl":0},{"prenom":"Eddy","nom":"Galimard","m":9,"def":55,"att":59,"buts":23,"tirs":34,"excl":2},{"prenom":"Paul","nom":"Poinsenot","m":8,"def":62,"att":66,"buts":42,"tirs":63,"excl":1},{"prenom":"Maxence","nom":"Pourchet","m":8,"def":60,"att":59,"buts":30,"tirs":48,"excl":3},{"prenom":"Grégoire","nom":"Gelebart","m":8,"def":55,"att":61,"buts":23,"tirs":29,"excl":3},{"prenom":"Mathieu","nom":"Revoy","m":8,"def":59,"att":60,"buts":16,"tirs":23,"excl":1},{"prenom":"Sacha","nom":"Burgerey","m":6,"def":54,"att":66,"buts":36,"tirs":56,"excl":0},{"prenom":"Paul","nom":"Burgerey","m":6,"def":56,"att":66,"buts":24,"tirs":31,"excl":1},{"prenom":"Louis","nom":"Ferrand","m":1,"def":59,"att":49,"buts":2,"tirs":5,"excl":0},{"prenom":"Benjamin","nom":"Saillard","m":1,"def":58,"att":52,"buts":1,"tirs":2,"excl":2},{"prenom":"Mathieu","nom":"Cognard","m":8,"def":68,"gb":1,"arrets":92},{"prenom":"Jules","nom":"Hilaire Gindro","m":7,"def":66,"gb":1,"arrets":76}]},{"id":"doubs","nom":"Doubs Central HB","court":"DOUBS C.","ville":"Doubs Central","niveau":58,"salle":"Gymnase De L’Europe","joueurs":[{"prenom":"Anthony","nom":"Colez","m":9,"def":60,"att":54,"buts":23,"tirs":40,"excl":2},{"prenom":"Romain","nom":"Duroux","m":9,"def":58,"att":54,"buts":17,"tirs":30,"excl":1},{"prenom":"Marceau","nom":"Faivre-Rampant","m":8,"def":59,"att":69,"buts":71,"tirs":102,"excl":5},{"prenom":"Gaetan","nom":"Lucillo","m":8,"def":63,"att":68,"buts":49,"tirs":59,"excl":1},{"prenom":"ALban","nom":"Lahaeye","m":8,"def":61,"att":62,"buts":24,"tirs":29,"excl":1},{"prenom":"Antoine","nom":"Cuenot","m":7,"def":62,"att":54,"buts":6,"tirs":9,"excl":1},{"prenom":"Mathis","nom":"Faivre-Rampant","m":6,"def":57,"att":56,"buts":22,"tirs":47,"excl":4},{"prenom":"Clément","nom":"Robert","m":6,"def":54,"att":51,"buts":8,"tirs":15,"excl":3},{"prenom":"Vincent","nom":"Verdot","m":5,"def":53,"att":58,"buts":17,"tirs":30,"excl":4},{"prenom":"Loïc","nom":"Andurand","m":3,"def":64,"att":57,"buts":14,"tirs":29,"excl":0},{"prenom":"Sylvain","nom":"Verdot","m":3,"def":61,"att":64,"buts":9,"tirs":10,"excl":1},{"prenom":"Ugo","nom":"Migliaccio","m":2,"def":56,"att":56,"buts":5,"tirs":8,"excl":2},{"prenom":"Mahe","nom":"Bessonnat","m":2,"def":62,"att":44,"buts":1,"tirs":4,"excl":0},{"prenom":"Matheo","nom":"De Campos Gomes","m":1,"def":58,"att":65,"buts":5,"tirs":7,"excl":0},{"prenom":"Sébastien","nom":"Lajeune","m":9,"def":62,"gb":1,"arrets":89},{"prenom":"Aymeric","nom":"Gannard","m":7,"def":62,"gb":1,"arrets":48}]},{"id":"gy","nom":"HBC des Monts de Gy","court":"MONTS GY","ville":"Monts de Gy","niveau":58,"salle":"Complexe Sportif Gylois","joueurs":[{"prenom":"Gabriel","nom":"Rouget","m":9,"def":59,"att":62,"buts":37,"tirs":44,"excl":1},{"prenom":"Hugo","nom":"Rousselle","m":8,"def":56,"att":64,"buts":58,"tirs":95,"excl":5},{"prenom":"Antonin","nom":"Begel","m":8,"def":59,"att":66,"buts":55,"tirs":83,"excl":10},{"prenom":"Basile","nom":"Fayolle","m":8,"def":55,"att":55,"buts":24,"tirs":46,"excl":2},{"prenom":"Mathis","nom":"Cousin","m":8,"def":52,"att":58,"buts":19,"tirs":27,"excl":1},{"prenom":"Erwann","nom":"Pichard","m":8,"def":59,"att":46,"buts":7,"tirs":20,"excl":5},{"prenom":"Theo","nom":"Probst","m":7,"def":61,"att":66,"buts":42,"tirs":53,"excl":0},{"prenom":"Bahri","nom":"Mahmoud","m":7,"def":57,"att":55,"buts":15,"tirs":22,"excl":2},{"prenom":"Nicolas","nom":"Oudin","m":7,"def":58,"att":54,"buts":14,"tirs":22,"excl":7},{"prenom":"Maxence","nom":"Henry","m":6,"def":58,"att":53,"buts":13,"tirs":24,"excl":1},{"prenom":"Christophe","nom":"Kaulek","m":4,"def":62,"att":49,"buts":3,"tirs":6,"excl":0},{"prenom":"Thibault","nom":"Chaniet","m":3,"def":65,"att":48,"buts":1,"tirs":2,"excl":0},{"prenom":"Lucas","nom":"Monnier","m":2,"def":61,"att":59,"buts":7,"tirs":9,"excl":3},{"prenom":"Samuel","nom":"Maire","m":2,"def":55,"att":55,"buts":3,"tirs":5,"excl":0},{"prenom":"Steve","nom":"Bazaille","m":8,"def":64,"gb":1,"arrets":75},{"prenom":"Owen","nom":"Boichut","m":6,"def":57,"gb":1,"arrets":25}]},{"id":"franois","nom":"HBC Franois (B)","court":"FRANOIS","ville":"Franois","niveau":57,"salle":"Gymnase Municipal","joueurs":[{"prenom":"Nathan","nom":"Jouffroy","m":9,"def":59,"att":57,"buts":41,"tirs":72,"excl":3},{"prenom":"AMaury","nom":"Scherer","m":8,"def":53,"att":66,"buts":61,"tirs":88,"excl":0},{"prenom":"Paul","nom":"Michalski","m":8,"def":67,"att":61,"buts":38,"tirs":52,"excl":11},{"prenom":"Bastien","nom":"Wolfersperger","m":7,"def":61,"att":53,"buts":21,"tirs":43,"excl":3},{"prenom":"Lucien","nom":"Milliere","m":7,"def":55,"att":54,"buts":7,"tirs":9,"excl":2},{"prenom":"Theo","nom":"Mendes","m":6,"def":62,"att":59,"buts":15,"tirs":18,"excl":2},{"prenom":"Arthur","nom":"Gerbier","m":6,"def":55,"att":49,"buts":13,"tirs":27,"excl":2},{"prenom":"Hugo","nom":"Ricloux","m":5,"def":54,"att":45,"buts":4,"tirs":9,"excl":1},{"prenom":"Hugo","nom":"Otto-Bruc","m":2,"def":50,"att":61,"buts":12,"tirs":19,"excl":0},{"prenom":"Tom","nom":"Ubbiali","m":2,"def":64,"att":56,"buts":6,"tirs":9,"excl":0},{"prenom":"Jules","nom":"Petitjean","m":2,"def":55,"att":50,"buts":3,"tirs":5,"excl":0},{"prenom":"Guillaume","nom":"Dumont","m":1,"def":59,"att":64,"buts":4,"tirs":5,"excl":1},{"prenom":"Mathias","nom":"Mimant","m":1,"def":60,"att":57,"buts":3,"tirs":5,"excl":0},{"prenom":"Paul","nom":"Leautaud","m":7,"def":60,"gb":1,"arrets":52},{"prenom":"Paco","nom":"Viennet","m":4,"def":57,"gb":1,"arrets":11}]},{"id":"ponta","nom":"CA Pontarlier HB (B)","court":"PONTA.","ville":"Pontarlier","niveau":55,"salle":"Gymnase Du Larmont","joueurs":[{"prenom":"Romain","nom":"Dauffer","m":9,"def":52,"att":55,"buts":38,"tirs":77,"excl":1},{"prenom":"Florian","nom":"Bazile","m":9,"def":61,"att":55,"buts":27,"tirs":45,"excl":3},{"prenom":"Axendre","nom":"Joly-Larcy","m":8,"def":55,"att":61,"buts":45,"tirs":73,"excl":0},{"prenom":"Andreas","nom":"Sigust","m":6,"def":64,"att":66,"buts":45,"tirs":65,"excl":3},{"prenom":"Thomas","nom":"Barrault","m":6,"def":48,"att":55,"buts":19,"tirs":25,"excl":1},{"prenom":"Yann","nom":"Petit","m":6,"def":59,"att":51,"buts":17,"tirs":33,"excl":6},{"prenom":"Evan","nom":"Bordy","m":6,"def":55,"att":51,"buts":12,"tirs":20,"excl":2},{"prenom":"Adrien","nom":"Mevolhon","m":6,"def":60,"att":54,"buts":7,"tirs":10,"excl":2},{"prenom":"Axel","nom":"Charmier","m":5,"def":60,"att":60,"buts":23,"tirs":35,"excl":1},{"prenom":"Jeremy","nom":"Vouillot","m":3,"def":55,"att":51,"buts":11,"tirs":20,"excl":0},{"prenom":"Sener","nom":"Yuca","m":3,"def":60,"att":47,"buts":4,"tirs":7,"excl":5},{"prenom":"Loann","nom":"Rouiller","m":2,"def":65,"att":48,"buts":2,"tirs":4,"excl":2},{"prenom":"Killian","nom":"Bardet","m":2,"def":52,"att":37,"buts":2,"tirs":10,"excl":0},{"prenom":"Mateo","nom":"Boillod-Cerneux","m":1,"def":59,"att":61,"buts":5,"tirs":6,"excl":0},{"prenom":"Julien","nom":"Paris","m":5,"def":64,"gb":1,"arrets":60},{"prenom":"Jayson","nom":"Gilet","m":3,"def":58,"gb":1,"arrets":29}]},{"id":"beex","nom":"BEEX-VA PM HB (C)","court":"BEEX-VA","ville":"Beex-Va","niveau":55,"salle":"Salle Auge Exincourt","joueurs":[{"prenom":"Alan","nom":"Ferraris","m":9,"def":50,"att":39,"buts":4,"tirs":14,"excl":5},{"prenom":"Léo","nom":"Taillon","m":8,"def":58,"att":57,"buts":39,"tirs":58,"excl":0},{"prenom":"Mathieu","nom":"Geney","m":8,"def":52,"att":55,"buts":30,"tirs":44,"excl":6},{"prenom":"Romain","nom":"Marichal","m":7,"def":53,"att":56,"buts":23,"tirs":33,"excl":0},{"prenom":"Mehdi","nom":"Slassi","m":5,"def":59,"att":61,"buts":34,"tirs":53,"excl":1},{"prenom":"Okan","nom":"Ekinci","m":5,"def":61,"att":58,"buts":25,"tirs":36,"excl":2},{"prenom":"Tom","nom":"Thiebaud","m":5,"def":59,"att":52,"buts":18,"tirs":30,"excl":2},{"prenom":"Thomas","nom":"Desaules","m":5,"def":61,"att":50,"buts":10,"tirs":18,"excl":0},{"prenom":"Mathieu","nom":"Bourdenet","m":4,"def":58,"att":50,"buts":6,"tirs":9,"excl":1},{"prenom":"Benjamin","nom":"Pagnot","m":3,"def":52,"att":59,"buts":13,"tirs":17,"excl":2},{"prenom":"Nicolas","nom":"Pierrel","m":3,"def":53,"att":56,"buts":12,"tirs":19,"excl":3},{"prenom":"Tom","nom":"Imensar","m":2,"def":49,"att":67,"buts":14,"tirs":17,"excl":0},{"prenom":"Pierrick","nom":"Lambert","m":2,"def":61,"att":47,"buts":6,"tirs":15,"excl":0},{"prenom":"Gilles","nom":"Arades","m":2,"def":57,"att":46,"buts":3,"tirs":6,"excl":0},{"prenom":"Noe","nom":"Grosjean","m":5,"def":59,"gb":1,"arrets":52},{"prenom":"Dimitri","nom":"Bifarini","m":3,"def":58,"gb":1,"arrets":22}]},{"id":"gilley","nom":"HBC Gilley","court":"GILLEY","ville":"Gilley","niveau":54,"salle":"Salle Polyvalente","joueurs":[{"prenom":"Axel","nom":"Goudeau","m":9,"def":60,"att":61,"buts":70,"tirs":118,"excl":10},{"prenom":"Tom","nom":"Bole-Richard","m":9,"def":61,"att":54,"buts":23,"tirs":33,"excl":4},{"prenom":"Axel","nom":"Bole-Richard","m":8,"def":47,"att":55,"buts":32,"tirs":50,"excl":0},{"prenom":"Jacques","nom":"Mosnier","m":8,"def":58,"att":46,"buts":25,"tirs":56,"excl":1},{"prenom":"Nathan","nom":"Podevin","m":8,"def":52,"att":54,"buts":24,"tirs":38,"excl":3},{"prenom":"Geoffrey","nom":"Garnier","m":8,"def":61,"att":47,"buts":20,"tirs":39,"excl":2},{"prenom":"Romuald","nom":"Lepetit","m":8,"def":52,"att":49,"buts":18,"tirs":36,"excl":6},{"prenom":"Thomas","nom":"Gaume","m":8,"def":57,"att":43,"buts":11,"tirs":24,"excl":2},{"prenom":"Théophile","nom":"Dumont","m":5,"def":49,"att":49,"buts":8,"tirs":16,"excl":0},{"prenom":"Julien","nom":"Bahy","m":5,"def":50,"att":38,"buts":1,"tirs":5,"excl":2},{"prenom":"Titouan","nom":"Cottet","m":3,"def":55,"att":49,"buts":2,"tirs":3,"excl":2},{"prenom":"Alexis","nom":"Querry","m":2,"def":55,"att":62,"buts":9,"tirs":11,"excl":0},{"prenom":"Stephane","nom":"Dupre","m":2,"def":56,"att":49,"buts":4,"tirs":7,"excl":1},{"prenom":"Antoine","nom":"Fumez","m":1,"def":59,"att":61,"buts":3,"tirs":3,"excl":1},{"prenom":"Ben-ousseni","nom":"Ousseni","m":9,"def":58,"gb":1,"arrets":59},{"prenom":"Kevin","nom":"Delacroix","m":3,"def":55,"gb":1,"arrets":18}]},{"id":"danj","nom":"HBC Danjoutin","court":"DANJOUT.","ville":"Danjoutin","niveau":53,"salle":"Salle Polyvalente","joueurs":[{"prenom":"Sami","nom":"Stemmelin","m":9,"def":51,"att":60,"buts":62,"tirs":112,"excl":4},{"prenom":"Yanis","nom":"Lavayssiere","m":8,"def":60,"att":57,"buts":53,"tirs":90,"excl":2},{"prenom":"Sami","nom":"Bouktif","m":8,"def":54,"att":50,"buts":29,"tirs":51,"excl":2},{"prenom":"Robin","nom":"Roicomte","m":8,"def":56,"att":48,"buts":23,"tirs":40,"excl":3},{"prenom":"Clément","nom":"Macchi","m":7,"def":46,"att":56,"buts":24,"tirs":33,"excl":0},{"prenom":"Maxime","nom":"Lazare","m":6,"def":54,"att":49,"buts":20,"tirs":39,"excl":3},{"prenom":"Sullivan","nom":"Sosnik","m":6,"def":48,"att":48,"buts":8,"tirs":12,"excl":2},{"prenom":"Jean-Baptiste","nom":"Kubicki","m":4,"def":60,"att":59,"buts":16,"tirs":20,"excl":2},{"prenom":"Jason","nom":"Hugot","m":4,"def":60,"att":46,"buts":6,"tirs":10,"excl":2},{"prenom":"Corentin","nom":"Roy","m":4,"def":58,"att":36,"buts":0,"tirs":5,"excl":2},{"prenom":"Florian","nom":"Royet","m":3,"def":59,"att":54,"buts":10,"tirs":13,"excl":0},{"prenom":"Logan","nom":"Bourquin","m":3,"def":50,"att":41,"buts":1,"tirs":2,"excl":0},{"prenom":"Gabriel","nom":"Sannicolo","m":2,"def":56,"att":55,"buts":6,"tirs":8,"excl":1},{"prenom":"Enzo","nom":"Filz","m":2,"def":57,"att":58,"buts":5,"tirs":6,"excl":2},{"prenom":"Nans","nom":"Mouyon","m":7,"def":52,"gb":1,"arrets":36},{"prenom":"Julien","nom":"Sandoz","m":6,"def":55,"gb":1,"arrets":54}]},{"id":"maiche","nom":"JA Maiche","court":"MAÎCHE","ville":"Maîche","niveau":52,"salle":"Gymnase Municipal","joueurs":[{"prenom":"Timothy","nom":"Frossard","m":9,"def":48,"att":60,"buts":63,"tirs":101,"excl":12},{"prenom":"Anrdhy-ben","nom":"Ousseni","m":8,"def":48,"att":61,"buts":39,"tirs":48,"excl":3},{"prenom":"Mathieu","nom":"Michel","m":8,"def":56,"att":55,"buts":38,"tirs":61,"excl":11},{"prenom":"Eric","nom":"Sandoz","m":8,"def":48,"att":45,"buts":11,"tirs":22,"excl":5},{"prenom":"Sébastien","nom":"Renaud","m":8,"def":49,"att":44,"buts":6,"tirs":11,"excl":2},{"prenom":"Tom","nom":"Frossard","m":7,"def":59,"att":53,"buts":37,"tirs":64,"excl":4},{"prenom":"Adao","nom":"Gaspar-Dussaucy","m":7,"def":54,"att":56,"buts":36,"tirs":61,"excl":2},{"prenom":"Thibaud","nom":"Cordier","m":5,"def":48,"att":49,"buts":17,"tirs":35,"excl":1},{"prenom":"Simon","nom":"Billotte","m":5,"def":50,"att":46,"buts":11,"tirs":25,"excl":2},{"prenom":"Romain","nom":"Boasis","m":1,"def":56,"att":59,"buts":5,"tirs":7,"excl":0},{"prenom":"Axel","nom":"Vimber","m":1,"def":46,"att":46,"buts":5,"tirs":16,"excl":0},{"prenom":"Michel","nom":"Le Brech","m":9,"def":56,"gb":1,"arrets":74},{"prenom":"Enzo","nom":"Ravenel","m":4,"def":50,"gb":1,"arrets":15}]},{"id":"lure","nom":"HBC Lure Villers (C)","court":"LURE","ville":"Lure Villers","niveau":52,"salle":"Gymnase Du College","joueurs":[{"prenom":"Antoine","nom":"Daguet","m":9,"def":60,"att":45,"buts":28,"tirs":68,"excl":7},{"prenom":"Killian","nom":"Annequin-Ingrassia","m":9,"def":47,"att":48,"buts":19,"tirs":38,"excl":1},{"prenom":"Valentin","nom":"Grandjean","m":8,"def":59,"att":47,"buts":18,"tirs":34,"excl":1},{"prenom":"Bastien","nom":"Lorenzi","m":8,"def":50,"att":36,"buts":10,"tirs":36,"excl":4},{"prenom":"Nicolas","nom":"Toussain","m":7,"def":53,"att":58,"buts":36,"tirs":55,"excl":1},{"prenom":"Marouene","nom":"Bachali","m":7,"def":46,"att":41,"buts":14,"tirs":37,"excl":2},{"prenom":"Pierre","nom":"Aubry","m":6,"def":47,"att":53,"buts":27,"tirs":49,"excl":0},{"prenom":"Anthony","nom":"Froehner","m":5,"def":54,"att":37,"buts":5,"tirs":18,"excl":1},{"prenom":"Giovanni","nom":"D'orio","m":5,"def":61,"att":50,"buts":4,"tirs":5,"excl":3},{"prenom":"Kudret","nom":"Saymaz","m":4,"def":50,"att":44,"buts":10,"tirs":29,"excl":4},{"prenom":"Anthony","nom":"Buzer","m":3,"def":46,"att":36,"buts":0,"tirs":2,"excl":1},{"prenom":"Pierre-jean","nom":"Lescaffette","m":2,"def":55,"att":56,"buts":8,"tirs":10,"excl":0},{"prenom":"Mathieu","nom":"Riblet","m":2,"def":49,"att":36,"buts":0,"tirs":4,"excl":0},{"prenom":"Loic","nom":"Robert","m":1,"def":46,"att":68,"buts":10,"tirs":15,"excl":0},{"prenom":"Clement","nom":"Michel","m":5,"def":65,"gb":1,"arrets":89},{"prenom":"Abdelrhani","nom":"Najid","m":3,"def":58,"gb":1,"arrets":38}]},{"id":"vesoul","nom":"CS Vésulien Haute-Saône (C)","court":"VESOUL","ville":"Vesoul","niveau":51,"salle":"","joueurs":[{"prenom":"Rodolphe","nom":"Colle","m":9,"def":55,"att":43,"buts":21,"tirs":56,"excl":2},{"prenom":"Gautier","nom":"Guillemin","m":8,"def":58,"att":56,"buts":44,"tirs":69,"excl":2},{"prenom":"Joey","nom":"Donguy","m":8,"def":51,"att":43,"buts":15,"tirs":38,"excl":2},{"prenom":"Jules","nom":"Montagnon","m":7,"def":45,"att":52,"buts":35,"tirs":66,"excl":1},{"prenom":"Lilian","nom":"Renaut","m":7,"def":59,"att":47,"buts":19,"tirs":40,"excl":2},{"prenom":"Joffroy","nom":"Agnelot","m":7,"def":48,"att":46,"buts":15,"tirs":26,"excl":3},{"prenom":"Nicolas","nom":"Bauer","m":7,"def":58,"att":43,"buts":13,"tirs":31,"excl":3},{"prenom":"Maxime","nom":"Noir","m":7,"def":55,"att":46,"buts":11,"tirs":19,"excl":2},{"prenom":"Thomas","nom":"Noirmain","m":5,"def":54,"att":54,"buts":25,"tirs":45,"excl":2},{"prenom":"Ewann","nom":"Perruc-Triponney","m":5,"def":47,"att":37,"buts":8,"tirs":26,"excl":3},{"prenom":"Michal","nom":"Chmielewski","m":4,"def":59,"att":50,"buts":6,"tirs":8,"excl":3},{"prenom":"Gauthier","nom":"Duvernoy","m":3,"def":54,"att":36,"buts":0,"tirs":4,"excl":1},{"prenom":"Nicolas","nom":"Da Silva","m":2,"def":52,"att":55,"buts":14,"tirs":27,"excl":1},{"prenom":"Paul","nom":"Vialettes","m":2,"def":60,"att":42,"buts":1,"tirs":2,"excl":2},{"prenom":"Mathis","nom":"Perringerard","m":8,"def":58,"gb":1,"arrets":86},{"prenom":"Thierry","nom":"Vejux","m":5,"def":53,"gb":1,"arrets":27}]},{"id":"palente","nom":"Palente Besançon HB (A)","court":"PALENTE","ville":"Palente","niveau":51,"salle":"","joueurs":[{"prenom":"Pablo","nom":"Lenormand","m":8,"def":52,"att":62,"buts":76,"tirs":127,"excl":1},{"prenom":"Abdelghani","nom":"Benhammouda","m":8,"def":54,"att":47,"buts":26,"tirs":53,"excl":2},{"prenom":"Gabriel","nom":"Andre","m":7,"def":46,"att":36,"buts":3,"tirs":14,"excl":4},{"prenom":"Leo","nom":"Michel","m":5,"def":45,"att":51,"buts":23,"tirs":49,"excl":0},{"prenom":"Leo","nom":"Suret","m":4,"def":52,"att":46,"buts":12,"tirs":24,"excl":2},{"prenom":"Martin","nom":"Girardot","m":4,"def":51,"att":46,"buts":9,"tirs":20,"excl":1},{"prenom":"Barthelemy","nom":"Rainault","m":4,"def":52,"att":48,"buts":9,"tirs":16,"excl":2},{"prenom":"Luca","nom":"Antoine","m":4,"def":47,"att":45,"buts":6,"tirs":13,"excl":0},{"prenom":"Paul-loup","nom":"Deshautel","m":4,"def":55,"att":48,"buts":6,"tirs":10,"excl":0},{"prenom":"Mathieu","nom":"Bourdon","m":3,"def":48,"att":57,"buts":18,"tirs":31,"excl":0},{"prenom":"Guillaume","nom":"Narcon","m":3,"def":51,"att":53,"buts":10,"tirs":13,"excl":0},{"prenom":"Dimitri","nom":"Lefrancq","m":3,"def":61,"att":47,"buts":9,"tirs":17,"excl":4},{"prenom":"Hugo","nom":"Andre","m":3,"def":59,"att":52,"buts":8,"tirs":10,"excl":2},{"prenom":"Nicolas","nom":"Truttmann","m":3,"def":57,"att":36,"buts":0,"tirs":6,"excl":0},{"prenom":"Quentin","nom":"Tournoux","m":5,"def":52,"gb":1,"arrets":40},{"prenom":"Nathan","nom":"Pochon","m":3,"def":54,"gb":1,"arrets":21}]}],"calendrier":[[1,"2026-09-12","vesoul","palente"],[1,"2026-09-12","gilley","lure"],[1,"2026-09-12","franois","danj"],[1,"2026-09-12","rioz","gy"],[1,"2026-09-12","ponta","maiche"],[1,"2026-09-12","doubs","beex"],[2,"2026-09-19","palente","lure"],[2,"2026-09-19","danj","vesoul"],[2,"2026-09-19","gilley","rioz"],[2,"2026-09-19","maiche","franois"],[2,"2026-09-19","gy","doubs"],[2,"2026-09-19","beex","ponta"],[3,"2026-09-26","palente","danj"],[3,"2026-09-26","rioz","lure"],[3,"2026-09-26","vesoul","maiche"],[3,"2026-09-26","doubs","gilley"],[3,"2026-09-26","franois","beex"],[3,"2026-09-26","ponta","gy"],[4,"2026-10-03","rioz","palente"],[4,"2026-10-03","maiche","danj"],[4,"2026-10-03","lure","doubs"],[4,"2026-10-03","beex","vesoul"],[4,"2026-10-03","ponta","gilley"],[4,"2026-10-03","gy","franois"],[5,"2026-10-10","palente","maiche"],[5,"2026-10-10","doubs","rioz"],[5,"2026-10-10","danj","beex"],[5,"2026-10-10","ponta","lure"],[5,"2026-10-10","vesoul","gy"],[5,"2026-10-10","franois","gilley"],[6,"2026-11-07","doubs","palente"],[6,"2026-11-07","beex","maiche"],[6,"2026-11-07","rioz","ponta"],[6,"2026-11-07","gy","danj"],[6,"2026-11-07","lure","franois"],[6,"2026-11-07","gilley","vesoul"],[7,"2026-11-14","palente","beex"],[7,"2026-11-14","ponta","doubs"],[7,"2026-11-14","maiche","gy"],[7,"2026-11-14","franois","rioz"],[7,"2026-11-14","danj","gilley"],[7,"2026-11-14","vesoul","lure"],[8,"2026-11-28","ponta","palente"],[8,"2026-11-28","gy","beex"],[8,"2026-11-28","doubs","franois"],[8,"2026-11-28","gilley","maiche"],[8,"2026-11-28","rioz","vesoul"],[8,"2026-11-28","lure","danj"],[9,"2026-12-05","palente","gy"],[9,"2026-12-05","franois","ponta"],[9,"2026-12-05","beex","gilley"],[9,"2026-12-05","vesoul","doubs"],[9,"2026-12-05","maiche","lure"],[9,"2026-12-05","danj","rioz"],[10,"2026-12-12","franois","palente"],[10,"2026-12-12","gilley","gy"],[10,"2026-12-12","ponta","vesoul"],[10,"2026-12-12","lure","beex"],[10,"2026-12-12","doubs","danj"],[10,"2026-12-12","rioz","maiche"],[11,"2027-01-09","palente","gilley"],[11,"2027-01-09","vesoul","franois"],[11,"2027-01-09","gy","lure"],[11,"2027-01-09","danj","ponta"],[11,"2027-01-09","beex","rioz"],[11,"2027-01-09","maiche","doubs"],[12,"2027-01-16","palente","vesoul"],[12,"2027-01-16","lure","gilley"],[12,"2027-01-16","danj","franois"],[12,"2027-01-16","gy","rioz"],[12,"2027-01-16","maiche","ponta"],[12,"2027-01-16","beex","doubs"],[13,"2027-01-23","lure","palente"],[13,"2027-01-23","vesoul","danj"],[13,"2027-01-23","rioz","gilley"],[13,"2027-01-23","franois","maiche"],[13,"2027-01-23","doubs","gy"],[13,"2027-01-23","ponta","beex"],[14,"2027-02-06","danj","palente"],[14,"2027-02-06","lure","rioz"],[14,"2027-02-06","maiche","vesoul"],[14,"2027-02-06","gilley","doubs"],[14,"2027-02-06","beex","franois"],[14,"2027-02-06","gy","ponta"],[15,"2027-03-06","palente","rioz"],[15,"2027-03-06","danj","maiche"],[15,"2027-03-06","doubs","lure"],[15,"2027-03-06","vesoul","beex"],[15,"2027-03-06","gilley","ponta"],[15,"2027-03-06","franois","gy"],[16,"2027-03-13","maiche","palente"],[16,"2027-03-13","rioz","doubs"],[16,"2027-03-13","beex","danj"],[16,"2027-03-13","lure","ponta"],[16,"2027-03-13","gy","vesoul"],[16,"2027-03-13","gilley","franois"],[17,"2027-03-20","palente","doubs"],[17,"2027-03-20","maiche","beex"],[17,"2027-03-20","ponta","rioz"],[17,"2027-03-20","danj","gy"],[17,"2027-03-20","franois","lure"],[17,"2027-03-20","vesoul","gilley"],[18,"2027-03-27","beex","palente"],[18,"2027-03-27","doubs","ponta"],[18,"2027-03-27","gy","maiche"],[18,"2027-03-27","rioz","franois"],[18,"2027-03-27","gilley","danj"],[18,"2027-03-27","lure","vesoul"],[19,"2027-04-03","palente","ponta"],[19,"2027-04-03","beex","gy"],[19,"2027-04-03","franois","doubs"],[19,"2027-04-03","maiche","gilley"],[19,"2027-04-03","vesoul","rioz"],[19,"2027-04-03","danj","lure"],[20,"2027-05-01","gy","palente"],[20,"2027-05-01","ponta","franois"],[20,"2027-05-01","gilley","beex"],[20,"2027-05-01","doubs","vesoul"],[20,"2027-05-01","lure","maiche"],[20,"2027-05-01","rioz","danj"],[21,"2027-05-15","palente","franois"],[21,"2027-05-15","gy","gilley"],[21,"2027-05-15","vesoul","ponta"],[21,"2027-05-15","beex","lure"],[21,"2027-05-15","danj","doubs"],[21,"2027-05-15","maiche","rioz"],[22,"2027-05-22","gilley","palente"],[22,"2027-05-22","franois","vesoul"],[22,"2027-05-22","lure","gy"],[22,"2027-05-22","ponta","danj"],[22,"2027-05-22","rioz","beex"],[22,"2027-05-22","doubs","maiche"]]};
+
+// Le club et la saison, sans affichage : l'effectif réel de Rioz, la progression de tous les joueurs,
+// ton gardien en détail (attributs, niveaux, talents), la semaine, l'entraînement, le calendrier réel,
+// les autres matchs simulés, le classement et la sauvegarde.
+
+// Postes à Rioz : provisoires (les feuilles de match ne les donnent pas), à corriger par Mathieu
+const POSTES_RIOZ = {
+  'Côme Bangoura': 'ARG', 'Maxence Pourchet': 'ARG', 'Léonis Monnot': 'ARD', 'Sacha Burgerey': 'ARD', 'Paul Poinsenot': 'DC', 'Eddy Galimard': 'DC',
+  'Grégoire Gelebart': 'AG', 'Louis Ferrand': 'AG', 'Paul Burgerey': 'AD', 'Benjamin Saillard': 'AD', 'Lucas Bonfils': 'PIV', 'Mathieu Revoy': 'PIV'
+};
+const ORDRE_POSTES = ['ARG', 'ARD', 'DC', 'AG', 'AD', 'PIV'];
+const POSTES_CHAMP = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
+const JOURS = [
+  { c: 'LUN', nom: 'Lundi', etape: 'club', court: 'Club' }, { c: 'MAR', nom: 'Mardi', etape: 'entr', court: 'Entr.' }, { c: 'JEU', nom: 'Jeudi', etape: 'entr', court: 'Entr.' },
+  { c: 'VEN', nom: 'Vendredi', etape: 'prepa', court: 'Prépa' }, { c: 'SAM', nom: 'Samedi', etape: 'match', court: 'Match' }, { c: 'DIM', nom: 'Dimanche', etape: 'bilan', court: 'Bilan' }
+];
+const NB_JOURNEES = 22, POINTS = { V: 3, N: 2, D: 1 }; // barème FFHandball
+
+// ---------- Ton gardien : attributs, niveaux, talents ----------
+const ATTR_GB = {
+  reflexes: { nom: 'Réflexes', poids: 0.3, aide: 'Les tirs de près et les rebonds.' },
+  placement: { nom: 'Placement', poids: 0.25, aide: 'Fermer les angles, surtout sur les tirs de loin.' },
+  sorties: { nom: 'Sorties', poids: 0.12, aide: 'Les face-à-face, les ailiers et les contre-attaques adverses.' },
+  mental: { nom: 'Mental', poids: 0.13, aide: 'Rester solide quand l’autre équipe enchaîne.' },
+  sept: { nom: 'Jets de 7 m', poids: 0.1, aide: 'Lire le tireur sur penalty.' },
+  relance: { nom: 'Relance', poids: 0.1, aide: 'Lancer les contre-attaques après un arrêt.' }
+};
+const TALENTS = {
+  2: [{ id: 'chat', nom: 'Réflexes de chat', aide: '+4 en réflexes.', attr: { reflexes: 4 } }, { id: 'relanceur', nom: 'Relanceur', aide: 'Plus de contre-attaques après tes arrêts.', relance: 1.4 }],
+  3: [{ id: 'lecteur', nom: 'Lecteur de 7 m', aide: '+6 aux jets de 7 m.', attr: { sept: 6 } }, { id: 'mur', nom: 'Le mur', aide: '+3 en placement, +2 en mental.', attr: { placement: 3, mental: 2 } }],
+  4: [{ id: 'leader', nom: 'Leader de défense', aide: 'Toute ta défense gagne 2 points.', defense: 2 }, { id: 'sorties', nom: 'Sorties kamikazes', aide: '+5 en sorties.', attr: { sorties: 5 } }],
+  5: [{ id: 'sangfroid', nom: 'Sang-froid', aide: '+5 en mental.', attr: { mental: 5 } }, { id: 'catapulte', nom: 'Catapulte', aide: '+4 en relance, et encore plus de contre-attaques.', attr: { relance: 4 }, relance: 1.25 }],
+  6: [{ id: 'capitaine', nom: 'Capitaine', aide: 'Forme de l’équipe meilleure après une victoire.', capitaine: 1 }, { id: 'pieuvre', nom: 'La pieuvre', aide: '+3 en réflexes et en placement.', attr: { reflexes: 3, placement: 3 } }]
+};
+const xpNiveau = n => 250 + 150 * n; // XP pour passer du niveau n au suivant
+const talentsMoi = p => p.moi.talents.map(id => Object.values(TALENTS).flat().find(t => t.id === id)).filter(Boolean);
+function attrMoi(p, a) { return Math.min(99, p.moi.attrs[a] + talentsMoi(p).reduce((s, t) => s + ((t.attr || {})[a] || 0), 0)); }
+const noteGardien = p => Math.round(Object.keys(ATTR_GB).reduce((s, a) => s + attrMoi(p, a) * ATTR_GB[a].poids, 0));
+function gagnerXpMoi(p, xp) {
+  const m = p.moi, montees = []; m.xp += Math.round(xp);
+  while (m.xp >= xpNiveau(m.niveau)) {
+    m.xp -= xpNiveau(m.niveau); m.niveau++; m.points += 3; montees.push(m.niveau);
+    if (TALENTS[m.niveau]) m.talentAChoisir = m.niveau;
+  }
+  return montees;
+}
+function repartirPoint(p, a) { const m = p.moi; if (!m.points || !ATTR_GB[a] || m.attrs[a] >= 95) return false; m.attrs[a]++; m.points--; return true; }
+function choisirTalent(p, id) {
+  const m = p.moi, choix = TALENTS[m.talentAChoisir]; if (!choix) return false;
+  const t = choix.find(x => x.id === id); if (!t) return false;
+  m.talents.push(id); m.talentAChoisir = null; return true;
+}
+
+// ---------- Tous les joueurs progressent ----------
+function bruitNom(s, a) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % (2 * a + 1) - a; }
+function nouveauJoueur(src, id, poste, num) {
+  const cle = src.prenom + ' ' + src.nom, base = Math.max(src.att || 0, src.def);
+  return {
+    id, prenom: src.prenom, nom: src.nom, num, poste, gb: !!src.gb, att: src.att || 30, def: src.def, phy: 58 + bruitNom(cle + 'p', 8),
+    pot: Math.min(90, base + 6 + Math.abs(bruitNom(cle + 'pot', 6))), xp: { att: 0, def: 0, phy: 0 }, forme: 55, fatigue: 0,
+    saison: { m: 0, buts: 0, tirs: 0, excl: 0, arrets: 0, notes: [] }
+  };
+}
+// XP d'entraînement ou de match : 100 XP font 1 point, jusqu'au potentiel du joueur
+function gagnerXp(j, attr, xp) {
+  if (j[attr] >= j.pot) return 0;
+  j.xp[attr] += xp; let n = 0;
+  while (j.xp[attr] >= 100 && j[attr] < j.pot) { j.xp[attr] -= 100; j[attr]++; n++; }
+  return n;
+}
+// État du moment : vient de la forme (derniers matchs, entraînement) et de la fatigue
+function etatJoueur(j) {
+  if (j.fatigue >= 45) return { cle: 'fatigue', nom: 'FATIGUÉ', effet: `−${Math.round(j.fatigue * 0.6)} % d’énergie au coup d’envoi` };
+  if (j.forme >= 75) return { cle: 'feu', nom: 'EN FEU', effet: '+5 à ses notes samedi' };
+  if (j.forme >= 62) return { cle: 'confiance', nom: 'EN CONFIANCE', effet: '+2 à ses notes samedi' };
+  if (j.forme < 38) return { cle: 'doute', nom: 'EN DOUTE', effet: '−4 à ses notes samedi' };
+  return { cle: 'normal', nom: 'NORMAL', effet: 'aucun effet' };
+}
+const bonusForme = j => j.forme >= 75 ? 5 : j.forme >= 62 ? 2 : j.forme < 38 ? -4 : 0;
+
+// ---------- Une nouvelle partie ----------
+function nouvellePartie(graine) {
+  const rioz = POULE_HON.clubs.find(c => c.id === 'rioz'), joueurs = [];
+  let num = 2;
+  for (const src of rioz.joueurs) {
+    const cle = src.prenom + ' ' + src.nom;
+    if (src.gb) { const moi = /Cognard/.test(src.nom); joueurs.push(Object.assign(nouveauJoueur(src, moi ? 'moi' : 'gb2', 'GB', moi ? 1 : 12), { moi })); continue; }
+    const n = num === 12 ? ++num : num; num = n + 1;
+    joueurs.push(nouveauJoueur(src, 'r' + n, POSTES_RIOZ[cle] || ORDRE_POSTES[joueurs.length % 6], n));
+  }
+  const gbSrc = rioz.joueurs.find(s => s.gb && /Cognard/.test(s.nom)), b = gbSrc ? gbSrc.def : 70;
+  const p = {
+    v: 1, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
+    moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
+    compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
+    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false
+  };
+  for (const c of POULE_HON.clubs) p.classement[c.id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
+  compoParDefaut(p);
+  return p;
+}
+const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
+const valeurJour = j => (j.att + j.def) / 2 + bonusForme(j) - j.fatigue / 8;
+function compoParDefaut(p) {
+  for (const poste of [...POSTES_CHAMP, 'GB']) {
+    const l = p.joueurs.filter(j => j.poste === poste).sort((a, b) => (b.moi - a.moi) || valeurJour(b) - valeurJour(a));
+    if (l[0]) p.compo.titulaires[poste] = l[0].id;
+  }
+}
+function changerTitulaire(p, poste, id) { const j = joueurParId(p, id); if (!j || j.poste !== poste) return false; p.compo.titulaires[poste] = id; return true; }
+
+// ---------- Équipes du match (moteur) ----------
+// Rioz : notes du jour (forme, fatigue, talents), compo choisie le vendredi ; ton gardien joue avec sa note détaillée
+function equipeRiozMatch(p) {
+  const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), tit = new Set(Object.values(p.compo.titulaires));
+  const joueurs = p.joueurs.map(j => ({
+    id: j.id, nom: j.nom, num: j.num, poste: j.poste, moi: !!j.moi, titulaire: tit.has(j.id), energieDepart: Math.round(100 - j.fatigue * 0.6),
+    att: j.att + bonusForme(j), def: j.moi ? noteGardien(p) + bonusForme(j) : j.def + bonusForme(j) + (j.poste !== 'GB' ? lead : 0)
+  }));
+  return { nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
+}
+// Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
+function equipeClub(id) {
+  const c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+  const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
+  tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att, def: s.def, titulaire: i < 6 }));
+  gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def, titulaire: i === 0 }));
+  if (!gbs.length) joueurs.push({ id: id + 'g0', nom: 'Gardien', num: 1, poste: 'GB', att: 30, def: c.niveau, titulaire: true });
+  return { nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
+}
+const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
+function matchDeLaJournee(p, j) {
+  j = j || p.journee;
+  const m = POULE_HON.calendrier.find(x => x[0] === j && (x[2] === 'rioz' || x[3] === 'rioz'));
+  if (!m) return null;
+  const domicile = m[2] === 'rioz', adv = domicile ? m[3] : m[2];
+  return { j, date: m[1], domicile, adv, club: clubPoule(adv) };
+}
+// Un match en direct de la journée, prêt à jouer
+function preparerMatch(p) {
+  const mj = matchDeLaJournee(p), d = nouveauDirect(equipeRiozMatch(p), equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
+  d.domicile = mj.domicile; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
+  d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
+  for (const j of d.dom.joueurs) j.energie = j.energieDepart;
+  return d;
+}
+
+// ---------- Classement et autres matchs ----------
+function enregistrerResultat(p, j, dom, ext, sd, se) {
+  p.resultats.push({ j, dom, ext, sd, se });
+  const maj = (id, pour, contre) => {
+    const c = p.classement[id], r = pour > contre ? 'V' : pour === contre ? 'N' : 'D';
+    c.J++; c[r]++; c.BP += pour; c.BC += contre; c.Pts += POINTS[r]; c.forme = c.forme.concat(r).slice(-5);
+  };
+  maj(dom, sd, se); maj(ext, se, sd);
+}
+function classementTrie(p) {
+  return Object.entries(p.classement).map(([id, c]) => Object.assign({ id, club: clubPoule(id) }, c))
+    .sort((a, b) => b.Pts - a.Pts || (b.BP - b.BC) - (a.BP - a.BC) || b.BP - a.BP);
+}
+const rangRioz = p => classementTrie(p).findIndex(c => c.id === 'rioz') + 1;
+function simulerAutresMatchs(p, j) {
+  POULE_HON.calendrier.filter(x => x[0] === j && x[2] !== 'rioz' && x[3] !== 'rioz').forEach((x, k) => {
+    const dom = equipeClub(x[2]), ext = equipeClub(x[3]), m = simulerMatch(dom, ext, (p.graine + p.saison * 7919 + j * 101 + k) >>> 0);
+    enregistrerResultat(p, j, x[2], x[3], m.score[0], m.score[1]);
+    for (const [i, eq] of [[0, dom], [1, ext]]) for (const jo of eq.joueurs) {
+      const s = m.stats[jo.id]; if (!s || !s.buts) continue;
+      const cle = (i ? x[3] : x[2]) + ':' + jo.nom, b = p.buteurs[cle] || (p.buteurs[cle] = { nom: jo.nom, club: i ? x[3] : x[2], buts: 0 });
+      b.buts += s.buts;
+    }
+  });
+}
+// Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
+function chancesTitre(p) {
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= p.journee), niv = id => id === 'rioz' ? 58 + (rangRioz(p) <= 2 ? 1 : 0) + bonusEquipe(p) : clubPoule(id).niveau;
+  const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
+  for (let n = 0; n < 300; n++) {
+    const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
+    for (const x of restants) {
+      const e = niv(x[2]) + 1 - niv(x[3]), pv = 1 / (1 + Math.exp(-e / 4)), r = alea();
+      if (r < pv * 0.92) { pts[x[2]] += 3; pts[x[3]] += 1; } else if (r < pv * 0.92 + 0.08) { pts[x[2]] += 2; pts[x[3]] += 2; } else { pts[x[2]] += 1; pts[x[3]] += 3; }
+    }
+    if (Object.keys(pts).every(id => id === 'rioz' || pts[id] < pts.rioz)) premier++;
+  }
+  return Math.round(premier / 3);
+}
+const bonusEquipe = p => { const f = p.joueurs.filter(j => !j.gb); return f.reduce((s, j) => s + (j.att + j.def) / 2, 0) / f.length - 62 + bonusForme({ forme: f.reduce((s, j) => s + j.forme, 0) / f.length }); };
+
+// ---------- Après le match de Rioz ----------
+function appliquerMatch(p, d) {
+  const mj = matchDeLaJournee(p), [r, a] = d.score, notes = notesMatch(d), parId = {};
+  notes.forEach(n => { parId[n.j.id] = n.note; });
+  enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  const gagne = r > a, capitaine = talentsMoi(p).some(t => t.capitaine), progres = [];
+  for (const j of p.joueurs) {
+    const mjo = d.dom.joueurs.find(x => x.id === j.id), s = d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 }, joue = mjo && (mjo.titulaire || mjo.energie < mjo.energieDepart - 1 || s.tirs || s.arrets);
+    if (joue) {
+      j.saison.m++; j.saison.buts += s.buts; j.saison.tirs += s.tirs; j.saison.arrets += s.arrets; j.saison.excl += d.exclusions[j.id] || 0;
+      if (j.gb) j.saison.enc = (j.saison.enc || 0) + (d.encaisses[j.id] || 0);
+      if (parId[j.id]) j.saison.notes.push(+parId[j.id].toFixed(1));
+      j.fatigue = Math.min(90, j.fatigue + Math.max(6, (mjo.energieDepart - mjo.energie) * 0.35));
+      const n = parId[j.id] || 6, cible = 50 + (n - 6) * 14 + (gagne ? 5 : -3) + (gagne && capitaine ? 6 : 0);
+      j.forme = Math.round(j.forme * 0.55 + cible * 0.45);
+      if (!j.gb) { const g = gagnerXp(j, 'att', 14 + s.buts * 4) + gagnerXp(j, 'def', 12); if (g) progres.push({ j, attr: 'match', n: g }); }
+      else if (!j.moi) gagnerXp(j, 'def', 20);
+    } else j.forme = Math.round(j.forme * 0.8 + 50 * 0.2);
+  }
+  const montees = gagnerXpMoi(p, d.xp);
+  simulerAutresMatchs(p, mj.j);
+  const g = gazette(d);
+  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
+  p.jour = 5; // dimanche : le bilan
+  return p.dernierMatch;
+}
+// Simuler le match sans le jouer (le samedi peut se passer)
+function simulerMatchRioz(p) {
+  const d = preparerMatch(p);
+  while (!d.fini) { avancerDirect(d); if (d.attente) { if (d.attente.type === 'mitemps') reprendre(d); else if (d.attente.type === 'tf') resoudreTF(d, d.alea() < 0.5); else choisirSituation(d, 0); } }
+  return d;
+}
+
+// ---------- La semaine et l'entraînement ----------
+const SEANCES = {
+  tir: { nom: 'Tirs', aide: 'Précision et puissance : l’attaque progresse.', jeu: 'lucarnes', qui: 'champ', attrs: ['att'], fatigue: 10 },
+  defense: { nom: 'Défense', aide: 'Glissements et duels : la défense progresse.', jeu: 'glissements', qui: 'champ', attrs: ['def'], fatigue: 12 },
+  physique: { nom: 'Physique', aide: 'Navettes : endurance, moins de fatigue en match.', jeu: 'navettes', qui: 'champ', attrs: ['phy'], fatigue: 18 },
+  tactique: { nom: 'Tactique', aide: 'Enchaînements : un peu d’attaque et de défense.', jeu: 'enchainements', qui: 'champ', attrs: ['att', 'def'], fatigue: 6 },
+  contre: { nom: 'Contre-attaque', aide: 'Les ailiers en attaque, ta relance.', jeu: 'contre', qui: 'ailiers', attrs: ['att'], gb: ['relance'], fatigue: 12 },
+  gardien: { nom: 'Gardiens', aide: 'Réflexes et placement de tes gardiens.', jeu: 'reflexes', qui: 'gardiens', gb: ['reflexes', 'placement'], fatigue: 8 },
+  septm: { nom: 'Jets de 7 m', aide: 'Tu lis les tireurs : 7 m et mental.', jeu: 'lecture7m', qui: 'gardiens', gb: ['sept', 'mental'], fatigue: 4 },
+  recup: { nom: 'Récupération', aide: 'Étirements et soins : −25 de fatigue, pas de progrès.', jeu: null, qui: 'tous', fatigue: -25 }
+};
+// Une séance : score du mini-jeu de 0 à 1 (0,5 si la séance se fait sans jouer). Renvoie les progrès.
+function faireSeance(p, theme, score) {
+  const s = SEANCES[theme]; if (!s) return null;
+  score = Math.max(0, Math.min(1, score)); const progres = [], xp = Math.round(22 + 58 * score);
+  const concerne = j => s.qui === 'tous' || (s.qui === 'champ' && !j.gb) || (s.qui === 'gardiens' && j.gb) || (s.qui === 'ailiers' && (j.poste === 'AG' || j.poste === 'AD'));
+  for (const j of p.joueurs) {
+    if (s.qui === 'tous' || concerne(j) || (s.gb && j.moi)) j.fatigue = Math.max(0, Math.min(90, j.fatigue + s.fatigue * (j.phy >= 65 ? 0.8 : 1)));
+    if (!concerne(j)) continue;
+    if (s.attrs && !j.gb) for (const a of s.attrs) { const n = gagnerXp(j, a, xp / s.attrs.length * (0.8 + Math.abs(bruitNom(j.nom + theme + p.journee, 2)) * 0.15)); if (n) progres.push({ nom: j.nom, attr: a, n }); }
+    if (j.gb && !j.moi && s.gb) { const n = gagnerXp(j, 'def', xp * 0.6); if (n) progres.push({ nom: j.nom, attr: 'def', n }); }
+    if (theme !== 'recup') j.forme = Math.round(Math.max(20, Math.min(90, j.forme + (score - 0.5) * 12)));
+  }
+  if (s.gb) { // ton gardien : XP de niveau et progrès des attributs travaillés
+    gagnerXpMoi(p, 20 + 40 * score);
+    for (const a of s.gb) { if (p.moi.attrs[a] < 95 && score >= 0.45 && (score >= 0.75 || p.journee % 2)) { p.moi.attrs[a]++; progres.push({ nom: 'Cognard', attr: a, n: 1, moi: true }); } }
+  }
+  p.seances.push({ j: p.journee, jour: p.jour, theme, score: +score.toFixed(2) });
+  p.derniereSeance = { theme, score: +score.toFixed(2), progres };
+  return p.derniereSeance;
+}
+// Passer au jour suivant : la fatigue redescend un peu chaque jour
+function jourSuivant(p) {
+  for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - 8);
+  if (p.jour < 5) { p.jour++; return; }
+  p.jour = 0; p.journee++; p.derniereSeance = null;
+  if (p.journee > NB_JOURNEES) p.finie = true;
+  compoParDefautSiAbsent(p);
+}
+function compoParDefautSiAbsent(p) { for (const poste of [...POSTES_CHAMP, 'GB']) if (!joueurParId(p, p.compo.titulaires[poste])) { compoParDefaut(p); return; } }
+// Ce qu'on sait d'eux : leur meilleur attaquant, leur gardien, leur rang
+function rapportAdverse(p, id) {
+  const c = clubPoule(id), tri = c.joueurs.filter(j => !j.gb).sort((a, b) => b.buts / b.m - a.buts / a.m), gb = c.joueurs.find(j => j.gb), cl = classementTrie(p);
+  const r = cl.findIndex(x => x.id === id) + 1;
+  return { danger: tri[0], parMatch: tri[0] ? (tri[0].buts / tri[0].m).toFixed(1).replace('.', ',') : '0', gardien: gb, rang: r, niveau: c.niveau };
+}
+
+// ---------- Sauvegarde ----------
+const sauverPartie = p => smEcrire('partie', p);
+const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 1 ? p : null; };
+
 // Outils communs aux écrans
 const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v8';
+const VERSION_SM = 'v9';
 function afficherAccueil() {
+  const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
     <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Saison 1 · Honneur</span></header>
     <div class="liseré"></div>
@@ -952,13 +1368,16 @@ function afficherAccueil() {
       <p>Entraîneur-joueur et gardien du Pays Riolais HB : fais grandir le club, de l’Honneur jusqu’à la Starligue.</p>
     </main>
     <div class="actions">
-      <button class="btn principal" type="button" id="jouer">Jouer un match</button>
-      <button class="btn second" type="button" id="tf">Temps fort : contre-attaque</button>
-      <p class="aide">Un match en direct contre un club de la poule. La semaine de jeu arrive ensuite.</p>
+      <button class="btn principal" type="button" id="continuer">${partie ? `Continuer · J${Math.min(partie.journee, 22)}` : 'Commencer la saison'}</button>
+      ${partie ? '<button class="btn second" type="button" id="nouvelle">Nouvelle partie</button>' : ''}
+      <div class="liens"><button class="btn lien" type="button" id="jouer">Match amical</button><button class="btn lien" type="button" id="tf">Temps fort</button></div>
     </div>
     <div class="version">Sept Mètres ${VERSION_SM}</div>`;
   document.getElementById('tf').onclick = lancerContreAttaque;
   document.getElementById('jouer').onclick = afficherAvantMatch;
+  document.getElementById('continuer').onclick = () => demarrerPartie(false);
+  const n = document.getElementById('nouvelle');
+  if (n) n.onclick = () => { if (n.dataset.ok) return demarrerPartie(true); n.dataset.ok = 1; n.textContent = 'Toucher encore pour tout effacer'; };
 }
 
 // Temps fort « Contre-attaque » en vue subjective : tu es l'ailier.
@@ -1107,7 +1526,7 @@ async function lancerContreAttaque(opts) {
     gardien: smPioche(alea, [{ type: 'sortie', nom: 'sort vite et ouvre les bras', bon: 'lob' }, { type: 'ligne', nom: 'reste sur sa ligne', bon: 'fort' }, { type: 'etoile', nom: 'se jette en étoile', bon: 'roucoulette' }])
   });
   TF.score[1] = TF.score[0] + Math.floor(alea() * 3) - 1;
-  TF.fin = opts.fin || null;
+  TF.fin = opts.fin || null; TF.libelle = opts.libelle || 'Reprendre le match';
   if (opts.fin) Object.assign(TF, { score: opts.score.slice(), adv: opts.adv, minute: opts.minute, note: opts.ailier.note });
   const qui = opts.fin ? `Tu es ${esc(opts.ailier.nom)}, ailier ${cote < 0 ? 'gauche' : 'droit'}. ${esc(opts.relanceur)} relance` : `Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'}`;
   tfEcran(`${qui} : file à l’aile, le ballon arrive dans ton dos.`);
@@ -1216,7 +1635,7 @@ function finTempsFort(reussi, titre, explication) {
   tfBas(`<p class="tf-res ${reussi ? 'bon' : 'rate'}">${esc(titre)}<small>${esc(explication)}</small></p>
     <div class="tf-deux"><button class="btn principal" id="tf-re">Rejouer</button><button class="btn second" id="tf-acc">Accueil</button></div>`);
   if (TF.fin) {
-    document.querySelector('.tf-bas .tf-deux').outerHTML = '<button class="btn principal" id="tf-reprendre">Reprendre le match</button>';
+    document.querySelector('.tf-bas .tf-deux').outerHTML = `<button class="btn principal" id="tf-reprendre">${esc(TF.libelle)}</button>`;
     const f = TF.fin; TF.fin = null;
     document.getElementById('tf-reprendre').onclick = () => f(reussi);
     return;
@@ -1243,7 +1662,7 @@ function afficherAvantMatch() {
   const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
   const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
   const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
-  M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
+  M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil'; M.fin = null;
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
   app().innerHTML = `
@@ -1383,7 +1802,7 @@ async function boucleMatch() {
   }
   M.boucle = false;
   await dormir(1200 / TFX);
-  if (M.d === d) afficherGazette();
+  if (M.d === d) (M.fin || afficherGazette)(d);
 }
 function animerChrono(t0, t1, delai) {
   return new Promise(res => {
@@ -1517,6 +1936,398 @@ function afficherGazette() {
   document.getElementById('gz-re').onclick = afficherAvantMatch;
   document.getElementById('gz-acc').onclick = afficherAccueil;
 }
+
+// La partie : la semaine (hub), la préparation du vendredi, le bilan du dimanche,
+// l'effectif, le classement et ta fiche de gardien. Barre du bas : Semaine, Effectif, Classement, Moi.
+
+let P = null; // la partie en cours
+const virgule = (x, n = 1) => (+x).toFixed(n).replace('.', ',');
+const dateCourte = iso => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(new Date(iso + 'T12:00:00'));
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const ICONES_NAV = {
+  semaine: '<path d="M4 6h16M4 12h16M4 18h10"/>', effectif: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c.3-2.6 1.6-4.5 3-4.5 2 0 4 2 4 4.5"/>',
+  classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
+};
+function sauver() { sauverPartie(P); }
+function demarrerPartie(nouvelle) {
+  if (nouvelle || !(P = chargerPartie())) { P = nouvellePartie(Date.now() % 1e9); sauver(); }
+  ecranSemaine();
+}
+
+// ---------- Coquille : bandeau, contenu, barre du bas ----------
+function coquille(onglet, contenu, actions) {
+  const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
+  app().innerHTML = `
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · J${j} · ${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : 'saison 1'}</span></header>
+    <div class="liseré"></div>
+    <main class="jeu" id="jeu">${contenu}</main>
+    ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
+    <nav class="nav-bas">${['semaine', 'effectif', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
+}
+
+// ---------- La semaine ----------
+function ecranSemaine() {
+  if (P.finie) return ecranFinSaison();
+  const mj = matchDeLaJournee(P), c = mj.club, r = rapportAdverse(P, mj.adv), rr = rangRioz(P), jour = JOURS[P.jour], moi = P.moi;
+  const joue = P.classement.rioz.J > 0, chances = chancesTitre(P);
+  const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${x.court}</span></li>`).join('');
+  const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte"><p class="surtitre">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
+      <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
+  const club = P.jour === 0 ? `<section class="carte"><p class="surtitre">LUNDI AU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
+  const cta = {
+    club: ['Passer à mardi', () => { jourSuivant(P); sauver(); ecranSemaine(); }],
+    entr: [`${jour.nom} : choisir la séance`, ecranSeances],
+    prepa: ['Préparer le match', ecranPrepa],
+    match: ['Jouer le match', () => jouerMatchSaison()],
+    bilan: ['Voir le bilan du match', ecranBilan]
+  }[jour.etape];
+  coquille('semaine', `
+    <ol class="jours">${jours}</ol>
+    <section class="carte match-proch"><p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
+      <div class="affiche"><b>RIOZ</b><em>${mj.domicile ? 'reçoit' : 'chez'}</em><b>${esc(c.court)}</b></div>
+      <p class="texte">${joue ? `${rr}${rr === 1 ? 'er' : 'e'} contre ${r.rang}${r.rang === 1 ? 'er' : 'e'}` : 'Première journée'} · leur danger : ${esc(r.danger.prenom + ' ' + r.danger.nom)}, ${r.parMatch} buts par match</p>
+      <p class="chances"><b>${chances} %</b> de chances de finir premier</p></section>
+    ${club}${seance}
+    <button type="button" class="carte moi-mini" id="vers-moi"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
+      <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></button>`,
+    `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
+  document.getElementById('cta').onclick = cta[1];
+  document.getElementById('vers-moi').onclick = ecranMoi;
+  const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
+}
+function messageBureau(rang, joue) {
+  if (!joue) return 'Le président passe au gymnase : « Cette saison, on veut jouer les premiers rôles. Et on compte sur toi dans les buts. »';
+  if (rang === 1) return 'Le bureau est ravi : Rioz est en tête. Le président parle déjà de la montée, sans trop y croire à voix haute.';
+  if (rang <= 3) return 'Le bureau suit la course à la montée de près. Une victoire samedi et tout redevient possible.';
+  if (rang <= 8) return 'Le bureau s’inquiète un peu : le club visait mieux. Il attend une série de victoires.';
+  return 'Ambiance tendue au club. Le président te demande de réveiller l’équipe avant qu’il ne soit trop tard.';
+}
+
+// ---------- Vendredi : la préparation ----------
+const PLACES = { GB: [50, 90], AG: [10, 26], ARG: [26, 50], DC: [50, 58], ARD: [74, 50], AD: [90, 26], PIV: [50, 30] };
+function ecranPrepa() {
+  const mj = matchDeLaJournee(P), r = rapportAdverse(P, mj.adv), t = P.compo.titulaires;
+  const pions = Object.entries(PLACES).map(([poste, [x, y]]) => {
+    const j = joueurParId(P, t[poste]), e = etatJoueur(j);
+    return `<button type="button" class="pion ${e.cle}" data-poste="${poste}" style="left:${x}%;top:${y}%"><b>${j.num}</b><span>${esc(j.nom)}</span></button>`;
+  }).join('');
+  const sys = SYSTEMES[P.compo.systeme];
+  coquille('semaine', `
+    <p class="surtitre">VENDREDI · PRÉPARATION · J${mj.j}</p><h2 class="titre-ecran">Rioz contre ${esc(mj.club.ville)}</h2>
+    <div class="demi-terrain" aria-label="Composition">${pions}</div>
+    <p class="aide-compo">Touche un joueur pour le changer. Couleur : en feu, en confiance, fatigué ou en doute.</p>
+    <section class="carte"><p class="surtitre">CE QU’ON SAIT D’EUX</p><p class="texte">${r.rang ? `${r.rang}${r.rang === 1 ? 'er' : 'e'} de la poule. ` : ''}Leur danger : <b>${esc(r.danger.prenom + ' ' + r.danger.nom)}</b>, ${r.parMatch} buts par match la saison passée. Leur gardien, ${esc(r.gardien ? r.gardien.nom : 'inconnu')}, ${r.gardien && r.gardien.def >= 62 ? 'arrête beaucoup' : 'est prenable'}.</p></section>
+    <h3>Défense de départ</h3>
+    <div class="seg" id="pr-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-v="${s}" class="${s === P.compo.systeme ? 'on' : ''}">${s}</button>`).join('')}</div>
+    <p class="aide-compo">${esc(sys.nom)} : ferme ${esc(sys.fort.map(z => LECTURE_ZONE[z]).join(', '))}, laisse ${esc(sys.faible.map(z => LECTURE_ZONE[z]).join(', '))}.</p>
+    <h3>Consigne d’avant-match</h3>
+    <div class="seg" id="pr-cons">${['equilibre', 'vite', 'placee'].map(c => `<button type="button" data-v="${c}" class="${c === P.compo.consigne ? 'on' : ''}">${esc(CONSIGNES[c].nom)}</button>`).join('')}</div>`,
+    '<button class="btn principal" type="button" id="valider">Valider la compo</button>');
+  document.querySelectorAll('#pr-def button').forEach(b => b.onclick = () => { P.compo.systeme = b.dataset.v; sauver(); ecranPrepa(); });
+  document.querySelectorAll('#pr-cons button').forEach(b => b.onclick = () => { P.compo.consigne = b.dataset.v; sauver(); ecranPrepa(); });
+  document.querySelectorAll('.pion').forEach(b => b.onclick = () => ficheChoixPoste(b.dataset.poste));
+  document.getElementById('valider').onclick = () => { jourSuivant(P); sauver(); ecranSemaine(); };
+}
+function ficheChoixPoste(poste) {
+  const l = P.joueurs.filter(j => j.poste === poste).sort((a, b) => valeurJour(b) - valeurJour(a));
+  const voile = document.createElement('div'); voile.className = 'voile';
+  voile.innerHTML = `<div class="fiche"><h3>${esc(POSTES[poste])}</h3><div class="choix-liste">${l.map(j => {
+    const e = etatJoueur(j);
+    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i></span></button>`;
+  }).join('')}</div><button class="btn second" type="button" id="fermer">Fermer</button></div>`;
+  app().appendChild(voile);
+  voile.onclick = e => { if (e.target === voile) voile.remove(); };
+  document.getElementById('fermer').onclick = () => voile.remove();
+  voile.querySelectorAll('[data-id]').forEach(b => b.onclick = () => { changerTitulaire(P, poste, b.dataset.id); sauver(); ecranPrepa(); });
+}
+
+// ---------- Samedi : le match ----------
+function jouerMatchSaison() {
+  const d = preparerMatch(P), mj = matchDeLaJournee(P);
+  M.d = d; M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
+  M.fin = dd => { appliquerMatch(P, dd); sauver(); M.fin = null; ecranBilan(); };
+  d.fil.push(ligne(d, 'tm', 'neutre', `${mj.domicile ? 'À Rioz' : 'À ' + mj.club.ville}, coup d’envoi. Touche le fil pour mettre en pause.`));
+  rendreMatch(); boucleMatch();
+}
+
+// ---------- Dimanche : le bilan ----------
+function ecranBilan() {
+  const m = P.dernierMatch; if (!m) return ecranSemaine();
+  const autres = P.resultats.filter(r => r.j === m.j && r.dom !== 'rioz' && r.ext !== 'rioz');
+  const montee = m.montees && m.montees.length ? `<section class="carte niveau-up"><p class="surtitre">MON GARDIEN</p><p class="texte"><b>Niveau ${m.montees[m.montees.length - 1]} !</b> ${pluriel(3 * m.montees.length, 'point')} à répartir${P.moi.talentAChoisir ? ' et un talent à choisir' : ''}.</p></section>` : '';
+  app().innerHTML = `
+    <header class="gz-tete"><span>LA GAZETTE DU VAL DE L’OGNON</span><span>DIMANCHE</span></header>
+    <main class="gazette">
+      <h1>${esc(m.titre)}</h1><p class="chapeau">${esc(m.chapeau)}</p>
+      <section class="gz-notes"><h2>NOTES DU MATCH</h2>${m.notes.map(n => `
+        <div class="gz-note${n.moi ? ' moi' : ''}"><b class="num">${n.num}</b><span class="qui"><strong>${esc(n.nom)}</strong> <em>${n.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${virgule(n.note)}</b></div>`).join('')}</section>
+      <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
+      ${montee}
+      <section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
+      <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>
+    </main>
+    <div class="actions"><button class="btn principal" type="button" id="suite">${P.journee >= NB_JOURNEES ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
+  document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
+}
+
+// ---------- Effectif : forme, stats, progression ----------
+function ecranEffectif() {
+  const champ = P.joueurs.filter(j => !j.gb), moi = joueurParId(P, 'moi'), jo = P.classement.rioz;
+  const chauds = P.joueurs.filter(j => etatJoueur(j).cle !== 'normal').sort((a, b) => b.forme - a.forme).slice(0, 4);
+  const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
+  const ligneJ = j => {
+    const e = etatJoueur(j);
+    return `<button type="button" class="eff" data-id="${j.id}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+      <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
+  };
+  coquille('effectif', `
+    <p class="surtitre">EFFECTIF · ${jo.J ? `APRÈS ${pluriel(jo.J, 'JOURNÉE')}` : 'AVANT LA SAISON'}</p>
+    <div class="chiffres"><div><b>${jo.J ? virgule(jo.BP / jo.J) : '0'}</b><span>buts marqués / match</span></div><div><b>${jo.J ? virgule(jo.BC / jo.J) : '0'}</b><span>buts encaissés / match</span></div><div><b>${pct} %</b><span>arrêts de Cognard</span></div></div>
+    ${chauds.length ? `<h3>Qui est chaud cette semaine</h3>${chauds.map(j => { const e = etatJoueur(j); return `<div class="chaud ${e.cle}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong> <em>${j.poste}</em><small>${esc(e.effet)}</small></span><i class="puce etat ${e.cle}">${e.nom}</i></div>`; }).join('')}` : ''}
+    <h3>L’effectif</h3>
+    ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.poste === poste).map(ligneJ).join('')).join('')}
+    <p class="aide-compo">Postes provisoires : dis-moi les vrais postes de chacun et je les corrige.</p>`);
+  document.querySelectorAll('.eff').forEach(b => b.onclick = () => ficheJoueur(b.dataset.id));
+}
+function ficheJoueur(id) {
+  const j = joueurParId(P, id); if (j.moi) return ecranMoi();
+  const e = etatJoueur(j), s = j.saison, moyenne = s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-';
+  const barre = (nom, a) => `<div class="attr"><span>${nom}</span><i class="jauge-attr"><i style="width:${j[a]}%"></i><i class="pot" style="left:${j.pot}%"></i></i><b>${j[a]}</b><small>${j.gb && a !== 'def' ? '' : Math.round(j.xp[a] || 0) + ' %'}</small></div>`;
+  const voile = document.createElement('div'); voile.className = 'voile';
+  voile.innerHTML = `<div class="fiche">
+    <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(POSTES[j.poste])} · potentiel ${j.pot}</span></div></div>
+    <p class="notes"><i class="puce etat ${e.cle}">${e.nom}</i> ${esc(e.effet)} · forme ${Math.round(j.forme)} · fatigue ${Math.round(j.fatigue)} %</p>
+    ${j.gb ? barre('Gardien', 'def') : barre('Attaque', 'att') + barre('Défense', 'def') + barre('Physique', 'phy')}
+    <p class="aide-compo">Le trait marque son potentiel. L’entraînement et les matchs remplissent la jauge d’XP : à 100 %, +1.</p>
+    <ul><li>Matchs<em>${s.m}</em></li>${j.gb ? `<li>Arrêts<em>${s.arrets}</em></li>` : `<li>Buts<em>${s.buts} sur ${s.tirs}${s.tirs ? ` (${Math.round(s.buts / s.tirs * 100)} %)` : ''}</em></li><li>Exclusions<em>${s.excl}</em></li>`}<li>Note moyenne<em>${moyenne}</em></li></ul>
+    <button class="btn second" type="button" id="fermer">Fermer</button></div>`;
+  app().appendChild(voile);
+  voile.onclick = ev => { if (ev.target === voile) voile.remove(); };
+  document.getElementById('fermer').onclick = () => voile.remove();
+}
+
+// ---------- Classement, résultats, buteurs ----------
+function ecranClassement(vue) {
+  vue = vue || 'classement';
+  const cl = classementTrie(P), j = P.classement.rioz.J;
+  let corps = '';
+  if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span>${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <p class="aide-compo"><i class="leg montee"></i> montée en Prénationale · <i class="leg descente"></i> descente</p>
+    ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
+  if (vue === 'resultats') {
+    const jj = Math.max(1, P.journee - (P.jour === 5 || P.finie ? 0 : 1)), l = P.resultats.filter(r => r.j === Math.min(jj, NB_JOURNEES));
+    corps = l.length ? `<p class="surtitre">JOURNÉE ${l[0].j}</p>${l.map(r => `<div class="res${r.dom === 'rioz' || r.ext === 'rioz' ? ' rioz' : ''}"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}` : '<p class="texte">Aucun match joué pour l’instant.</p>';
+  }
+  if (vue === 'buteurs') {
+    const l = Object.values(P.buteurs).map(b => ({ nom: b.nom, club: clubPoule(b.club).ville, buts: b.buts })).concat(P.joueurs.filter(x => !x.gb).map(x => ({ nom: x.nom, club: 'Rioz', buts: x.saison.buts, rioz: true })))
+      .sort((a, b) => b.buts - a.buts).slice(0, 12);
+    corps = l.map((b, i) => `<div class="res buteur${b.rioz ? ' rioz' : ''}"><b>${i + 1}</b><span>${esc(b.nom)} <small>${esc(b.club)}</small></span><b>${b.buts}</b></div>`).join('');
+  }
+  coquille('classement', `<p class="surtitre">HONNEUR · POULE A · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}</p>
+    <div class="seg" id="cl-vue">${[['classement', 'Classement'], ['resultats', 'Résultats'], ['buteurs', 'Buteurs']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
+  document.querySelectorAll('#cl-vue button').forEach(b => b.onclick = () => ecranClassement(b.dataset.v));
+}
+
+// ---------- Moi : ton gardien ----------
+function ecranMoi() {
+  const m = P.moi, j = joueurParId(P, 'moi'), s = j.saison, tirs = s.arrets + (s.enc || 0), tal = talentsMoi(P);
+  const attrs = Object.entries(ATTR_GB).map(([a, d]) => `<div class="attr"><span>${d.nom}<small>${esc(d.aide)}</small></span><i class="jauge-attr"><i style="width:${attrMoi(P, a)}%"></i></i><b>${attrMoi(P, a)}</b>${m.points ? `<button type="button" class="plus" data-a="${a}" aria-label="+1 ${d.nom}">+</button>` : '<span></span>'}</div>`).join('');
+  const choix = m.talentAChoisir ? `<section class="carte talent-choix"><p class="surtitre">NIVEAU ${m.talentAChoisir} · CHOISIS UN TALENT</p>${TALENTS[m.talentAChoisir].map(t => `<button type="button" class="opt" data-t="${t.id}"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></button>`).join('')}</section>` : '';
+  const prochains = Object.entries(TALENTS).filter(([n]) => +n > m.niveau).slice(0, 1).map(([n, l]) => `Au niveau ${n} : ${l.map(t => t.nom).join(' ou ')}.`).join('');
+  coquille('moi', `
+    <section class="carte carte-moi"><div class="maillot"><b>1</b></div><div><p class="surtitre">ENTRAÎNEUR-JOUEUR · GARDIEN</p><strong>Mathieu Cognard</strong><span>Niveau ${m.niveau} · note ${noteGardien(P)}</span></div></section>
+    <i class="barre-xp grande"><i style="width:${Math.round(m.xp / xpNiveau(m.niveau) * 100)}%"></i></i><p class="aide-compo">${m.xp} / ${xpNiveau(m.niveau)} XP pour le niveau ${m.niveau + 1} · les matchs et les séances de gardien en rapportent</p>
+    ${choix}
+    <h3>Mes attributs${m.points ? ` <span class="a-repartir">${pluriel(m.points, 'point')} à répartir</span>` : ''}</h3>${attrs}
+    <h3>Mes talents</h3>${tal.length ? tal.map(t => `<div class="talent"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></div>`).join('') : '<p class="texte">Aucun pour l’instant.</p>'}<p class="aide-compo">${esc(prochains)}</p>
+    <h3>Ma saison</h3><ul class="liste-st"><li>Matchs<em>${s.m}</em></li><li>Arrêts<em>${s.arrets}</em></li><li>Pourcentage d’arrêts<em>${tirs ? Math.round(s.arrets / tirs * 100) : 0} %</em></li><li>Note moyenne<em>${s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-'}</em></li></ul>`);
+  document.querySelectorAll('.plus').forEach(b => b.onclick = () => { repartirPoint(P, b.dataset.a); sauver(); ecranMoi(); });
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { choisirTalent(P, b.dataset.t); sauver(); ecranMoi(); });
+}
+
+// ---------- Fin de saison ----------
+function ecranFinSaison() {
+  const r = rangRioz(P), c = P.classement.rioz;
+  coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Prénationale' : `Rioz termine ${r}e`}</h2>
+    <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
+    <p class="texte">La suite de la carrière (montée, nouvelle poule, recrutement) arrive dans une prochaine étape.</p></section>`,
+    '<button class="btn principal" type="button" id="recommencer">Recommencer une saison</button>');
+  document.getElementById('recommencer').onclick = () => demarrerPartie(true);
+}
+
+// L'entraînement du mardi et du jeudi : le choix de la séance, ses mini-jeux, et les progrès.
+// Chaque mini-jeu dure une vingtaine de secondes et renvoie un score de 0 à 1. On peut aussi faire la séance sans jouer (score moyen).
+
+let MJ_AUTO = false; // les robots de test terminent les mini-jeux tout seuls
+function ecranSeances() {
+  const jour = JOURS[P.jour], deja = P.seances.filter(s => s.j === P.journee).map(s => s.theme);
+  const fatigue = Math.round(P.joueurs.filter(j => !j.gb).reduce((s, j) => s + j.fatigue, 0) / 11);
+  coquille('semaine', `<p class="surtitre">${jour.nom.toUpperCase()} · ENTRAÎNEMENT</p><h2 class="titre-ecran">Quelle séance ?</h2>
+    <p class="aide-compo">Fatigue moyenne de l’équipe : ${fatigue} %. Les joueurs progressent selon ton score au mini-jeu, jusqu’à leur potentiel.</p>
+    <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance" data-k="${k}"><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
+  document.querySelectorAll('.seance').forEach(b => b.onclick = () => lancerSeance(b.dataset.k));
+}
+function lancerSeance(k) {
+  const s = SEANCES[k];
+  if (!s.jeu) return finSeance(k, 0.5);
+  const mj = MINI_JEUX[s.jeu];
+  app().innerHTML = `<header class="bandeau"><span class="club">${esc(s.nom.toUpperCase())}</span><span class="saison">${esc(mj.titre)}</span></header><div class="liseré"></div>
+    <main class="ecran-m mj"><h2 class="titre-ecran">${esc(mj.titre)}</h2><p class="texte">${esc(mj.regle)}</p><div class="mj-zone" id="mj-zone"></div></main>
+    <div class="actions"><button class="btn principal" type="button" id="mj-go">Commencer</button><button class="btn lien" type="button" id="mj-sans">Faire la séance sans jouer</button></div>`;
+  mj.apercu && mj.apercu(document.getElementById('mj-zone'));
+  document.getElementById('mj-sans').onclick = () => finSeance(k, 0.5);
+  document.getElementById('mj-go').onclick = () => {
+    document.querySelector('.actions').innerHTML = '<p class="mj-info" id="mj-info"></p>';
+    let fini = false; const fin = sc => { if (!fini) { fini = true; finSeance(k, sc); } };
+    if (MJ_AUTO) return setTimeout(() => fin(0.72), 250);
+    mj.jouer(document.getElementById('mj-zone'), fin, txt => { const i = document.getElementById('mj-info'); if (i) i.textContent = txt; }, k);
+  };
+}
+function finSeance(k, score) {
+  const r = faireSeance(P, k, score); jourSuivant(P); sauver();
+  const nomA = a => ({ att: 'ATT', def: 'DEF', phy: 'PHY' })[a] || (ATTR_GB[a] ? ATTR_GB[a].nom : a);
+  coquille('semaine', `<p class="surtitre">SÉANCE ${esc(SEANCES[k].nom.toUpperCase())}</p>
+    <h2 class="titre-ecran">${SEANCES[k].jeu ? `Score : ${Math.round(score * 100)} %` : 'Les jambes respirent'}</h2>
+    <p class="texte">${score >= 0.75 ? 'Séance réussie, le groupe a bien bossé.' : score >= 0.45 ? 'Séance correcte.' : 'Séance difficile : peu de progrès, mais l’XP s’accumule quand même.'}</p>
+    ${r.progres.length ? `<h3>Les progrès</h3>${r.progres.map(g => `<div class="talent${g.moi ? ' moi' : ''}"><b>${esc(g.nom)}</b><span>+${g.n} ${esc(nomA(g.attr))}</span></div>`).join('')}` : '<p class="texte">Pas de point gagné cette fois : les jauges d’XP se remplissent (Effectif, fiche d’un joueur).</p>'}`,
+    '<button class="btn principal" type="button" id="suite">Continuer la semaine</button>');
+  document.getElementById('suite').onclick = ecranSemaine;
+}
+
+// ---------- Les mini-jeux ----------
+const attendreMs = ms => new Promise(r => setTimeout(r, ms / TFX));
+const GRILLE_BUT = (n, balle) => `<div class="but-mj g${n}">${Array.from({ length: n }, (_, i) => `<button type="button" class="case-but" data-i="${i}"></button>`).join('')}${balle ? '<i class="balle-mj" id="balle"></i>' : ''}</div>`;
+const MINI_JEUX = {
+  lucarnes: {
+    titre: 'Viser les lucarnes', regle: 'Un ballon s’allume dans le but : touche-le avant qu’il ne s’éteigne. De plus en plus vite.',
+    apercu: z => { z.innerHTML = GRILLE_BUT(6); },
+    async jouer(z, fin, info) {
+      z.innerHTML = GRILLE_BUT(6); let ok = 0; const cases = [...z.querySelectorAll('.case-but')];
+      for (let r = 0; r < 10; r++) {
+        info(`Tir ${r + 1} sur 10 · ${ok} réussis`);
+        const cible = Math.floor(Math.random() * 6), duree = 1000 - r * 50;
+        const res = await new Promise(res => {
+          cases[cible].classList.add('cible'); const t = setTimeout(() => res(false), duree / TFX);
+          cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === cible); });
+        });
+        cases.forEach(c => { c.onpointerdown = null; c.classList.remove('cible'); });
+        cases[cible].classList.add(res ? 'bon' : 'rate'); if (res) { ok++; smVibrer(); }
+        await attendreMs(280); cases[cible].classList.remove('bon', 'rate');
+      }
+      fin(ok / 10);
+    }
+  },
+  reflexes: {
+    titre: 'Réflexes', regle: 'Le ballon part vers un coin du but : touche le bon coin avant qu’il n’arrive.',
+    apercu: z => { z.innerHTML = GRILLE_BUT(4); },
+    async jouer(z, fin, info) {
+      z.innerHTML = GRILLE_BUT(4, true); let ok = 0; const cases = [...z.querySelectorAll('.case-but')], balle = document.getElementById('balle');
+      for (let r = 0; r < 10; r++) {
+        info(`Ballon ${r + 1} sur 10 · ${ok} arrêts`);
+        const coin = Math.floor(Math.random() * 4), duree = 760 - r * 35, x = coin % 2 ? 75 : 25, y = coin < 2 ? 27 : 73;
+        balle.style.transition = 'none'; balle.style.left = '50%'; balle.style.top = '50%'; balle.style.transform = 'translate(-50%,-50%) scale(0.4)'; balle.style.opacity = '1';
+        await attendreMs(250 + Math.random() * 300);
+        const res = await new Promise(res => {
+          requestAnimationFrame(() => { balle.style.transition = `left ${duree / TFX}ms linear, top ${duree / TFX}ms linear, transform ${duree / TFX}ms linear`; balle.style.left = x + '%'; balle.style.top = y + '%'; balle.style.transform = 'translate(-50%,-50%) scale(1.3)'; });
+          const t = setTimeout(() => res(false), duree / TFX);
+          cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === coin); });
+        });
+        cases.forEach(c => c.onpointerdown = null);
+        cases[coin].classList.add(res ? 'bon' : 'rate'); balle.style.opacity = '0'; if (res) { ok++; smVibrer(); }
+        await attendreMs(350); cases[coin].classList.remove('bon', 'rate');
+      }
+      fin(ok / 10);
+    }
+  },
+  lecture7m: {
+    titre: 'Lire le tireur', regle: 'Le tireur montre son coin d’un geste bref, parfois une feinte puis le vrai geste. Choisis le coin où il tire.',
+    apercu: z => { z.innerHTML = '<div class="tireur"><i class="fleche"></i></div>' + GRILLE_BUT(4); },
+    async jouer(z, fin, info) {
+      z.innerHTML = '<div class="tireur" id="tireur"><i class="fleche" id="fleche"></i></div>' + GRILLE_BUT(4); let ok = 0;
+      const cases = [...z.querySelectorAll('.case-but')], fl = document.getElementById('fleche'), angle = c => [-135, -45, 135, 45][c];
+      const montrer = async (c, ms) => { fl.style.transform = `rotate(${angle(c)}deg)`; fl.classList.add('on'); await attendreMs(ms); fl.classList.remove('on'); };
+      for (let r = 0; r < 8; r++) {
+        info(`Jet de 7 m ${r + 1} sur 8 · ${ok} arrêts`);
+        const coin = Math.floor(Math.random() * 4), feinte = Math.random() < 0.3, vue = 460 - r * 30;
+        await attendreMs(500);
+        if (feinte) { await montrer((coin + 1 + Math.floor(Math.random() * 3)) % 4, vue * 0.8); await attendreMs(120); }
+        await montrer(coin, vue);
+        const res = await new Promise(res => { const t = setTimeout(() => res(false), 1800 / TFX); cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === coin); }); });
+        cases.forEach(c => c.onpointerdown = null);
+        cases[coin].classList.add(res ? 'bon' : 'rate'); if (res) { ok++; smVibrer(); }
+        await attendreMs(400); cases[coin].classList.remove('bon', 'rate');
+      }
+      fin(ok / 8);
+    }
+  },
+  navettes: {
+    titre: 'Navettes', regle: 'Le curseur fait des allers-retours : touche « Relance » quand il est dans la zone verte. Elle rétrécit.',
+    apercu: z => { z.innerHTML = '<div class="tf-saut"><span class="vert" style="left:35%;width:30%"></span><i style="left:10%"></i></div>'; },
+    async jouer(z, fin, info) {
+      let ok = 0;
+      for (let r = 0; r < 10; r++) {
+        info(`Navette ${r + 1} sur 10 · ${ok} réussies`);
+        const larg = 0.3 - r * 0.018, debut = 0.1 + Math.random() * (0.8 - larg);
+        z.innerHTML = `<div class="tf-saut"><span class="vert" style="left:${debut * 100}%;width:${larg * 100}%"></span><i id="curseur"></i></div><button type="button" class="btn principal" id="relance">Relance</button>`;
+        const cur = document.getElementById('curseur'), t0 = performance.now(), periode = (1300 - r * 40) / TFX; let fini = false;
+        const pos = () => { const u = ((performance.now() - t0) % periode) / periode; return u < 0.5 ? u * 2 : 2 - u * 2; };
+        const boucle = () => { if (fini || !cur.isConnected) return; cur.style.left = (pos() * 100) + '%'; requestAnimationFrame(boucle); }; boucle();
+        const res = await new Promise(res => { const t = setTimeout(() => res(false), 3500 / TFX); document.getElementById('relance').onpointerdown = () => { clearTimeout(t); const x = pos(); res(x >= debut && x <= debut + larg); }; });
+        fini = true; if (res) { ok++; smVibrer(); }
+        z.querySelector('.tf-saut').classList.add(res ? 'bon' : 'rate'); await attendreMs(300);
+      }
+      fin(ok / 10);
+    }
+  },
+  glissements: {
+    titre: 'Glissements défensifs', regle: 'L’attaquant change de couloir : glisse ton défenseur dans le même couloir avant son tir.',
+    apercu: z => { z.innerHTML = '<div class="couloirs">' + Array.from({ length: 5 }, (_, i) => `<button type="button" class="couloir"><i class="${i === 2 ? 'att' : ''}"></i><i class="${i === 1 ? 'def' : ''}"></i></button>`).join('') + '</div>'; },
+    async jouer(z, fin, info) {
+      let ok = 0, att = 2, def = 2;
+      const dessine = () => { z.innerHTML = '<div class="couloirs">' + Array.from({ length: 5 }, (_, i) => `<button type="button" class="couloir" data-i="${i}"><i class="${i === att ? 'att' : ''}"></i><i class="${i === def ? 'def' : ''}"></i></button>`).join('') + '</div>'; z.querySelectorAll('.couloir').forEach(b => b.onpointerdown = () => { def = +b.dataset.i; dessine(); }); };
+      for (let r = 0; r < 10; r++) {
+        info(`Attaque ${r + 1} sur 10 · ${ok} tirs empêchés`);
+        let n; do n = Math.floor(Math.random() * 5); while (n === att); att = n; dessine();
+        await attendreMs(1050 - r * 45);
+        const bon = def === att; z.querySelector('.couloirs').classList.add(bon ? 'bon' : 'rate'); if (bon) { ok++; smVibrer(); }
+        await attendreMs(350);
+      }
+      fin(ok / 10);
+    }
+  },
+  enchainements: {
+    titre: 'Enchaînements', regle: 'Retiens l’enchaînement montré, puis rejoue-le dans l’ordre. Il s’allonge à chaque fois.',
+    apercu: z => { z.innerHTML = '<div class="pads">' + ['Passe', 'Croisé', 'Écran', 'Tir'].map((n, i) => `<button type="button" class="pad p${i}">${n}</button>`).join('') + '</div>'; },
+    async jouer(z, fin, info) {
+      z.innerHTML = '<div class="pads">' + ['Passe', 'Croisé', 'Écran', 'Tir'].map((n, i) => `<button type="button" class="pad p${i}" data-i="${i}">${n}</button>`).join('') + '</div>';
+      const pads = [...z.querySelectorAll('.pad')]; let ok = 0;
+      for (const long of [3, 4, 5, 6]) {
+        const seq = Array.from({ length: long }, () => Math.floor(Math.random() * 4));
+        info(`Regarde bien : ${long} actions`); await attendreMs(600);
+        for (const i of seq) { pads[i].classList.add('on'); await attendreMs(480); pads[i].classList.remove('on'); await attendreMs(170); }
+        info('À toi');
+        const res = await new Promise(res => {
+          let k = 0; const t = setTimeout(() => res(false), (2500 + long * 900) / TFX);
+          pads.forEach(p => p.onpointerdown = () => { const i = +p.dataset.i; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 150); if (i !== seq[k]) { clearTimeout(t); return res(false); } if (++k === seq.length) { clearTimeout(t); res(true); } });
+        });
+        pads.forEach(p => p.onpointerdown = null);
+        if (res) { ok++; smVibrer(); }
+        info(res ? 'Bien joué !' : 'Raté'); await attendreMs(600);
+      }
+      fin(ok / 4);
+    }
+  },
+  contre: {
+    titre: 'Contre-attaque', regle: 'Tu es l’ailier : attrape la relance, lis la sortie du gardien, conclus. En vue subjective.',
+    apercu: z => { z.innerHTML = '<p class="texte">La séance se joue comme le temps fort du match.</p>'; },
+    jouer(z, fin) {
+      const ailier = joueurParId(P, P.compo.titulaires.AG) || P.joueurs[0];
+      lancerContreAttaque({ score: [0, 0], adv: 'ENTR.', minute: 1, relanceur: 'Cognard', ailier: { nom: ailier.nom, note: ailier.att, cote: -1 }, libelle: 'Voir la séance', fin: reussi => fin(reussi ? 0.85 : 0.35) });
+    }
+  }
+};
 
 afficherAccueil();
 // Appli installable seulement sur le site du jeu (GitHub Pages), pas dans l'aperçu claude.ai
