@@ -200,7 +200,7 @@ async function lancerContreAttaque(opts) {
     tfBas(`<p class="tf-q">Ta finition ?</p><div class="tf-temps"><i id="tf-barre"></i></div>
       <div class="tf-trois"><button class="tf-btn" data-g="lob"><b>Lob</b><span>par-dessus</span></button><button class="tf-btn" data-g="roucoulette"><b>Roucoulette</b><span>en rebond tourné</span></button><button class="tf-btn" data-g="fort"><b>Tir fort</b><span>au ras du poteau</span></button></div>`);
     document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => fin(b.dataset.g));
-    const barre = document.getElementById('tf-barre'), delai = 2200 / TFX;
+    const barre = document.getElementById('tf-barre'), delai = 3600 / TFX;
     barre.style.transition = `transform ${delai}ms linear`; requestAnimationFrame(() => requestAnimationFrame(() => { barre.style.transform = 'scaleX(0)'; }));
     setTimeout(() => fin(null), delai);
   });
@@ -210,14 +210,14 @@ async function lancerContreAttaque(opts) {
   const qTir = await new Promise(res => {
     tfBas(`<p class="tf-q">Déclenche au sommet du saut !</p><div class="tf-saut" id="tf-saut"><span class="vert" style="left:${(50 - largeur * 50).toFixed(1)}%;width:${(largeur * 100).toFixed(1)}%"></span><i id="tf-aig"></i></div>
       <button class="btn principal" id="tf-go">Déclencher</button>`);
-    const t0s = performance.now(), periode = 900 / TFX; let fini = false;
+    const t0s = performance.now(), periode = 1100 / TFX; let fini = false;
     const aig = document.getElementById('tf-aig');
     const pos = () => { const u = ((performance.now() - t0s) % periode) / periode; return u < 0.5 ? u * 2 : 2 - u * 2; };
     const boucle = () => { if (fini || !aig.isConnected) return; aig.style.left = (pos() * 100).toFixed(1) + '%'; requestAnimationFrame(boucle); };
     boucle();
     const go = () => { if (fini) return; fini = true; const p = pos(), d = Math.abs(p - 0.5); res(d <= largeur / 2 ? 1 - d / (largeur / 2) * 0.4 : Math.max(0, 0.5 - (d - largeur / 2) * 2)); };
     document.getElementById('tf-go').onclick = go;
-    setTimeout(() => { if (!fini) { fini = true; res(0.1); } }, 3000 / TFX);
+    setTimeout(() => { if (!fini) { fini = true; res(0.1); } }, 4500 / TFX);
   });
   return tirer(geste, qTir);
 }

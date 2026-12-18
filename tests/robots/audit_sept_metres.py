@@ -70,6 +70,7 @@ with sync_playwright() as p:
             pg.evaluate("()=>{ M.pause = true; }"); pg.wait_for_timeout(400)
             if pg.query_selector('#sit, #mi-temps, #tf-jouer'): pg.evaluate("()=>{ M.pause = false; }"); continue
             vus.add('banc'); total += regarde('match_direct')
+            pg.click('[data-o="joueurs"]'); pg.wait_for_timeout(200); total += regarde('onglet_joueurs'); pg.click('[data-o="fil"]')
             for bt, nom in (('#b-tm', 'fiche_temps_mort'), ('#b-chg', 'fiche_changer'), ('#b-def', 'fiche_defense'), ('#b-cons', 'fiche_consigne')):
                 if pg.query_selector('#sit, #mi-temps, #tf-jouer'): break
                 pg.click(bt); pg.wait_for_timeout(300)

@@ -16,7 +16,7 @@ const MESSAGES_TM = {
   attaquer: { nom: 'On attaque leur défense', aide: '+5 % de réussite au tir pendant 5 minutes.' },
   defendre: { nom: 'On serre derrière', aide: '−5 % de réussite pour leurs tirs pendant 5 minutes.' }
 };
-const LECTURE_ZONE = { '9m': 'tirs de loin', aile: 'les ailes', pivot: 'le pivot', penetration: 'les pénétrations', centre: 'le centre', croise: 'les croisés' };
+const LECTURE_ZONE = { '9m': 'les tirs de loin', aile: 'les ailes', pivot: 'le pivot', penetration: 'les pénétrations', centre: 'le centre', croise: 'les croisés' };
 
 const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
@@ -35,11 +35,11 @@ function nouveauDirect(dom, ext, graine) {
     choix: [{ systeme: '6-0', agressivite: 'normale', plan: PLANS_TYPES[0] }, choixAdversaire(m.alea)],
     consigne: 'equilibre', dyn: 0, excl: [[], []], tm: [3, 3], tmMi: [[0, 0], [0, 0]], tmAdvT: -9999,
     effets: [], fil: [], vues: {}, nbSituations: 0, derniereSituation: -9999, tempsForts: 0, dernierTF: -9999,
-    serie: 0, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
+    serie: 0, blocButs: [0, 0], blocZones: {}, alerteBloc: -1, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
     parId: {}, passes: {}, encaisses: {}, exclusions: {}
   });
   [dom, ext].forEach((eq, i) => eq.joueurs.forEach(j => { j.energie = 100; j.equipe = i; m.parId[j.id] = j; }));
-  m.ajuster = (p, iAtt, j) => ajusterDirect(m, p, iAtt, j);
+  m.ajuster = (p, iAtt, j, placee) => ajusterDirect(m, p, iAtt, j, placee);
   return m;
 }
 
@@ -50,7 +50,7 @@ const penaliteFatigue = eq => Math.max(0, 75 - moyenne(champ(eq).map(j => j.ener
 const nbExclus = (m, i) => m.excl[i].filter(f => f > m.t).length;
 
 // Ajuste une possession : fatigue, dynamique, exclusions, consigne, avantage du terrain, décisions en cours
-function ajusterDirect(m, p, iAtt, j) {
+function ajusterDirect(m, p, iAtt, j, placee) {
   const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
   const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
   p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
@@ -58,6 +58,8 @@ function ajusterDirect(m, p, iAtt, j) {
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
+  // en direct, attaquer le point faible (ou buter sur le point fort) de la défense compte davantage : la tactique se voit au score
+  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06; if (s.fort.includes(z)) p.tir -= 0.07; }
   for (const e of effetsActifs(m)) {
     if (e.att !== iAtt) continue;
     if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
@@ -73,9 +75,10 @@ function iaAdversaire(m, lignes) {
   if (bloc !== m.bloc) {
     m.bloc = bloc; m.seq = bloc;
     if (bloc === 0) return; // le plan de départ est celui que ton staff a lu avant le match
-    const n = choixAdversaire(m.alea); m.choix[1].plan = n.plan;
+    const ancienSys = m.choix[1].systeme, n = choixAdversaire(m.alea); m.choix[1].plan = n.plan;
     if (m.alea() < 0.4) m.choix[1].systeme = n.systeme;
     m.choix[1].agressivite = n.agressivite;
+    pointStaff(m, lignes, ancienSys);
     for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) { j.titulaire = false; r.titulaire = true; } }
   }
   const mi = m.t < MI_TEMPS ? 0 : 1;
@@ -86,6 +89,24 @@ function iaAdversaire(m, lignes) {
 }
 
 // eq : équipe qui fait l'action (0 Rioz, 1 adversaire, null pour le match) ; sc : le score juste après l'action
+const ZONE_BUT = { '9m': ' à 9 m', aile: ' depuis l’aile', pivot: ' au pivot', penetration: ' en pénétration', centre: ' plein centre', croise: ' sur un croisé' };
+const profilJ = j => j.att >= j.def + 6 ? 'attaquant' : j.def >= j.att + 6 ? 'défenseur' : 'complet';
+// Ce que la défense de Rioz fait face à la zone où ils concluent : 1 la ferme, -1 la laisse, 0 neutre
+const faceA = (systeme, zone) => SYSTEMES[systeme].fort.includes(zone) ? 1 : SYSTEMES[systeme].faible.includes(zone) ? -1 : 0;
+// Le point du staff toutes les 10 minutes : bilan, nouveau plan adverse, conseil
+function pointStaff(m, lignes, ancienSys) {
+  const [a, b] = m.blocButs, z = Object.entries(m.blocZones).sort((x, y) => y[1] - x[1])[0];
+  let txt = `Le staff, 10 dernières minutes : Rioz ${a}, ${m.ext.nom} ${b}.`;
+  if (z && z[1] >= 2) txt += ` Ils ont marqué ${z[1]} fois${ZONE_BUT[z[0]]}.`;
+  lignes.push(ligne(m, 'staff', 'neutre', txt, true));
+  m.blocButs = [0, 0]; m.blocZones = {};
+  const lect = lectureAdverse(m), f = faceA(m.choix[0].systeme, lect.zone);
+  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan et cherchent ${lect.attaque}. Ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire.`, true), { conseil: 'defense' }));
+  else if (m.choix[1].systeme !== ancienSys) {
+    const cz = CONSIGNES[m.consigne].plan ? zonePlan(CONSIGNES[m.consigne].plan) : null, s = SYSTEMES[m.choix[1].systeme];
+    lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense} : faible sur ${lect.faible}.`, true), cz && s.faible.includes(cz) ? {} : { conseil: 'consigne' }));
+  }
+}
 const ligne = (m, ic, ton, txt, fort, eq) => ({ min: Math.min(60, Math.floor(m.t / 60) + 1), ic, ton, txt, fort: !!fort, eq: eq == null ? null : eq, sc: m.score.slice() });
 const nomJ = (m, j) => j.equipe === 1 ? `${j.nom} (n°${j.num})` : j.nom;
 
@@ -117,8 +138,15 @@ function avancerDirect(m) {
     if (!e.sept && m.alea() < 0.55) { passeur = smPioche(m.alea, champ(att).filter(x => x !== j)); m.passes[passeur.id] = (m.passes[passeur.id] || 0) + 1; }
     const s = m.stats[j.id].buts;
     m.dyn += iAtt === 0 ? 12 : -12; m.serie = iAtt === 0 ? Math.max(1, m.serie + 1) : Math.min(-1, m.serie - 1);
-    const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
+    m.blocButs[iAtt]++;
+    const zb = e.placee && !e.sept ? zonePlan(m.choix[iAtt].plan) : null, suf = zb ? ZONE_BUT[zb] : '';
+    if (iAtt === 1 && zb) {
+      m.blocZones[zb] = (m.blocZones[zb] || 0) + 1;
+      if (m.blocZones[zb] >= 3 && m.alerteBloc !== m.bloc && faceA(m.choix[0].systeme, zb) < 1) { m.alerteBloc = m.bloc; m.alerteZone = zb; }
+    }
+    const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : suf && m.alea() < 0.7 ? `But de ${nomJ(m, j)}${suf}${passeur ? `, passe de ${nomJ(m, passeur)}` : ''}` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
     lignes.push(ligne(m, 'but', iAtt === 0 ? 'pour' : 'contre', txt, true, iAtt));
+    if (m.alerteZone) { lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Le staff : ${m.blocZones[m.alerteZone]} buts${ZONE_BUT[m.alerteZone]} depuis la ${m.bloc * 10}e. Ta ${SYSTEMES[m.choix[0].systeme].nom} ne ferme pas cette zone.`, true), { conseil: 'defense' })); m.alerteZone = null; }
   } else if (e.type === 'arret') {
     m.dyn += iAtt === 1 ? 7 : -5;
     const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;

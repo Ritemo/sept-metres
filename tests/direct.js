@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src'), ordre = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
 const ctx = { console, localStorage: { getItem: () => null, setItem() { } } }; vm.createContext(ctx);
-vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={genererEquipe,equipeRioz,smAlea,nouveauDirect,avancerDirect,simulerDirect,tempsMort,changer,choisirDefense,choisirConsigne,resoudreTF,choisirSituation,reprendre,notesMatch,gazette,lectureAdverse,SITUATIONS,MESSAGES_TM,CONSIGNES,SYSTEMES,tx,remplacants,auPoste};', ctx);
+vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={zonePlan,faceA,genererEquipe,equipeRioz,smAlea,nouveauDirect,avancerDirect,simulerDirect,tempsMort,changer,choisirDefense,choisirConsigne,resoudreTF,choisirSituation,reprendre,notesMatch,gazette,lectureAdverse,SITUATIONS,MESSAGES_TM,CONSIGNES,SYSTEMES,tx,remplacants,auPoste};', ctx);
 const A = ctx.A;
 let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if (!c) ko++; };
 const rioz = g => A.equipeRioz(A.smAlea(g), 60), adv = (g, n) => A.genererEquipe('Lure', 'LUR', n || 60, A.smAlea(g));
@@ -64,4 +64,17 @@ const g = A.gazette(m);
 ok(g.titre && g.chapeau && g.notes.length >= 4 && g.notes.some(n => n.j.moi), 'la gazette a un titre, un chapeau et des notes avec ton gardien');
 ok(m.xp > 0, `expérience gagnée : ${m.xp} XP`);
 ok(!JSON.stringify(A.SITUATIONS.map(s => s.options.map(o => o.titre))).includes('—'), 'pas de tiret cadratin');
+
+// 7. La tactique compte : fermer la zone où ils concluent encaisse nettement moins que la laisser ouverte
+const sysPour = (d, bon) => Object.keys(A.SYSTEMES).find(k => A.faceA(k, A.zonePlan(d.choix[1].plan)) === (bon ? 1 : -1)) || '6-0';
+let encBon = 0, encMauvais = 0, nStaff = 0, nConseil = 0;
+for (let i = 0; i < 300; i++) for (const bon of [true, false]) {
+  const d = A.nouveauDirect(rioz(i + 3), adv(i + 700), 11000 + i);
+  while (!d.fini) { d.choix[0].systeme = sysPour(d, bon); const l = A.avancerDirect(d); if (bon) { nStaff += l.filter(x => x.ic === 'staff').length; } else nConseil += l.filter(x => x.conseil).length;
+    if (d.attente) { if (d.attente.type === 'mitemps') A.reprendre(d); else if (d.attente.type === 'tf') A.resoudreTF(d, false); else A.choisirSituation(d, 1); } }
+  if (bon) encBon += d.score[1]; else encMauvais += d.score[1];
+}
+ok(encMauvais / 300 - encBon / 300 > 2, `fermer leur zone : ${(encBon / 300).toFixed(1)} buts encaissés contre ${(encMauvais / 300).toFixed(1)} en la laissant ouverte`);
+ok(nStaff / 300 >= 4, `points du staff : ${(nStaff / 300).toFixed(1)} par match`);
+ok(nConseil / 300 >= 1, `conseils du staff quand ta défense laisse faire : ${(nConseil / 300).toFixed(1)} par match`);
 process.exit(ko ? 1 : 0);

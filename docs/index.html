@@ -273,6 +273,40 @@ body {
 .ev .sc i.vient { color: var(--noir); font-weight: 700; }
 .ev.rioz .sc i.vient { color: #C2570B; }
 
+/* Commandes du direct : onglets, pause, vitesse ; tableau des joueurs ; conseils du staff */
+.commandes { display: flex; align-items: center; gap: 6px; }
+.onglets { flex: 1; display: flex; background: #1A2533; border-radius: 10px; padding: 3px; gap: 3px; }
+.onglets button { flex: 1; min-height: 38px; border: none; border-radius: 8px; background: transparent; color: #9AA8BA; font: 600 13px var(--texte); }
+.onglets button.on { background: #2B3A4E; color: #fff; }
+.commandes .vit { min-height: 44px; min-width: 44px; }
+.en-pause { display: none; margin: 0; text-align: center; font-size: 13px; font-weight: 600; color: #fff; background: var(--noir); border-radius: 10px; padding: 8px; }
+.en-pause.on { display: block; }
+.tj { display: grid; grid-template-columns: 30px 1fr auto 56px; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 6px 10px; margin-bottom: 4px; opacity: 0.75; }
+.tj.terrain { opacity: 1; box-shadow: inset 4px 0 0 var(--orange); }
+.tj.adv { opacity: 1; background: #F1F4F8; box-shadow: inset 4px 0 0 #8FA3BD; }
+.tj .num { width: 28px; height: 28px; border-radius: 50%; background: var(--noir); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 13px var(--titre); }
+.tj .qui { min-width: 0; font-size: 14px; }
+.tj .qui small { display: block; font-size: 11px; color: var(--brun); }
+.tj .chiffre { font: 600 15px var(--titre); font-variant-numeric: tabular-nums; text-align: right; }
+.tj .chiffre small { display: block; font-size: 11px; }
+.rouge { color: #B8261E; }
+.tj-titre { margin: 8px 0 4px; font: 700 13px var(--titre); letter-spacing: 0.06em; }
+.tj-titre small { font: 500 11px var(--texte); letter-spacing: 0; color: var(--brun); }
+.carte-conseil { background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: inset 4px 0 0 var(--sol), 0 4px 14px rgba(20,54,95,0.12); display: flex; flex-direction: column; gap: 8px; animation: entre 240ms var(--ease-out); }
+.carte-conseil p { margin: 0; font-size: 14px; line-height: 1.35; font-weight: 600; }
+.carte-conseil small { display: block; font-size: 11px; letter-spacing: 0.1em; color: var(--sol); }
+.carte-conseil div { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip.clair { background: rgba(20,32,46,0.08); color: var(--noir); }
+.ev.ic-staff { background: #EAF1FB; box-shadow: inset 4px 0 0 var(--sol); }
+.ev.ic-staff .ic { color: var(--sol); }
+.chg-nom small { font-weight: 500; font-size: 11px; color: var(--brun); }
+.opt .puce { display: inline-block; font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+.puce.gain { background: #DDF3E5; color: #1F6B3E; } .puce.cout { background: #FCE3DD; color: #A2321B; }
+@media (prefers-reduced-motion: reduce) { .carte-conseil { animation: none; } }
+[hidden] { display: none !important; }
+.opt b { flex-shrink: 0; }
+.opt span { flex: 1; min-width: 0; }
+
 </style>
 </head>
 <body>
@@ -445,13 +479,13 @@ function possession(m, iAtt, choix, minute) {
   let j = tireur(att, choix[iAtt], placee, alea);
   // Match en direct : énergie, dynamique, exclusions, consignes et décisions ajustent la possession
   if (m.ajuster) { j = m.ajuster(p, iAtt, j, placee) || j; p.pertes = Math.max(0.02, Math.min(0.4, p.pertes)); p.tir = Math.max(0.12, Math.min(0.9, p.tir)); }
-  if (alea() < p.pertes) { noter(m, j, 'pertes'); m.evenements.push({ min: minute, eq: iAtt, type: 'perte', j: j.id }); return; }
+  if (alea() < p.pertes) { noter(m, j, 'pertes'); m.evenements.push({ min: minute, eq: iAtt, type: 'perte', j: j.id, placee }); return; }
   noter(m, j, 'tirs');
   if (alea() < p.tir) { noter(m, j, 'buts'); m.score[iAtt]++; m.evenements.push({ min: minute, eq: iAtt, type: 'but', j: j.id, placee }); return; }
   const r = alea(), gb = auPoste(def, 'GB');
   const type = r < 0.72 ? 'arret' : r < 0.85 ? 'poteau' : 'hors';
   if (type === 'arret' && gb) noter(m, gb, 'arrets');
-  m.evenements.push({ min: minute, eq: iAtt, type, j: j.id, gb: gb && gb.id });
+  m.evenements.push({ min: minute, eq: iAtt, type, j: j.id, gb: gb && gb.id, placee });
 }
 
 // Une séquence de 10 minutes : 8 à 11 possessions par équipe, en alternance
@@ -628,7 +662,7 @@ const MESSAGES_TM = {
   attaquer: { nom: 'On attaque leur défense', aide: '+5 % de réussite au tir pendant 5 minutes.' },
   defendre: { nom: 'On serre derrière', aide: '−5 % de réussite pour leurs tirs pendant 5 minutes.' }
 };
-const LECTURE_ZONE = { '9m': 'tirs de loin', aile: 'les ailes', pivot: 'le pivot', penetration: 'les pénétrations', centre: 'le centre', croise: 'les croisés' };
+const LECTURE_ZONE = { '9m': 'les tirs de loin', aile: 'les ailes', pivot: 'le pivot', penetration: 'les pénétrations', centre: 'le centre', croise: 'les croisés' };
 
 const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
@@ -647,11 +681,11 @@ function nouveauDirect(dom, ext, graine) {
     choix: [{ systeme: '6-0', agressivite: 'normale', plan: PLANS_TYPES[0] }, choixAdversaire(m.alea)],
     consigne: 'equilibre', dyn: 0, excl: [[], []], tm: [3, 3], tmMi: [[0, 0], [0, 0]], tmAdvT: -9999,
     effets: [], fil: [], vues: {}, nbSituations: 0, derniereSituation: -9999, tempsForts: 0, dernierTF: -9999,
-    serie: 0, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
+    serie: 0, blocButs: [0, 0], blocZones: {}, alerteBloc: -1, pireEcart: 0, pireEcart2: 0, journal: [], tfResultats: [], xp: 0,
     parId: {}, passes: {}, encaisses: {}, exclusions: {}
   });
   [dom, ext].forEach((eq, i) => eq.joueurs.forEach(j => { j.energie = 100; j.equipe = i; m.parId[j.id] = j; }));
-  m.ajuster = (p, iAtt, j) => ajusterDirect(m, p, iAtt, j);
+  m.ajuster = (p, iAtt, j, placee) => ajusterDirect(m, p, iAtt, j, placee);
   return m;
 }
 
@@ -662,7 +696,7 @@ const penaliteFatigue = eq => Math.max(0, 75 - moyenne(champ(eq).map(j => j.ener
 const nbExclus = (m, i) => m.excl[i].filter(f => f > m.t).length;
 
 // Ajuste une possession : fatigue, dynamique, exclusions, consigne, avantage du terrain, décisions en cours
-function ajusterDirect(m, p, iAtt, j) {
+function ajusterDirect(m, p, iAtt, j, placee) {
   const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
   const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
   p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
@@ -670,6 +704,8 @@ function ajusterDirect(m, p, iAtt, j) {
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
+  // en direct, attaquer le point faible (ou buter sur le point fort) de la défense compte davantage : la tactique se voit au score
+  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06; if (s.fort.includes(z)) p.tir -= 0.07; }
   for (const e of effetsActifs(m)) {
     if (e.att !== iAtt) continue;
     if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
@@ -685,9 +721,10 @@ function iaAdversaire(m, lignes) {
   if (bloc !== m.bloc) {
     m.bloc = bloc; m.seq = bloc;
     if (bloc === 0) return; // le plan de départ est celui que ton staff a lu avant le match
-    const n = choixAdversaire(m.alea); m.choix[1].plan = n.plan;
+    const ancienSys = m.choix[1].systeme, n = choixAdversaire(m.alea); m.choix[1].plan = n.plan;
     if (m.alea() < 0.4) m.choix[1].systeme = n.systeme;
     m.choix[1].agressivite = n.agressivite;
+    pointStaff(m, lignes, ancienSys);
     for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) { j.titulaire = false; r.titulaire = true; } }
   }
   const mi = m.t < MI_TEMPS ? 0 : 1;
@@ -698,6 +735,24 @@ function iaAdversaire(m, lignes) {
 }
 
 // eq : équipe qui fait l'action (0 Rioz, 1 adversaire, null pour le match) ; sc : le score juste après l'action
+const ZONE_BUT = { '9m': ' à 9 m', aile: ' depuis l’aile', pivot: ' au pivot', penetration: ' en pénétration', centre: ' plein centre', croise: ' sur un croisé' };
+const profilJ = j => j.att >= j.def + 6 ? 'attaquant' : j.def >= j.att + 6 ? 'défenseur' : 'complet';
+// Ce que la défense de Rioz fait face à la zone où ils concluent : 1 la ferme, -1 la laisse, 0 neutre
+const faceA = (systeme, zone) => SYSTEMES[systeme].fort.includes(zone) ? 1 : SYSTEMES[systeme].faible.includes(zone) ? -1 : 0;
+// Le point du staff toutes les 10 minutes : bilan, nouveau plan adverse, conseil
+function pointStaff(m, lignes, ancienSys) {
+  const [a, b] = m.blocButs, z = Object.entries(m.blocZones).sort((x, y) => y[1] - x[1])[0];
+  let txt = `Le staff, 10 dernières minutes : Rioz ${a}, ${m.ext.nom} ${b}.`;
+  if (z && z[1] >= 2) txt += ` Ils ont marqué ${z[1]} fois${ZONE_BUT[z[0]]}.`;
+  lignes.push(ligne(m, 'staff', 'neutre', txt, true));
+  m.blocButs = [0, 0]; m.blocZones = {};
+  const lect = lectureAdverse(m), f = faceA(m.choix[0].systeme, lect.zone);
+  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan et cherchent ${lect.attaque}. Ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire.`, true), { conseil: 'defense' }));
+  else if (m.choix[1].systeme !== ancienSys) {
+    const cz = CONSIGNES[m.consigne].plan ? zonePlan(CONSIGNES[m.consigne].plan) : null, s = SYSTEMES[m.choix[1].systeme];
+    lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense} : faible sur ${lect.faible}.`, true), cz && s.faible.includes(cz) ? {} : { conseil: 'consigne' }));
+  }
+}
 const ligne = (m, ic, ton, txt, fort, eq) => ({ min: Math.min(60, Math.floor(m.t / 60) + 1), ic, ton, txt, fort: !!fort, eq: eq == null ? null : eq, sc: m.score.slice() });
 const nomJ = (m, j) => j.equipe === 1 ? `${j.nom} (n°${j.num})` : j.nom;
 
@@ -729,8 +784,15 @@ function avancerDirect(m) {
     if (!e.sept && m.alea() < 0.55) { passeur = smPioche(m.alea, champ(att).filter(x => x !== j)); m.passes[passeur.id] = (m.passes[passeur.id] || 0) + 1; }
     const s = m.stats[j.id].buts;
     m.dyn += iAtt === 0 ? 12 : -12; m.serie = iAtt === 0 ? Math.max(1, m.serie + 1) : Math.min(-1, m.serie - 1);
-    const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
+    m.blocButs[iAtt]++;
+    const zb = e.placee && !e.sept ? zonePlan(m.choix[iAtt].plan) : null, suf = zb ? ZONE_BUT[zb] : '';
+    if (iAtt === 1 && zb) {
+      m.blocZones[zb] = (m.blocZones[zb] || 0) + 1;
+      if (m.blocZones[zb] >= 3 && m.alerteBloc !== m.bloc && faceA(m.choix[0].systeme, zb) < 1) { m.alerteBloc = m.bloc; m.alerteZone = zb; }
+    }
+    const txt = e.sept ? `But de ${nomJ(m, j)} sur 7 m` : suf && m.alea() < 0.7 ? `But de ${nomJ(m, j)}${suf}${passeur ? `, passe de ${nomJ(m, passeur)}` : ''}` : passeur ? `But de ${nomJ(m, j)} sur une passe de ${nomJ(m, passeur)}` : iAtt === 1 && s >= 4 ? `But de ${nomJ(m, j)}, encore lui (${s}e)` : smPioche(m.alea, [`But de ${nomJ(m, j)}`, `${nomJ(m, j)} trouve la lucarne`, `${nomJ(m, j)} marque en force`]);
     lignes.push(ligne(m, 'but', iAtt === 0 ? 'pour' : 'contre', txt, true, iAtt));
+    if (m.alerteZone) { lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Le staff : ${m.blocZones[m.alerteZone]} buts${ZONE_BUT[m.alerteZone]} depuis la ${m.bloc * 10}e. Ta ${SYSTEMES[m.choix[0].systeme].nom} ne ferme pas cette zone.`, true), { conseil: 'defense' })); m.alerteZone = null; }
   } else if (e.type === 'arret') {
     m.dyn += iAtt === 1 ? 7 : -5;
     const gb = m.parId[e.gb], moi = iAtt === 1 && gb.moi;
@@ -879,7 +941,7 @@ const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v6';
+const VERSION_SM = 'v7';
 function afficherAccueil() {
   document.getElementById('app').innerHTML = `
     <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Saison 1 · Honneur</span></header>
@@ -1101,7 +1163,7 @@ async function lancerContreAttaque(opts) {
     tfBas(`<p class="tf-q">Ta finition ?</p><div class="tf-temps"><i id="tf-barre"></i></div>
       <div class="tf-trois"><button class="tf-btn" data-g="lob"><b>Lob</b><span>par-dessus</span></button><button class="tf-btn" data-g="roucoulette"><b>Roucoulette</b><span>en rebond tourné</span></button><button class="tf-btn" data-g="fort"><b>Tir fort</b><span>au ras du poteau</span></button></div>`);
     document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => fin(b.dataset.g));
-    const barre = document.getElementById('tf-barre'), delai = 2200 / TFX;
+    const barre = document.getElementById('tf-barre'), delai = 3600 / TFX;
     barre.style.transition = `transform ${delai}ms linear`; requestAnimationFrame(() => requestAnimationFrame(() => { barre.style.transform = 'scaleX(0)'; }));
     setTimeout(() => fin(null), delai);
   });
@@ -1111,14 +1173,14 @@ async function lancerContreAttaque(opts) {
   const qTir = await new Promise(res => {
     tfBas(`<p class="tf-q">Déclenche au sommet du saut !</p><div class="tf-saut" id="tf-saut"><span class="vert" style="left:${(50 - largeur * 50).toFixed(1)}%;width:${(largeur * 100).toFixed(1)}%"></span><i id="tf-aig"></i></div>
       <button class="btn principal" id="tf-go">Déclencher</button>`);
-    const t0s = performance.now(), periode = 900 / TFX; let fini = false;
+    const t0s = performance.now(), periode = 1100 / TFX; let fini = false;
     const aig = document.getElementById('tf-aig');
     const pos = () => { const u = ((performance.now() - t0s) % periode) / periode; return u < 0.5 ? u * 2 : 2 - u * 2; };
     const boucle = () => { if (fini || !aig.isConnected) return; aig.style.left = (pos() * 100).toFixed(1) + '%'; requestAnimationFrame(boucle); };
     boucle();
     const go = () => { if (fini) return; fini = true; const p = pos(), d = Math.abs(p - 0.5); res(d <= largeur / 2 ? 1 - d / (largeur / 2) * 0.4 : Math.max(0, 0.5 - (d - largeur / 2) * 2)); };
     document.getElementById('tf-go').onclick = go;
-    setTimeout(() => { if (!fini) { fini = true; res(0.1); } }, 3000 / TFX);
+    setTimeout(() => { if (!fini) { fini = true; res(0.1); } }, 4500 / TFX);
   });
   return tirer(geste, qTir);
 }
@@ -1170,8 +1232,8 @@ const ADVERSAIRES = [
   { nom: 'Lure', court: 'LURE' }, { nom: 'Vesoul', court: 'VESOUL' }, { nom: 'Doubs Central', court: 'DOUBS C.' }, { nom: 'Gray', court: 'GRAY' },
   { nom: 'Luxeuil', court: 'LUXEUIL' }, { nom: 'Pontarlier', court: 'PONTA.' }, { nom: 'Morteau', court: 'MORTEAU' }, { nom: 'Baume-les-Dames', court: 'BAUME' }
 ];
-const ICONES = { but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
-const M = { d: null, vitesse: 1, boucle: false, pause: false, vus: 0 };
+const ICONES = { staff: '✎', but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
+const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, vus: 0, onglet: 'fil' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
 
@@ -1181,7 +1243,7 @@ function afficherAvantMatch() {
   const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
   const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
   const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
-  M.vitesse = 1; M.pause = false; M.vus = 0;
+  M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
   app().innerHTML = `
@@ -1206,7 +1268,7 @@ function afficherAvantMatch() {
   seg('am-def', 's', s => { d.choix[0].systeme = s; });
   seg('am-cons', 'c', c => { d.consigne = c; });
   document.getElementById('am-retour').onclick = afficherAccueil;
-  document.getElementById('coup-envoi').onclick = () => { d.fil.push(ligne(d, 'tm', 'neutre', `Coup d’envoi. Touche le fil pour accélérer.`)); rendreMatch(); boucleMatch(); };
+  document.getElementById('coup-envoi').onclick = () => { d.fil.push(ligne(d, 'tm', 'neutre', `Coup d’envoi. Touche le fil pour mettre en pause.`)); rendreMatch(); boucleMatch(); };
 }
 
 // ---------- Écran du match ----------
@@ -1217,16 +1279,42 @@ function rendreMatch() {
       <div class="led"><div class="led-eq"><span>RIOZ</span><b id="sc0">${d.score[0]}</b></div>
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
         <div class="led-eq"><span>${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
-      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span><button type="button" class="vit" id="vit"></button></div>
+      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span></div>
+      <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
+        <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>
     </header>
-    <main class="fil-zone" id="fil-zone"><div id="alerte"></div><ol class="fil" id="fil"></ol></main>
+    <main class="fil-zone" id="fil-zone"><div id="alerte"></div><p class="en-pause" id="en-pause">Match en pause · touche pour reprendre</p><ol class="fil" id="fil"></ol><div id="tableau-j" hidden></div></main>
     <nav class="banc" id="banc"></nav>`;
-  document.getElementById('fil-zone').onclick = e => { if (!e.target.closest('button')) basculerVitesse(); };
+  document.getElementById('fil-zone').onclick = e => { if (!e.target.closest('button') && M.onglet === 'fil') basculerPause(); };
   document.getElementById('vit').onclick = basculerVitesse;
-  M.vus = 0; majFil(); majTableau(); majBanc();
+  document.getElementById('pause').onclick = basculerPause;
+  document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { M.onglet = b.dataset.o; majOnglet(); });
+  M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet();
   if (d.attente) montrerAttente();
 }
-function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 4 : 1; majTableau(); }
+function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 2 : M.vitesse === 2 ? 4 : 1; majTableau(); }
+function basculerPause() { M.arret = !M.arret; majTableau(); }
+function majOnglet() {
+  document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === M.onglet); b.setAttribute('aria-selected', b.dataset.o === M.onglet); });
+  const fil = document.getElementById('fil'), tj = document.getElementById('tableau-j'); if (!fil) return;
+  fil.hidden = M.onglet !== 'fil'; tj.hidden = M.onglet !== 'joueurs';
+  if (M.onglet === 'joueurs') majJoueurs();
+}
+// Tableau des joueurs : qui est sur le terrain, ses buts, ses arrêts, ses exclusions, son énergie, son profil
+function majJoueurs() {
+  const d = M.d, tj = document.getElementById('tableau-j'); if (!tj || tj.hidden) return;
+  const st = j => d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 };
+  const ordre = Object.keys(POSTES), rioz = d.dom.joueurs.slice().sort((a, b) => (b.titulaire - a.titulaire) || ordre.indexOf(a.poste) - ordre.indexOf(b.poste));
+  const lignesJ = rioz.map(j => {
+    const s = st(j), e = Math.round(j.energie), ex = d.exclusions[j.id] || 0;
+    const chiffre = j.poste === 'GB' ? `${s.arrets} arr.` : `${s.buts}/${s.tirs}`;
+    return `<div class="tj${j.titulaire ? ' terrain' : ''}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste} · ${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small></span>
+      <span class="chiffre">${chiffre}${ex ? `<small class="rouge">${ex * 2}’</small>` : ''}</span>${j.poste === 'GB' ? '<span></span>' : `<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i>`}</div>`;
+  }).join('');
+  const leurs = d.ext.joueurs.filter(j => st(j).buts).sort((a, b) => st(b).buts - st(a).buts).slice(0, 4)
+    .map(j => `<div class="tj adv"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste}${d.exclusions[j.id] ? ` · ${d.exclusions[j.id] * 2}’` : ''}</small></span><span class="chiffre">${st(j).buts}/${st(j).tirs}</span><span></span></div>`).join('');
+  tj.innerHTML = `<p class="tj-titre">RIOZ <small>sur le terrain en premier · buts/tirs · énergie</small></p>${lignesJ}<p class="tj-titre">${esc(d.ext.nom.toUpperCase())} <small>leurs buteurs</small></p>${leurs || '<p class="notes">Pas encore de but.</p>'}`;
+}
 function majTableau() {
   const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
   el('sc0').textContent = d.score[0]; el('sc1').textContent = d.score[1];
@@ -1237,7 +1325,9 @@ function majTableau() {
   b.style.left = v >= 0 ? '50%' : (50 + v / 2) + '%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre';
   el('dyn-txt').textContent = Math.abs(v) < 12 ? 'Équilibre' : v > 0 ? 'Rioz' : d.ext.court;
   el('dyn-txt').className = Math.abs(v) < 12 ? '' : v > 0 ? 'pour' : 'contre';
-  el('vit').textContent = M.vitesse === 1 ? '▶ ×1' : '▶▶ ×4';
+  el('vit').textContent = '×' + M.vitesse;
+  el('pause').textContent = M.arret ? '▶' : '❚❚'; el('pause').setAttribute('aria-label', M.arret ? 'Reprendre' : 'Pause');
+  el('en-pause').classList.toggle('on', M.arret);
 }
 function majFil() {
   const d = M.d, ol = document.getElementById('fil'); if (!ol) return;
@@ -1253,6 +1343,9 @@ function majFil() {
   }
   M.vus = d.fil.length;
   while (ol.children.length > 40) ol.lastChild.remove();
+  const c = neufs.filter(l => l.conseil).pop();
+  if (c && !d.attente) carteConseil(c);
+  majJoueurs();
 }
 function majBanc() {
   const d = M.d, nav = document.getElementById('banc'); if (!nav) return;
@@ -1268,15 +1361,23 @@ function majBanc() {
   document.getElementById('b-cons').onclick = ficheConsigne;
 }
 
+// Un conseil du staff : non bloquant, avec un accès direct à la bonne fiche
+function carteConseil(l) {
+  const z = document.getElementById('alerte'); if (!z) return;
+  z.innerHTML = `<div class="carte-conseil"><p><small>LE STAFF</small>${esc(l.txt)}</p><div><button type="button" class="chip" id="cc-agir">${l.conseil === 'defense' ? 'Changer la défense' : 'Changer la consigne'}</button><button type="button" class="chip clair" id="cc-non">Plus tard</button></div></div>`;
+  document.getElementById('cc-non').onclick = () => { z.innerHTML = ''; };
+  document.getElementById('cc-agir').onclick = () => { z.innerHTML = ''; (l.conseil === 'defense' ? ficheDefense : ficheConsigne)(); };
+}
+
 // ---------- Boucle du direct ----------
 async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
   while (!d.fini) {
-    if (M.pause || d.attente) { await dormir(80); continue; }
+    if (M.pause || M.arret || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
-    const delai = (lignes.some(l => l.fort) ? 1100 : lignes.length ? 700 : 340) / (M.vitesse * TFX);
+    const delai = (lignes.some(l => l.conseil) ? 3200 : lignes.some(l => l.fort) ? 2400 : lignes.length ? 1500 : 450) / (M.vitesse * TFX);
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }
@@ -1290,7 +1391,7 @@ function animerChrono(t0, t1, delai) {
     const pas = now => {
       const u = Math.min(1, (now - debut) / delai), c = document.getElementById('chrono');
       if (c) c.textContent = mmss(t0 + (t1 - t0) * Math.min(1, u * 1.4));
-      if (u < 1 && !M.pause) requestAnimationFrame(pas); else { if (c) c.textContent = mmss(t1); res(); }
+      if (u < 1 && !M.pause && !M.arret) requestAnimationFrame(pas); else { if (c) c.textContent = mmss(t1); res(); }
     };
     if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (el) el.textContent = mmss(t1); return setTimeout(res, delai); }
     requestAnimationFrame(pas);
@@ -1354,6 +1455,7 @@ function ecranMiTemps() {
 }
 
 // ---------- Fiches du banc ----------
+const repere = (v, bon, mauvais) => v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
 function fiche(html, apresFermeture) {
   if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
   M.pause = true;
@@ -1376,24 +1478,24 @@ function ficheChanger() {
   const lignes = champ(d.dom).map(j => {
     const r = remplacants(d.dom, j.poste)[0], e = Math.round(j.energie);
     return `<button type="button" class="chg" data-s="${j.id}" data-e="${r ? r.id : ''}" ${r ? '' : 'disabled'}>
-      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)}<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
-      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} %` : ''}</span></button>`;
+      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)} <small>${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small><i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
+      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} % · ${profilJ(r)} · ATT ${r.att} DEF ${r.def}` : ''}</span></button>`;
   }).join('');
-  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Les remplaçants récupèrent sur le banc.</p><div class="chg-liste">${lignes}</div>`);
+  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Un défenseur solide aide quand ils marquent trop, un attaquant quand il faut revenir.</p><div class="chg-liste">${lignes}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('.chg').forEach(b => b.onclick = () => { const l = changer(d, b.dataset.s, b.dataset.e); f.fermer(); ajouterLigne(l); });
 }
 function ficheDefense() {
   const d = M.d, lect = lectureAdverse(d);
   const f = fiche(`<h3>Défense</h3><p class="notes">Le staff : ils concluent surtout par <b>${esc(lect.attaque)}</b>.</p><div class="choix-liste">${Object.entries(SYSTEMES).map(([k, s]) =>
-    `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}</span></button>`).join('')}</div>`);
+    `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}${repere(faceA(k, lect.zone), 'ferme leur jeu', 'les laisse faire')}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirDefense(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
   const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur ${esc(lect.defense)} est faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
-    `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}</span></button>`).join('')}</div>`);
+    `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}${c.plan ? repere(-faceA(d.choix[1].systeme, zonePlan(c.plan)), 'leur point faible', 'dans leur point fort') : ''}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
 }

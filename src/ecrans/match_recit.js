@@ -5,8 +5,8 @@ const ADVERSAIRES = [
   { nom: 'Lure', court: 'LURE' }, { nom: 'Vesoul', court: 'VESOUL' }, { nom: 'Doubs Central', court: 'DOUBS C.' }, { nom: 'Gray', court: 'GRAY' },
   { nom: 'Luxeuil', court: 'LUXEUIL' }, { nom: 'Pontarlier', court: 'PONTA.' }, { nom: 'Morteau', court: 'MORTEAU' }, { nom: 'Baume-les-Dames', court: 'BAUME' }
 ];
-const ICONES = { but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
-const M = { d: null, vitesse: 1, boucle: false, pause: false, vus: 0 };
+const ICONES = { staff: '✎', but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
+const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, vus: 0, onglet: 'fil' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
 
@@ -16,7 +16,7 @@ function afficherAvantMatch() {
   const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
   const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
   const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
-  M.vitesse = 1; M.pause = false; M.vus = 0;
+  M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
   app().innerHTML = `
@@ -41,7 +41,7 @@ function afficherAvantMatch() {
   seg('am-def', 's', s => { d.choix[0].systeme = s; });
   seg('am-cons', 'c', c => { d.consigne = c; });
   document.getElementById('am-retour').onclick = afficherAccueil;
-  document.getElementById('coup-envoi').onclick = () => { d.fil.push(ligne(d, 'tm', 'neutre', `Coup d’envoi. Touche le fil pour accélérer.`)); rendreMatch(); boucleMatch(); };
+  document.getElementById('coup-envoi').onclick = () => { d.fil.push(ligne(d, 'tm', 'neutre', `Coup d’envoi. Touche le fil pour mettre en pause.`)); rendreMatch(); boucleMatch(); };
 }
 
 // ---------- Écran du match ----------
@@ -52,16 +52,42 @@ function rendreMatch() {
       <div class="led"><div class="led-eq"><span>RIOZ</span><b id="sc0">${d.score[0]}</b></div>
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
         <div class="led-eq"><span>${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
-      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span><button type="button" class="vit" id="vit"></button></div>
+      <div class="dyn"><span>Dynamique</span><div class="dyn-barre"><i id="dyn"></i></div><span id="dyn-txt"></span></div>
+      <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
+        <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>
     </header>
-    <main class="fil-zone" id="fil-zone"><div id="alerte"></div><ol class="fil" id="fil"></ol></main>
+    <main class="fil-zone" id="fil-zone"><div id="alerte"></div><p class="en-pause" id="en-pause">Match en pause · touche pour reprendre</p><ol class="fil" id="fil"></ol><div id="tableau-j" hidden></div></main>
     <nav class="banc" id="banc"></nav>`;
-  document.getElementById('fil-zone').onclick = e => { if (!e.target.closest('button')) basculerVitesse(); };
+  document.getElementById('fil-zone').onclick = e => { if (!e.target.closest('button') && M.onglet === 'fil') basculerPause(); };
   document.getElementById('vit').onclick = basculerVitesse;
-  M.vus = 0; majFil(); majTableau(); majBanc();
+  document.getElementById('pause').onclick = basculerPause;
+  document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { M.onglet = b.dataset.o; majOnglet(); });
+  M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet();
   if (d.attente) montrerAttente();
 }
-function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 4 : 1; majTableau(); }
+function basculerVitesse() { M.vitesse = M.vitesse === 1 ? 2 : M.vitesse === 2 ? 4 : 1; majTableau(); }
+function basculerPause() { M.arret = !M.arret; majTableau(); }
+function majOnglet() {
+  document.querySelectorAll('.onglets button').forEach(b => { b.classList.toggle('on', b.dataset.o === M.onglet); b.setAttribute('aria-selected', b.dataset.o === M.onglet); });
+  const fil = document.getElementById('fil'), tj = document.getElementById('tableau-j'); if (!fil) return;
+  fil.hidden = M.onglet !== 'fil'; tj.hidden = M.onglet !== 'joueurs';
+  if (M.onglet === 'joueurs') majJoueurs();
+}
+// Tableau des joueurs : qui est sur le terrain, ses buts, ses arrêts, ses exclusions, son énergie, son profil
+function majJoueurs() {
+  const d = M.d, tj = document.getElementById('tableau-j'); if (!tj || tj.hidden) return;
+  const st = j => d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 };
+  const ordre = Object.keys(POSTES), rioz = d.dom.joueurs.slice().sort((a, b) => (b.titulaire - a.titulaire) || ordre.indexOf(a.poste) - ordre.indexOf(b.poste));
+  const lignesJ = rioz.map(j => {
+    const s = st(j), e = Math.round(j.energie), ex = d.exclusions[j.id] || 0;
+    const chiffre = j.poste === 'GB' ? `${s.arrets} arr.` : `${s.buts}/${s.tirs}`;
+    return `<div class="tj${j.titulaire ? ' terrain' : ''}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste} · ${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small></span>
+      <span class="chiffre">${chiffre}${ex ? `<small class="rouge">${ex * 2}’</small>` : ''}</span>${j.poste === 'GB' ? '<span></span>' : `<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i>`}</div>`;
+  }).join('');
+  const leurs = d.ext.joueurs.filter(j => st(j).buts).sort((a, b) => st(b).buts - st(a).buts).slice(0, 4)
+    .map(j => `<div class="tj adv"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste}${d.exclusions[j.id] ? ` · ${d.exclusions[j.id] * 2}’` : ''}</small></span><span class="chiffre">${st(j).buts}/${st(j).tirs}</span><span></span></div>`).join('');
+  tj.innerHTML = `<p class="tj-titre">RIOZ <small>sur le terrain en premier · buts/tirs · énergie</small></p>${lignesJ}<p class="tj-titre">${esc(d.ext.nom.toUpperCase())} <small>leurs buteurs</small></p>${leurs || '<p class="notes">Pas encore de but.</p>'}`;
+}
 function majTableau() {
   const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
   el('sc0').textContent = d.score[0]; el('sc1').textContent = d.score[1];
@@ -72,7 +98,9 @@ function majTableau() {
   b.style.left = v >= 0 ? '50%' : (50 + v / 2) + '%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre';
   el('dyn-txt').textContent = Math.abs(v) < 12 ? 'Équilibre' : v > 0 ? 'Rioz' : d.ext.court;
   el('dyn-txt').className = Math.abs(v) < 12 ? '' : v > 0 ? 'pour' : 'contre';
-  el('vit').textContent = M.vitesse === 1 ? '▶ ×1' : '▶▶ ×4';
+  el('vit').textContent = '×' + M.vitesse;
+  el('pause').textContent = M.arret ? '▶' : '❚❚'; el('pause').setAttribute('aria-label', M.arret ? 'Reprendre' : 'Pause');
+  el('en-pause').classList.toggle('on', M.arret);
 }
 function majFil() {
   const d = M.d, ol = document.getElementById('fil'); if (!ol) return;
@@ -88,6 +116,9 @@ function majFil() {
   }
   M.vus = d.fil.length;
   while (ol.children.length > 40) ol.lastChild.remove();
+  const c = neufs.filter(l => l.conseil).pop();
+  if (c && !d.attente) carteConseil(c);
+  majJoueurs();
 }
 function majBanc() {
   const d = M.d, nav = document.getElementById('banc'); if (!nav) return;
@@ -103,15 +134,23 @@ function majBanc() {
   document.getElementById('b-cons').onclick = ficheConsigne;
 }
 
+// Un conseil du staff : non bloquant, avec un accès direct à la bonne fiche
+function carteConseil(l) {
+  const z = document.getElementById('alerte'); if (!z) return;
+  z.innerHTML = `<div class="carte-conseil"><p><small>LE STAFF</small>${esc(l.txt)}</p><div><button type="button" class="chip" id="cc-agir">${l.conseil === 'defense' ? 'Changer la défense' : 'Changer la consigne'}</button><button type="button" class="chip clair" id="cc-non">Plus tard</button></div></div>`;
+  document.getElementById('cc-non').onclick = () => { z.innerHTML = ''; };
+  document.getElementById('cc-agir').onclick = () => { z.innerHTML = ''; (l.conseil === 'defense' ? ficheDefense : ficheConsigne)(); };
+}
+
 // ---------- Boucle du direct ----------
 async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
   while (!d.fini) {
-    if (M.pause || d.attente) { await dormir(80); continue; }
+    if (M.pause || M.arret || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
-    const delai = (lignes.some(l => l.fort) ? 1100 : lignes.length ? 700 : 340) / (M.vitesse * TFX);
+    const delai = (lignes.some(l => l.conseil) ? 3200 : lignes.some(l => l.fort) ? 2400 : lignes.length ? 1500 : 450) / (M.vitesse * TFX);
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }
@@ -125,7 +164,7 @@ function animerChrono(t0, t1, delai) {
     const pas = now => {
       const u = Math.min(1, (now - debut) / delai), c = document.getElementById('chrono');
       if (c) c.textContent = mmss(t0 + (t1 - t0) * Math.min(1, u * 1.4));
-      if (u < 1 && !M.pause) requestAnimationFrame(pas); else { if (c) c.textContent = mmss(t1); res(); }
+      if (u < 1 && !M.pause && !M.arret) requestAnimationFrame(pas); else { if (c) c.textContent = mmss(t1); res(); }
     };
     if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) { if (el) el.textContent = mmss(t1); return setTimeout(res, delai); }
     requestAnimationFrame(pas);
@@ -189,6 +228,7 @@ function ecranMiTemps() {
 }
 
 // ---------- Fiches du banc ----------
+const repere = (v, bon, mauvais) => v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
 function fiche(html, apresFermeture) {
   if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
   M.pause = true;
@@ -211,24 +251,24 @@ function ficheChanger() {
   const lignes = champ(d.dom).map(j => {
     const r = remplacants(d.dom, j.poste)[0], e = Math.round(j.energie);
     return `<button type="button" class="chg" data-s="${j.id}" data-e="${r ? r.id : ''}" ${r ? '' : 'disabled'}>
-      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)}<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
-      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} %` : ''}</span></button>`;
+      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)} <small>${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small><i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
+      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} % · ${profilJ(r)} · ATT ${r.att} DEF ${r.def}` : ''}</span></button>`;
   }).join('');
-  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Les remplaçants récupèrent sur le banc.</p><div class="chg-liste">${lignes}</div>`);
+  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Un défenseur solide aide quand ils marquent trop, un attaquant quand il faut revenir.</p><div class="chg-liste">${lignes}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('.chg').forEach(b => b.onclick = () => { const l = changer(d, b.dataset.s, b.dataset.e); f.fermer(); ajouterLigne(l); });
 }
 function ficheDefense() {
   const d = M.d, lect = lectureAdverse(d);
   const f = fiche(`<h3>Défense</h3><p class="notes">Le staff : ils concluent surtout par <b>${esc(lect.attaque)}</b>.</p><div class="choix-liste">${Object.entries(SYSTEMES).map(([k, s]) =>
-    `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}</span></button>`).join('')}</div>`);
+    `<button type="button" class="opt ${d.choix[0].systeme === k ? 'on' : ''}" data-k="${k}"><b>${esc(s.nom)}</b><span>Ferme ${esc(s.fort.map(z => LECTURE_ZONE[z]).join(', ') || 'les enchaînements')} · laisse ${esc(s.faible.map(z => LECTURE_ZONE[z]).join(', '))}${repere(faceA(k, lect.zone), 'ferme leur jeu', 'les laisse faire')}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirDefense(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
   const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur ${esc(lect.defense)} est faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
-    `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}</span></button>`).join('')}</div>`);
+    `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}${c.plan ? repere(-faceA(d.choix[1].systeme, zonePlan(c.plan)), 'leur point faible', 'dans leur point fort') : ''}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
 }

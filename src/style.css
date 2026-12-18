@@ -261,3 +261,37 @@ body {
 .ev .sc i { font-style: normal; }
 .ev .sc i.vient { color: var(--noir); font-weight: 700; }
 .ev.rioz .sc i.vient { color: #C2570B; }
+
+/* Commandes du direct : onglets, pause, vitesse ; tableau des joueurs ; conseils du staff */
+.commandes { display: flex; align-items: center; gap: 6px; }
+.onglets { flex: 1; display: flex; background: #1A2533; border-radius: 10px; padding: 3px; gap: 3px; }
+.onglets button { flex: 1; min-height: 38px; border: none; border-radius: 8px; background: transparent; color: #9AA8BA; font: 600 13px var(--texte); }
+.onglets button.on { background: #2B3A4E; color: #fff; }
+.commandes .vit { min-height: 44px; min-width: 44px; }
+.en-pause { display: none; margin: 0; text-align: center; font-size: 13px; font-weight: 600; color: #fff; background: var(--noir); border-radius: 10px; padding: 8px; }
+.en-pause.on { display: block; }
+.tj { display: grid; grid-template-columns: 30px 1fr auto 56px; align-items: center; gap: 8px; background: #fff; border-radius: 10px; padding: 6px 10px; margin-bottom: 4px; opacity: 0.75; }
+.tj.terrain { opacity: 1; box-shadow: inset 4px 0 0 var(--orange); }
+.tj.adv { opacity: 1; background: #F1F4F8; box-shadow: inset 4px 0 0 #8FA3BD; }
+.tj .num { width: 28px; height: 28px; border-radius: 50%; background: var(--noir); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 13px var(--titre); }
+.tj .qui { min-width: 0; font-size: 14px; }
+.tj .qui small { display: block; font-size: 11px; color: var(--brun); }
+.tj .chiffre { font: 600 15px var(--titre); font-variant-numeric: tabular-nums; text-align: right; }
+.tj .chiffre small { display: block; font-size: 11px; }
+.rouge { color: #B8261E; }
+.tj-titre { margin: 8px 0 4px; font: 700 13px var(--titre); letter-spacing: 0.06em; }
+.tj-titre small { font: 500 11px var(--texte); letter-spacing: 0; color: var(--brun); }
+.carte-conseil { background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: inset 4px 0 0 var(--sol), 0 4px 14px rgba(20,54,95,0.12); display: flex; flex-direction: column; gap: 8px; animation: entre 240ms var(--ease-out); }
+.carte-conseil p { margin: 0; font-size: 14px; line-height: 1.35; font-weight: 600; }
+.carte-conseil small { display: block; font-size: 11px; letter-spacing: 0.1em; color: var(--sol); }
+.carte-conseil div { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip.clair { background: rgba(20,32,46,0.08); color: var(--noir); }
+.ev.ic-staff { background: #EAF1FB; box-shadow: inset 4px 0 0 var(--sol); }
+.ev.ic-staff .ic { color: var(--sol); }
+.chg-nom small { font-weight: 500; font-size: 11px; color: var(--brun); }
+.opt .puce { display: inline-block; font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
+.puce.gain { background: #DDF3E5; color: #1F6B3E; } .puce.cout { background: #FCE3DD; color: #A2321B; }
+@media (prefers-reduced-motion: reduce) { .carte-conseil { animation: none; } }
+[hidden] { display: none !important; }
+.opt b { flex-shrink: 0; }
+.opt span { flex: 1; min-width: 0; }

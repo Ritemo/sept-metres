@@ -98,13 +98,13 @@ function possession(m, iAtt, choix, minute) {
   let j = tireur(att, choix[iAtt], placee, alea);
   // Match en direct : énergie, dynamique, exclusions, consignes et décisions ajustent la possession
   if (m.ajuster) { j = m.ajuster(p, iAtt, j, placee) || j; p.pertes = Math.max(0.02, Math.min(0.4, p.pertes)); p.tir = Math.max(0.12, Math.min(0.9, p.tir)); }
-  if (alea() < p.pertes) { noter(m, j, 'pertes'); m.evenements.push({ min: minute, eq: iAtt, type: 'perte', j: j.id }); return; }
+  if (alea() < p.pertes) { noter(m, j, 'pertes'); m.evenements.push({ min: minute, eq: iAtt, type: 'perte', j: j.id, placee }); return; }
   noter(m, j, 'tirs');
   if (alea() < p.tir) { noter(m, j, 'buts'); m.score[iAtt]++; m.evenements.push({ min: minute, eq: iAtt, type: 'but', j: j.id, placee }); return; }
   const r = alea(), gb = auPoste(def, 'GB');
   const type = r < 0.72 ? 'arret' : r < 0.85 ? 'poteau' : 'hors';
   if (type === 'arret' && gb) noter(m, gb, 'arrets');
-  m.evenements.push({ min: minute, eq: iAtt, type, j: j.id, gb: gb && gb.id });
+  m.evenements.push({ min: minute, eq: iAtt, type, j: j.id, gb: gb && gb.id, placee });
 }
 
 // Une séquence de 10 minutes : 8 à 11 possessions par équipe, en alternance
