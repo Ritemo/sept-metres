@@ -20,8 +20,10 @@ https://ritemo.github.io/sept-metres/
 | --- | --- |
 | `src/moteur/` | Les règles, sans affichage |
 | `src/ecrans/` | Tout ce qui s'affiche |
-| `src/style.css`, `src/page.html` | Apparence (direction « Parquet de salle ») et squelette de page |
-| `pwa/` | Fichiers de l'appli installable (`sw.js`, `manifest.json`, icône) |
+| `src/moteur/poule_honneur.js` | La vraie poule (clubs, joueurs, calendrier), générée par `outils/importer_stats.py` |
+| `src/style.css`, `src/page.html` | Apparence (identité « Sol de salle de hand », v2) et squelette de page |
+| `pwa/` | Fichiers de l'appli installable (`sw.js`, `manifest.json`, icône, `logos/` des clubs) |
+| `outils/` | Import des vraies données depuis le classeur de stats (export xlsx du Google Sheets de stats-hand) |
 | `docs/` | Le jeu assemblé, servi par GitHub Pages. Ne pas modifier à la main |
 | `tests/` | Vérifications automatiques et robots |
 
@@ -34,6 +36,10 @@ Les deux jeux sont sur le même site (ritemo.github.io), donc ils partagent le s
 
 Le code repris de Carton Plein (sauvegarde cloud) y est copié, pas partagé.
 
+## Données réelles
+
+Les joueurs, les notes et le calendrier viennent des feuilles de match FFHandball, via le classeur de stats de Mathieu. Pour les rafraîchir : exporter le Google Sheets en xlsx, puis `python3 outils/importer_stats.py chemin.xlsx` et `python3 build.py`. Les postes de Rioz sont dans `src/moteur/club.js` (`POSTES_RIOZ`). Les logos viennent de l'appli stats-hand.
+
 ## Suivi
 
-Spec : https://claude.ai/artifact/BoZuxjqiY2w9wSEp3UvKMX · Tickets : jalon « Sept Mètres v1 ».
+Spec : https://claude.ai/artifact/BoZuxjqiY2w9wSEp3UvKMX · Tickets : jalon « Sept Mètres v2 ».

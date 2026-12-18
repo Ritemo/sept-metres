@@ -1,10 +1,6 @@
 // Le match en récit : avant-match, match en direct (tableau d'affichage, dynamique, fil écrit, banc),
 // situations de décision, temps forts, mi-temps, et la gazette du lendemain.
 
-const ADVERSAIRES = [
-  { nom: 'Lure', court: 'LURE' }, { nom: 'Vesoul', court: 'VESOUL' }, { nom: 'Doubs Central', court: 'DOUBS C.' }, { nom: 'Gray', court: 'GRAY' },
-  { nom: 'Luxeuil', court: 'LUXEUIL' }, { nom: 'Pontarlier', court: 'PONTA.' }, { nom: 'Morteau', court: 'MORTEAU' }, { nom: 'Baume-les-Dames', court: 'BAUME' }
-];
 const ICONES = { staff: '✎', but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
 const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, vus: 0, onglet: 'fil' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
@@ -13,9 +9,9 @@ const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
 // ---------- Avant-match ----------
 function afficherAvantMatch() {
   const q = new URLSearchParams(location.search), graine = +q.get('graine') || (Date.now() % 1e9);
-  const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
-  const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
-  const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
+  const alea = smAlea(graine), club = smPioche(alea, POULE_HON.clubs.filter(c => c.id !== 'rioz')), a = { nom: club.ville, court: club.court };
+  const ext = equipeClub(club.id), d = M.d = nouveauDirect(equipeRiozMatch(chargerPartie() || nouvellePartie(graine)), ext, graine); // match amical : le vrai groupe de Rioz contre un club de la poule
+  for (const j of d.dom.joueurs) j.energie = 100;
   M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil'; M.fin = null;
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
@@ -81,7 +77,7 @@ function majJoueurs() {
   const lignesJ = rioz.map(j => {
     const s = st(j), e = Math.round(j.energie), ex = d.exclusions[j.id] || 0;
     const chiffre = j.poste === 'GB' ? `${s.arrets} arr.` : `${s.buts}/${s.tirs}`;
-    return `<div class="tj${j.titulaire ? ' terrain' : ''}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste} · ${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small></span>
+    return `<div class="tj${j.titulaire ? ' terrain' : ''}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste} · ${j.poste === 'GB' ? `note ${j.def}` : `${profilJ(j)} · ATT ${j.att} DEF ${j.def}`}</small></span>
       <span class="chiffre">${chiffre}${ex ? `<small class="rouge">${ex * 2}’</small>` : ''}</span>${j.poste === 'GB' ? '<span></span>' : `<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i>`}</div>`;
   }).join('');
   const leurs = d.ext.joueurs.filter(j => st(j).buts).sort((a, b) => st(b).buts - st(a).buts).slice(0, 4)

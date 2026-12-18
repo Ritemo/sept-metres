@@ -60,7 +60,7 @@ const MINI_JEUX = {
           cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === cible); });
         });
         cases.forEach(c => { c.onpointerdown = null; c.classList.remove('cible'); });
-        cases[cible].classList.add(res ? 'bon' : 'rate'); if (res) { ok++; smVibrer(); }
+        cases[cible].classList.add(res ? 'bon' : 'rate'); if (res) ok++;
         await attendreMs(280); cases[cible].classList.remove('bon', 'rate');
       }
       fin(ok / 10);
@@ -82,7 +82,7 @@ const MINI_JEUX = {
           cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === coin); });
         });
         cases.forEach(c => c.onpointerdown = null);
-        cases[coin].classList.add(res ? 'bon' : 'rate'); balle.style.opacity = '0'; if (res) { ok++; smVibrer(); }
+        cases[coin].classList.add(res ? 'bon' : 'rate'); balle.style.opacity = '0'; if (res) ok++;
         await attendreMs(350); cases[coin].classList.remove('bon', 'rate');
       }
       fin(ok / 10);
@@ -103,7 +103,7 @@ const MINI_JEUX = {
         await montrer(coin, vue);
         const res = await new Promise(res => { const t = setTimeout(() => res(false), 1800 / TFX); cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === coin); }); });
         cases.forEach(c => c.onpointerdown = null);
-        cases[coin].classList.add(res ? 'bon' : 'rate'); if (res) { ok++; smVibrer(); }
+        cases[coin].classList.add(res ? 'bon' : 'rate'); if (res) ok++;
         await attendreMs(400); cases[coin].classList.remove('bon', 'rate');
       }
       fin(ok / 8);
@@ -122,7 +122,7 @@ const MINI_JEUX = {
         const pos = () => { const u = ((performance.now() - t0) % periode) / periode; return u < 0.5 ? u * 2 : 2 - u * 2; };
         const boucle = () => { if (fini || !cur.isConnected) return; cur.style.left = (pos() * 100) + '%'; requestAnimationFrame(boucle); }; boucle();
         const res = await new Promise(res => { const t = setTimeout(() => res(false), 3500 / TFX); document.getElementById('relance').onpointerdown = () => { clearTimeout(t); const x = pos(); res(x >= debut && x <= debut + larg); }; });
-        fini = true; if (res) { ok++; smVibrer(); }
+        fini = true; if (res) ok++;
         z.querySelector('.tf-saut').classList.add(res ? 'bon' : 'rate'); await attendreMs(300);
       }
       fin(ok / 10);
@@ -138,7 +138,7 @@ const MINI_JEUX = {
         info(`Attaque ${r + 1} sur 10 · ${ok} tirs empêchés`);
         let n; do n = Math.floor(Math.random() * 5); while (n === att); att = n; dessine();
         await attendreMs(1050 - r * 45);
-        const bon = def === att; z.querySelector('.couloirs').classList.add(bon ? 'bon' : 'rate'); if (bon) { ok++; smVibrer(); }
+        const bon = def === att; z.querySelector('.couloirs').classList.add(bon ? 'bon' : 'rate'); if (bon) { ok++; }
         await attendreMs(350);
       }
       fin(ok / 10);
@@ -160,7 +160,7 @@ const MINI_JEUX = {
           pads.forEach(p => p.onpointerdown = () => { const i = +p.dataset.i; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 150); if (i !== seq[k]) { clearTimeout(t); return res(false); } if (++k === seq.length) { clearTimeout(t); res(true); } });
         });
         pads.forEach(p => p.onpointerdown = null);
-        if (res) { ok++; smVibrer(); }
+        if (res) ok++;
         info(res ? 'Bien joué !' : 'Raté'); await attendreMs(600);
       }
       fin(ok / 4);

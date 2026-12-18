@@ -39,7 +39,6 @@ body {
 .btn.second { background: var(--ligne); color: var(--noir); }
 .btn[disabled] { opacity: 1; cursor: default; }
 .btn[disabled]:active { transform: none; }
-.btn .bientot { font-family: var(--texte); font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: none; padding: 3px 8px; border-radius: 999px; background: var(--orange); color: var(--noir); }
 .version { text-align: center; font-size: 12px; color: var(--brun); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
 
@@ -51,62 +50,21 @@ body {
 .score .pts .dom { color: var(--orange); }
 .score .pts i { color: #8E8676; font-style: normal; font-size: 24px; }
 .score .temps { grid-column: 1 / -1; text-align: center; font-family: var(--texte); font-size: 12px; color: #CFC6B4; }
-.etapes { display: flex; gap: 6px; padding: 10px 16px 0; }
-.etapes span { flex: 1; text-align: center; padding: 7px 4px; border-radius: 999px; background: rgba(27,26,23,0.08); color: var(--brun); font-family: var(--titre); font-weight: 600; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
-.etapes span.actif { background: var(--zone); color: #fff; }
 .ecran-m { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; min-height: 0; }
-.ecran-m.serre { gap: 8px; padding-top: 10px; }
-.ecran-m h2 { margin: 2px 0 0; font-family: var(--titre); font-size: 34px; text-transform: uppercase; text-align: center; }
-.ecran-m h3 { margin: 2px 0 0; font-family: var(--titre); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
-.sous { margin: 0; text-align: center; color: #3E4B5C; font-size: 15px; }
-.indice { margin: 0; padding: 9px 12px; border-radius: 12px; background: var(--ligne); font-size: 14px; line-height: 1.35; }
-.compo { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.compo li { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; background: var(--ligne); border-radius: 12px; padding: 4px 12px; min-height: 40px; }
-.compo b { font-family: var(--titre); font-size: 22px; font-variant-numeric: tabular-nums; }
-.compo em { font-style: normal; font-size: 13px; color: var(--brun); }
 .choix-liste { display: flex; flex-direction: column; gap: 5px; }
 .opt { min-height: 44px; border: 2px solid transparent; border-radius: 12px; background: var(--ligne); color: var(--noir); display: flex; align-items: center; gap: 12px; padding: 4px 12px; text-align: left; font: inherit; transition: transform 160ms var(--ease-out); }
 .opt b { font-family: var(--titre); font-size: 20px; min-width: 88px; }
 .opt span { font-size: 13px; color: var(--brun); }
 .opt.on { border-color: var(--zone); box-shadow: 0 0 0 1px var(--zone); }
-.opt:active, .joueur:active, .chip:active, .case.pleine:active, .seg button:active { transform: scale(0.97); }
+.opt:active, .chip:active, .seg button:active { transform: scale(0.97); }
 .seg { display: flex; background: rgba(27,26,23,0.08); border-radius: 12px; padding: 4px; gap: 4px; }
 .seg button { flex: 1; min-height: 44px; border: none; border-radius: 9px; background: transparent; font: 600 15px var(--texte); color: var(--noir); transition: transform 160ms var(--ease-out); }
 .seg button.on { background: var(--noir); color: var(--ligne); }
-.terrain { width: 100%; height: auto; max-height: 124px; display: block; border-radius: 12px; background: var(--sol); }
-.titre-plan { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.combo { font: 600 13px var(--texte); color: var(--zone); }
-.pas-combo { font-size: 13px; color: var(--brun); }
-.plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.case { min-height: 72px; border-radius: 12px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 6px 8px; text-align: left; font: inherit; color: var(--noir); }
-.case.vide { border: 2px dashed #9FB2C8; color: var(--brun); font-size: 13px; align-items: center; justify-content: center; text-align: center; }
-.case.pleine { border: none; background: var(--ligne); transition: transform 160ms var(--ease-out); }
-.case.pleine.bonne { box-shadow: inset 0 0 0 2px var(--zone); }
-.case b { font-family: var(--titre); font-size: 22px; line-height: 1; }
-.case span { font-size: 13px; font-weight: 600; line-height: 1.2; }
-.case em { font-style: normal; font-size: 11px; color: var(--brun); }
-.joueurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.joueur { min-height: 48px; border: none; border-radius: 10px; background: var(--noir); color: var(--ligne); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 5px 8px; text-align: left; font: inherit; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform 160ms var(--ease-out); }
-.joueur b { grid-row: 1 / 3; font-family: var(--titre); font-size: 22px; }
-.joueur span { font-size: 12px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.joueur em { font-style: normal; font-size: 11px; color: #CFC6B4; }
-.joueur.on { background: var(--orange); color: var(--noir); }
-.joueur.on em { color: var(--noir); }
-.actions-j { display: flex; gap: 6px; min-height: 44px; align-items: center; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; overscroll-behavior-x: contain; }
-.actions-j::-webkit-scrollbar { display: none; }
 .chip { flex-shrink: 0; white-space: nowrap; min-height: 44px; border: none; border-radius: 999px; background: var(--zone); color: #fff; font: 600 14px var(--texte); padding: 0 14px; transition: transform 160ms var(--ease-out); }
 .chip[disabled] { opacity: 0.4; }
 .aide { flex-shrink: 1; font-size: 13px; color: var(--brun); text-align: center; width: 100%; }
 .btn.lien { background: transparent; color: var(--noir); min-height: 44px; font-size: 16px; }
 .btn[disabled].principal { opacity: 0.4; }
-.deroule { align-items: center; justify-content: center; text-align: center; cursor: pointer; }
-.deroule .min { margin: 0; font-family: var(--titre); font-size: 40px; font-variant-numeric: tabular-nums; }
-.deroule .fil { margin: 0; min-height: 3em; font-size: 18px; font-weight: 600; }
-.deroule .fil.pour { color: var(--zone); }
-.deroule .fil.contre { color: #B83E0A; }
-.gros { margin: 0; text-align: center; font-family: var(--titre); font-weight: 700; font-size: 64px; font-variant-numeric: tabular-nums; }
-.gros .dom { color: #B83E0A; }
-.buteurs { margin: 0; text-align: center; font-size: 15px; line-height: 1.4; }
 .voile { position: fixed; inset: 0; background: rgba(27,26,23,0.5); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
 .fiche { width: 100%; max-width: 480px; background: var(--fond); border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; animation: monte 260ms var(--ease-out); }
 @keyframes monte { from { transform: translateY(24px); opacity: 0; } }
@@ -118,7 +76,7 @@ body {
 .fiche ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .fiche li { display: flex; justify-content: space-between; font-size: 14px; background: var(--ligne); border-radius: 8px; padding: 6px 10px; }
 .fiche li em { font-style: normal; color: var(--brun); }
-@media (prefers-reduced-motion: reduce) { .fiche { animation: none; } .opt, .joueur, .chip, .case.pleine, .seg button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fiche { animation: none; } .opt, .chip, .seg button { transition: none; } }
 
 /* ---------- Temps forts en vue subjective ---------- */
 .ecran-m.tf { gap: 8px; padding-top: 10px; }
@@ -310,7 +268,6 @@ body {
 /* ---------- La partie : semaine, effectif, classement, moi ---------- */
 .jeu { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
 .jeu h3, .mj h3 { margin: 6px 0 0; font-family: var(--titre); font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; }
-.actions-jeu { padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--fond); box-shadow: 0 -6px 14px rgba(233,238,245,0.9); }
 .nav-bas { background: var(--nuit); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
 .nav-bas button { position: relative; min-height: 52px; border: none; background: transparent; color: #8A97A8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 11px var(--texte); }
 .nav-bas button.on { color: var(--led); }
@@ -326,12 +283,6 @@ body {
 .jours li.fait { opacity: 0.5; }
 .jours li.auj { background: var(--orange); }
 .jours li.auj span { color: var(--noir); }
-.match-proch { background: var(--nuit); color: #fff; }
-.match-proch .surtitre { color: var(--led); }
-.match-proch .texte { color: #C9D4E2; }
-.affiche { display: flex; align-items: baseline; justify-content: center; gap: 12px; }
-.affiche b { font: 700 30px var(--titre); color: var(--led); text-shadow: 0 0 10px rgba(255,122,26,0.45); letter-spacing: 0.03em; }
-.affiche em { font-style: normal; font-size: 13px; color: #9AA8BA; }
 .chances { margin: 0; font-size: 13px; color: #9AA8BA; }
 .chances b { font: 700 20px var(--titre); color: #7CF0A8; margin-right: 4px; }
 .carte .chances { color: var(--brun); } .carte .chances b { color: #1F7A45; }
@@ -423,9 +374,6 @@ body {
 .but-mj { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 6px; border: 8px solid; border-image: repeating-linear-gradient(90deg, #D7262E 0 18px, #fff 18px 36px) 8; background: repeating-linear-gradient(0deg, transparent 0 15px, rgba(150,168,190,0.35) 15px 16px), repeating-linear-gradient(90deg, #EEF2F7 0 15px, rgba(150,168,190,0.35) 15px 16px); aspect-ratio: 1.5; }
 .but-mj.g6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .but-mj.g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.case-but { border: none; border-radius: 8px; background: rgba(45,107,181,0.08); min-height: 44px; transition: background 120ms; touch-action: manipulation; }
-.case-but.cible { background: radial-gradient(circle, #fff 0 34%, #14202E 35% 38%, #FF7A1A 39% 60%, transparent 61%); }
-.case-but.bon { background: rgba(47,163,94,0.55); } .case-but.rate { background: rgba(217,83,79,0.45); }
 .balle-mj { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: 0; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 40%, #D9E2EC 41%); box-shadow: 0 2px 6px rgba(0,0,0,0.35); transform: translate(-50%, -50%) scale(0.4); pointer-events: none; opacity: 0; }
 .tireur { position: relative; height: 110px; }
 .tireur::before { content: ''; position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: #14365F; box-shadow: 0 0 0 4px #fff; }
@@ -528,6 +476,7 @@ body { background: radial-gradient(120% 50% at 50% -10%, #DCE6F3 0, transparent 
 .am-face .logo-club { padding: 4px; border-radius: 22%; box-shadow: 0 6px 14px rgba(0,0,0,0.3); }
 .led-eq span .logo-club { margin-right: 6px; padding: 1px; border-radius: 6px; }
 .led-eq span { display: flex; align-items: center; }
+.ecran-m h3 { margin: 2px 0 0; font-family: var(--titre); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
 
 </style>
 </head>
@@ -1363,7 +1312,7 @@ function simulerAutresMatchs(p, j) {
 }
 // Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
 function chancesTitre(p) {
-  const restants = POULE_HON.calendrier.filter(x => x[0] >= p.journee), niv = id => id === 'rioz' ? 58 + (rangRioz(p) <= 2 ? 1 : 0) + bonusEquipe(p) : clubPoule(id).niveau;
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= p.journee), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
   const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
   for (let n = 0; n < 300; n++) {
     const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
@@ -1466,7 +1415,7 @@ const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v12';
+const VERSION_SM = 'v13';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -1757,10 +1706,6 @@ function finTempsFort(reussi, titre, explication) {
 // Le match en récit : avant-match, match en direct (tableau d'affichage, dynamique, fil écrit, banc),
 // situations de décision, temps forts, mi-temps, et la gazette du lendemain.
 
-const ADVERSAIRES = [
-  { nom: 'Lure', court: 'LURE' }, { nom: 'Vesoul', court: 'VESOUL' }, { nom: 'Doubs Central', court: 'DOUBS C.' }, { nom: 'Gray', court: 'GRAY' },
-  { nom: 'Luxeuil', court: 'LUXEUIL' }, { nom: 'Pontarlier', court: 'PONTA.' }, { nom: 'Morteau', court: 'MORTEAU' }, { nom: 'Baume-les-Dames', court: 'BAUME' }
-];
 const ICONES = { staff: '✎', but: '●', arret: '■', excl: '▲', tm: '◆', chg: '⇄', decision: '★', rate: '○', perte: '·', mt: '◆', fin: '◆' };
 const M = { d: null, vitesse: 1, boucle: false, pause: false, arret: false, vus: 0, onglet: 'fil' };
 const dormir = ms => new Promise(r => setTimeout(r, ms));
@@ -1769,9 +1714,9 @@ const nomCourt = (d, i) => i === 0 ? 'RIOZ' : d.ext.court;
 // ---------- Avant-match ----------
 function afficherAvantMatch() {
   const q = new URLSearchParams(location.search), graine = +q.get('graine') || (Date.now() % 1e9);
-  const alea = smAlea(graine), a = smPioche(alea, ADVERSAIRES), niv = 54 + Math.floor(alea() * 13);
-  const ext = genererEquipe(a.nom, a.court, niv, alea); ext.court = a.court;
-  const d = M.d = nouveauDirect(equipeRioz(alea, 60), ext, graine);
+  const alea = smAlea(graine), club = smPioche(alea, POULE_HON.clubs.filter(c => c.id !== 'rioz')), a = { nom: club.ville, court: club.court };
+  const ext = equipeClub(club.id), d = M.d = nouveauDirect(equipeRiozMatch(chargerPartie() || nouvellePartie(graine)), ext, graine); // match amical : le vrai groupe de Rioz contre un club de la poule
+  for (const j of d.dom.joueurs) j.energie = 100;
   M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil'; M.fin = null;
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
@@ -1837,7 +1782,7 @@ function majJoueurs() {
   const lignesJ = rioz.map(j => {
     const s = st(j), e = Math.round(j.energie), ex = d.exclusions[j.id] || 0;
     const chiffre = j.poste === 'GB' ? `${s.arrets} arr.` : `${s.buts}/${s.tirs}`;
-    return `<div class="tj${j.titulaire ? ' terrain' : ''}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste} · ${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small></span>
+    return `<div class="tj${j.titulaire ? ' terrain' : ''}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong><small>${j.poste} · ${j.poste === 'GB' ? `note ${j.def}` : `${profilJ(j)} · ATT ${j.att} DEF ${j.def}`}</small></span>
       <span class="chiffre">${chiffre}${ex ? `<small class="rouge">${ex * 2}’</small>` : ''}</span>${j.poste === 'GB' ? '<span></span>' : `<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i>`}</div>`;
   }).join('');
   const leurs = d.ext.joueurs.filter(j => st(j).buts).sort((a, b) => st(b).buts - st(a).buts).slice(0, 4)
@@ -2347,7 +2292,7 @@ const MINI_JEUX = {
           cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === cible); });
         });
         cases.forEach(c => { c.onpointerdown = null; c.classList.remove('cible'); });
-        cases[cible].classList.add(res ? 'bon' : 'rate'); if (res) { ok++; smVibrer(); }
+        cases[cible].classList.add(res ? 'bon' : 'rate'); if (res) ok++;
         await attendreMs(280); cases[cible].classList.remove('bon', 'rate');
       }
       fin(ok / 10);
@@ -2369,7 +2314,7 @@ const MINI_JEUX = {
           cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === coin); });
         });
         cases.forEach(c => c.onpointerdown = null);
-        cases[coin].classList.add(res ? 'bon' : 'rate'); balle.style.opacity = '0'; if (res) { ok++; smVibrer(); }
+        cases[coin].classList.add(res ? 'bon' : 'rate'); balle.style.opacity = '0'; if (res) ok++;
         await attendreMs(350); cases[coin].classList.remove('bon', 'rate');
       }
       fin(ok / 10);
@@ -2390,7 +2335,7 @@ const MINI_JEUX = {
         await montrer(coin, vue);
         const res = await new Promise(res => { const t = setTimeout(() => res(false), 1800 / TFX); cases.forEach((c, i) => c.onpointerdown = () => { clearTimeout(t); res(i === coin); }); });
         cases.forEach(c => c.onpointerdown = null);
-        cases[coin].classList.add(res ? 'bon' : 'rate'); if (res) { ok++; smVibrer(); }
+        cases[coin].classList.add(res ? 'bon' : 'rate'); if (res) ok++;
         await attendreMs(400); cases[coin].classList.remove('bon', 'rate');
       }
       fin(ok / 8);
@@ -2409,7 +2354,7 @@ const MINI_JEUX = {
         const pos = () => { const u = ((performance.now() - t0) % periode) / periode; return u < 0.5 ? u * 2 : 2 - u * 2; };
         const boucle = () => { if (fini || !cur.isConnected) return; cur.style.left = (pos() * 100) + '%'; requestAnimationFrame(boucle); }; boucle();
         const res = await new Promise(res => { const t = setTimeout(() => res(false), 3500 / TFX); document.getElementById('relance').onpointerdown = () => { clearTimeout(t); const x = pos(); res(x >= debut && x <= debut + larg); }; });
-        fini = true; if (res) { ok++; smVibrer(); }
+        fini = true; if (res) ok++;
         z.querySelector('.tf-saut').classList.add(res ? 'bon' : 'rate'); await attendreMs(300);
       }
       fin(ok / 10);
@@ -2425,7 +2370,7 @@ const MINI_JEUX = {
         info(`Attaque ${r + 1} sur 10 · ${ok} tirs empêchés`);
         let n; do n = Math.floor(Math.random() * 5); while (n === att); att = n; dessine();
         await attendreMs(1050 - r * 45);
-        const bon = def === att; z.querySelector('.couloirs').classList.add(bon ? 'bon' : 'rate'); if (bon) { ok++; smVibrer(); }
+        const bon = def === att; z.querySelector('.couloirs').classList.add(bon ? 'bon' : 'rate'); if (bon) { ok++; }
         await attendreMs(350);
       }
       fin(ok / 10);
@@ -2447,7 +2392,7 @@ const MINI_JEUX = {
           pads.forEach(p => p.onpointerdown = () => { const i = +p.dataset.i; p.classList.add('on'); setTimeout(() => p.classList.remove('on'), 150); if (i !== seq[k]) { clearTimeout(t); return res(false); } if (++k === seq.length) { clearTimeout(t); res(true); } });
         });
         pads.forEach(p => p.onpointerdown = null);
-        if (res) { ok++; smVibrer(); }
+        if (res) ok++;
         info(res ? 'Bien joué !' : 'Raté'); await attendreMs(600);
       }
       fin(ok / 4);
