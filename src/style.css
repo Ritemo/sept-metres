@@ -466,3 +466,57 @@ body { background: radial-gradient(120% 50% at 50% -10%, #DCE6F3 0, transparent 
 .led-eq span .logo-club { margin-right: 6px; padding: 1px; border-radius: 6px; }
 .led-eq span { display: flex; align-items: center; }
 .ecran-m h3 { margin: 2px 0 0; font-family: var(--titre); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* ---------- Le club et un décor plus chaleureux ---------- */
+:root { --fond: #F6F1EA; --jaune: #FFC93C; --vert: #1F8A4C; }
+body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%), radial-gradient(120% 50% at 100% 30%, #DCEBFF 0, transparent 55%), var(--fond); }
+.nav-bas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.carte, .eff, .chaud, .res, .cl-ligne, .talent, .liste-st li, .chiffres div, .opt, .inst { box-shadow: 0 3px 12px rgba(20,32,46,0.07); }
+.carte.accent-orange { box-shadow: inset 6px 0 0 var(--orange), 0 3px 12px rgba(20,32,46,0.07); }
+.carte.accent-bleu { box-shadow: inset 6px 0 0 var(--sol), 0 3px 12px rgba(20,32,46,0.07); }
+.vert { color: var(--vert); } .rouge { color: #C62828; }
+.salle-cadre, .salle-mini { border-radius: 18px; overflow: hidden; flex-shrink: 0; box-shadow: 0 10px 24px rgba(20,54,95,0.22); }
+.salle-mini { border: none; padding: 0; display: block; aspect-ratio: 360 / 150; background: #1A3357; transition: transform 160ms var(--ease-out); }
+.salle-mini:active { transform: scale(0.98); }
+.salle-cadre { aspect-ratio: 360 / 200; }
+.salle { display: block; width: 100%; height: 100%; }
+.sc-banniere { font: 700 7.5px var(--texte); fill: #14202E; }
+.sc-led { font: 700 11px var(--titre); fill: #FF8A2A; letter-spacing: 0.05em; }
+.sc-mini { font: 700 8px var(--texte); fill: #fff; letter-spacing: 0.06em; }
+.club-chiffres b { font-size: 21px; }
+.jauge-club { display: block; height: 10px; border-radius: 5px; background: rgba(20,32,46,0.08); overflow: hidden; }
+.jauge-club > i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #FFC93C, #FF7A1A); }
+.jauge-club.bureau > i { background: linear-gradient(90deg, #C62828, #FFC93C 45%, #1F8A4C); }
+.carte.bureau.ravi { box-shadow: inset 6px 0 0 var(--vert), 0 3px 12px rgba(20,32,46,0.07); }
+.carte.bureau.inquiet { box-shadow: inset 6px 0 0 var(--jaune), 0 3px 12px rgba(20,32,46,0.07); }
+.carte.bureau.colere { box-shadow: inset 6px 0 0 #C62828, 0 3px 12px rgba(20,32,46,0.07); }
+.inst { background: #fff; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.inst-tete { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.inst-tete b { font: 700 17px var(--titre); }
+.inst-tete span { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 18px; height: 8px; border-radius: 4px; background: rgba(20,32,46,0.12); }
+.pips i.on { background: linear-gradient(90deg, #FFC93C, #FF7A1A); }
+.inst .chip, .carte .chip { min-height: 40px; }
+.chip.clair { background: rgba(20,32,46,0.08); color: var(--noir); }
+.chip[disabled] { opacity: 0.45; }
+.ligne-compte { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 3px 0; border-bottom: 1px dashed rgba(20,32,46,0.1); }
+.ligne-compte b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ligne-compte.total { border: none; font-weight: 700; padding-top: 6px; }
+.courbe { width: 100%; height: auto; }
+.point-club { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.point-club div { background: #FFF6EC; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; }
+.point-club b { font: 700 16px var(--titre); font-variant-numeric: tabular-nums; }
+.point-club span { font-size: 11px; color: var(--brun); }
+.humeur.ravi, .humeur.confiant { color: var(--vert); } .humeur.inquiet { color: #B7791F; } .humeur.colere { color: #C62828; }
+.talent.sponsor { box-shadow: inset 4px 0 0 var(--jaune), 0 3px 12px rgba(20,32,46,0.07); }
+.res.caisse { grid-template-columns: 1fr auto; }
+.bc-rang span { font-size: 10px; color: #7CF0A8; }
+.confettis { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.confettis i { position: absolute; top: -12px; width: 8px; height: 13px; border-radius: 2px; animation-name: tombe; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); animation-fill-mode: forwards; }
+@keyframes tombe { to { top: 105%; transform: rotate(540deg) translateX(30px); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .salle-mini { transition: none; } .confettis { display: none; } }
+.actions-jeu { padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--fond); box-shadow: 0 -6px 14px rgba(246,241,234,0.9); }
+.case-but { border: none; border-radius: 8px; background: rgba(45,107,181,0.08); min-height: 44px; transition: background 120ms; touch-action: manipulation; }
+.case-but.cible { background: radial-gradient(circle, #fff 0 34%, #14202E 35% 38%, #FF7A1A 39% 60%, transparent 61%); }
+.case-but.bon { background: rgba(47,163,94,0.55); } .case-but.rate { background: rgba(217,83,79,0.45); }

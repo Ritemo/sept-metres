@@ -103,7 +103,7 @@ const SITUATIONS = [
   },
   {
     id: 'crampe',
-    quand(m) { if (m.t < MI_TEMPS + 300) return null; const j = champ(m.dom).find(x => x.energie < 50); return j && m.alea() < 0.5 ? { j: j.id } : null; },
+    quand(m) { if (m.t < MI_TEMPS + 300) return null; const j = champ(m.dom).find(x => x.energie < 50); return j && m.alea() < (m.kine ? 0.2 : 0.5) ? { j: j.id } : null; }, // un kiné rend les crampes plus rares
     badge: (m, c) => m.parId[c.j].num,
     titre: (m, c) => `${m.parId[c.j].nom} se tient le mollet`,
     texte: (m, c) => `Une crampe, sans doute. Il lui reste ${Math.round(m.parId[c.j].energie)} % d’énergie et il te fait signe que ça va.`,

@@ -478,6 +478,60 @@ body { background: radial-gradient(120% 50% at 50% -10%, #DCE6F3 0, transparent 
 .led-eq span { display: flex; align-items: center; }
 .ecran-m h3 { margin: 2px 0 0; font-family: var(--titre); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
 
+/* ---------- Le club et un décor plus chaleureux ---------- */
+:root { --fond: #F6F1EA; --jaune: #FFC93C; --vert: #1F8A4C; }
+body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%), radial-gradient(120% 50% at 100% 30%, #DCEBFF 0, transparent 55%), var(--fond); }
+.nav-bas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.carte, .eff, .chaud, .res, .cl-ligne, .talent, .liste-st li, .chiffres div, .opt, .inst { box-shadow: 0 3px 12px rgba(20,32,46,0.07); }
+.carte.accent-orange { box-shadow: inset 6px 0 0 var(--orange), 0 3px 12px rgba(20,32,46,0.07); }
+.carte.accent-bleu { box-shadow: inset 6px 0 0 var(--sol), 0 3px 12px rgba(20,32,46,0.07); }
+.vert { color: var(--vert); } .rouge { color: #C62828; }
+.salle-cadre, .salle-mini { border-radius: 18px; overflow: hidden; flex-shrink: 0; box-shadow: 0 10px 24px rgba(20,54,95,0.22); }
+.salle-mini { border: none; padding: 0; display: block; aspect-ratio: 360 / 150; background: #1A3357; transition: transform 160ms var(--ease-out); }
+.salle-mini:active { transform: scale(0.98); }
+.salle-cadre { aspect-ratio: 360 / 200; }
+.salle { display: block; width: 100%; height: 100%; }
+.sc-banniere { font: 700 7.5px var(--texte); fill: #14202E; }
+.sc-led { font: 700 11px var(--titre); fill: #FF8A2A; letter-spacing: 0.05em; }
+.sc-mini { font: 700 8px var(--texte); fill: #fff; letter-spacing: 0.06em; }
+.club-chiffres b { font-size: 21px; }
+.jauge-club { display: block; height: 10px; border-radius: 5px; background: rgba(20,32,46,0.08); overflow: hidden; }
+.jauge-club > i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #FFC93C, #FF7A1A); }
+.jauge-club.bureau > i { background: linear-gradient(90deg, #C62828, #FFC93C 45%, #1F8A4C); }
+.carte.bureau.ravi { box-shadow: inset 6px 0 0 var(--vert), 0 3px 12px rgba(20,32,46,0.07); }
+.carte.bureau.inquiet { box-shadow: inset 6px 0 0 var(--jaune), 0 3px 12px rgba(20,32,46,0.07); }
+.carte.bureau.colere { box-shadow: inset 6px 0 0 #C62828, 0 3px 12px rgba(20,32,46,0.07); }
+.inst { background: #fff; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.inst-tete { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.inst-tete b { font: 700 17px var(--titre); }
+.inst-tete span { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 18px; height: 8px; border-radius: 4px; background: rgba(20,32,46,0.12); }
+.pips i.on { background: linear-gradient(90deg, #FFC93C, #FF7A1A); }
+.inst .chip, .carte .chip { min-height: 40px; }
+.chip.clair { background: rgba(20,32,46,0.08); color: var(--noir); }
+.chip[disabled] { opacity: 0.45; }
+.ligne-compte { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 3px 0; border-bottom: 1px dashed rgba(20,32,46,0.1); }
+.ligne-compte b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ligne-compte.total { border: none; font-weight: 700; padding-top: 6px; }
+.courbe { width: 100%; height: auto; }
+.point-club { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.point-club div { background: #FFF6EC; border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; }
+.point-club b { font: 700 16px var(--titre); font-variant-numeric: tabular-nums; }
+.point-club span { font-size: 11px; color: var(--brun); }
+.humeur.ravi, .humeur.confiant { color: var(--vert); } .humeur.inquiet { color: #B7791F; } .humeur.colere { color: #C62828; }
+.talent.sponsor { box-shadow: inset 4px 0 0 var(--jaune), 0 3px 12px rgba(20,32,46,0.07); }
+.res.caisse { grid-template-columns: 1fr auto; }
+.bc-rang span { font-size: 10px; color: #7CF0A8; }
+.confettis { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+.confettis i { position: absolute; top: -12px; width: 8px; height: 13px; border-radius: 2px; animation-name: tombe; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); animation-fill-mode: forwards; }
+@keyframes tombe { to { top: 105%; transform: rotate(540deg) translateX(30px); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .salle-mini { transition: none; } .confettis { display: none; } }
+.actions-jeu { padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 4px; background: var(--fond); box-shadow: 0 -6px 14px rgba(246,241,234,0.9); }
+.case-but { border: none; border-radius: 8px; background: rgba(45,107,181,0.08); min-height: 44px; transition: background 120ms; touch-action: manipulation; }
+.case-but.cible { background: radial-gradient(circle, #fff 0 34%, #14202E 35% 38%, #FF7A1A 39% 60%, transparent 61%); }
+.case-but.bon { background: rgba(47,163,94,0.55); } .case-but.rate { background: rgba(217,83,79,0.45); }
+
 </style>
 </head>
 <body>
@@ -785,7 +839,7 @@ const SITUATIONS = [
   },
   {
     id: 'crampe',
-    quand(m) { if (m.t < MI_TEMPS + 300) return null; const j = champ(m.dom).find(x => x.energie < 50); return j && m.alea() < 0.5 ? { j: j.id } : null; },
+    quand(m) { if (m.t < MI_TEMPS + 300) return null; const j = champ(m.dom).find(x => x.energie < 50); return j && m.alea() < (m.kine ? 0.2 : 0.5) ? { j: j.id } : null; }, // un kiné rend les crampes plus rares
     badge: (m, c) => m.parId[c.j].num,
     titre: (m, c) => `${m.parId[c.j].nom} se tient le mollet`,
     texte: (m, c) => `Une crampe, sans doute. Il lui reste ${Math.round(m.parId[c.j].energie)} % d’énergie et il te fait signe que ça va.`,
@@ -878,12 +932,12 @@ function ajusterDirect(m, p, iAtt, j, placee) {
   const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
   const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
   p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
-  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01 * (m.domicile === false ? -1 : 1); // avantage du terrain
+  p.tir += signe * (m.dyn / 100) * 0.05 + signe * (m.bonusDom ?? 0.01) * (m.domicile === false ? -1 : 1); // avantage du terrain (une salle pleine pousse plus)
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
   // en direct, attaquer le point faible (ou buter sur le point fort) de la défense compte davantage : la tactique se voit au score
-  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06; if (s.fort.includes(z)) p.tir -= 0.07; }
+  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06 + (iAtt === 0 ? m.bonusVideo || 0 : 0); if (s.fort.includes(z)) p.tir -= 0.07; }
   for (const e of effetsActifs(m)) {
     if (e.att !== iAtt) continue;
     if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
@@ -1213,10 +1267,11 @@ function nouvellePartie(graine) {
     v: 2, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
-    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false
+    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub()
   };
   for (const c of POULE_HON.clubs) p.classement[c.id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
   compoParDefaut(p);
+  reglerSemaine(p); // avant la saison : cotisations des licenciés et subvention de la mairie
   return p;
 }
 const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
@@ -1281,6 +1336,7 @@ function preparerMatch(p) {
   const mj = matchDeLaJournee(p), d = nouveauDirect(equipeRiozMatch(p), equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
   d.domicile = mj.domicile; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
+  d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
   return d;
 }
@@ -1331,6 +1387,7 @@ function appliquerMatch(p, d) {
   const mj = matchDeLaJournee(p), [r, a] = d.score, notes = notesMatch(d), parId = {};
   notes.forEach(n => { parId[n.j.id] = n.note; });
   enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  const caisse = reglerMatchClub(p, mj, r, a);
   const gagne = r > a, capitaine = talentsMoi(p).some(t => t.capitaine), progres = [];
   for (const j of p.joueurs) {
     const mjo = d.dom.joueurs.find(x => x.id === j.id), s = d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 }, joue = mjo && (mjo.titulaire || mjo.energie < mjo.energieDepart - 1 || s.tirs || s.arrets);
@@ -1348,7 +1405,7 @@ function appliquerMatch(p, d) {
   const montees = gagnerXpMoi(p, d.xp);
   simulerAutresMatchs(p, mj.j);
   const g = gazette(d);
-  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
+  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
   p.jour = 5; // dimanche : le bilan
   return p.dernierMatch;
 }
@@ -1376,9 +1433,9 @@ function faireSeance(p, theme, score) {
   score = Math.max(0, Math.min(1, score)); const progres = [], xp = Math.round(22 + 58 * score);
   const concerne = j => s.qui === 'tous' || (s.qui === 'champ' && !j.gb) || (s.qui === 'gardiens' && j.gb) || (s.qui === 'ailiers' && (j.poste === 'AG' || j.poste === 'AD'));
   for (const j of p.joueurs) {
-    if (s.qui === 'tous' || concerne(j) || (s.gb && j.moi)) j.fatigue = Math.max(0, Math.min(90, j.fatigue + s.fatigue * (j.phy >= 65 ? 0.8 : 1)));
+    if (s.qui === 'tous' || concerne(j) || (s.gb && j.moi)) j.fatigue = Math.max(0, Math.min(90, j.fatigue + s.fatigue * (s.fatigue > 0 ? multFatigueSeance(p) : 1) * (j.phy >= 65 ? 0.8 : 1)));
     if (!concerne(j)) continue;
-    if (s.attrs && !j.gb) for (const a of s.attrs) { const n = gagnerXp(j, a, xp / s.attrs.length * (0.8 + Math.abs(bruitNom(j.nom + theme + p.journee, 2)) * 0.15)); if (n) progres.push({ nom: j.nom, attr: a, n }); }
+    if (s.attrs && !j.gb) for (const a of s.attrs) { const n = gagnerXp(j, a, multProgres(p, a) * xp / s.attrs.length * (0.8 + Math.abs(bruitNom(j.nom + theme + p.journee, 2)) * 0.15)); if (n) progres.push({ nom: j.nom, attr: a, n }); }
     if (j.gb && !j.moi && s.gb) { const n = gagnerXp(j, 'def', xp * 0.6); if (n) progres.push({ nom: j.nom, attr: 'def', n }); }
     if (theme !== 'recup') j.forme = Math.round(Math.max(20, Math.min(90, j.forme + (score - 0.5) * 12)));
   }
@@ -1392,10 +1449,11 @@ function faireSeance(p, theme, score) {
 }
 // Passer au jour suivant : la fatigue redescend un peu chaque jour
 function jourSuivant(p) {
-  for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - 8);
+  for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - recupParJour(p));
   if (p.jour < 5) { p.jour++; return; }
   p.jour = 0; p.journee++; p.derniereSeance = null;
-  if (p.journee > NB_JOURNEES) p.finie = true;
+  if (p.journee > NB_JOURNEES) { p.finie = true; p.bilanClub = bilanSaisonClub(p); }
+  else reglerSemaine(p);
   compoParDefautSiAbsent(p);
 }
 function compoParDefautSiAbsent(p) { for (const poste of [...POSTES_CHAMP, 'GB']) if (!joueurParId(p, p.compo.titulaires[poste])) { compoParDefaut(p); return; } }
@@ -1408,14 +1466,150 @@ function rapportAdverse(p, id) {
 
 // ---------- Sauvegarde ----------
 const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 2 ? p : null; };
+const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); return p; }; // une partie d'avant le club le reçoit
+
+// La gestion du club, sans affichage : budget, recettes et dépenses, installations, staff, sponsors,
+// billetterie, réputation, affluence, licenciés et confiance du bureau. Chaque choix a un effet en jeu.
+
+const INSTALLATIONS = {
+  tribune: { nom: 'Tribune', effet: 'Plus de places : recettes et avantage du terrain.', niveaux: [{ cap: 160 }, { cout: 1800, cap: 260 }, { cout: 4200, cap: 420 }, { cout: 8500, cap: 650 }] },
+  vestiaires: { nom: 'Vestiaires', effet: 'Récupération : −2 de fatigue par jour et par niveau.', niveaux: [{}, { cout: 1200 }, { cout: 3000 }] },
+  muscu: { nom: 'Salle de musculation', effet: '+20 % d’XP en physique par niveau, séances moins usantes.', niveaux: [{}, { cout: 1500 }, { cout: 3600 }] },
+  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense davantage.', niveaux: [{ panier: 1.2 }, { cout: 700, panier: 2 }, { cout: 1800, panier: 3 }] },
+  sono: { nom: 'Sono et animation', effet: 'La salle pousse : avantage du terrain, plus de monde.', niveaux: [{}, { cout: 600 }, { cout: 1600 }] },
+  ecole: { nom: 'École de hand', effet: 'Plus de licenciés et une subvention ; des jeunes à faire monter.', niveaux: [{}, { cout: 1000 }, { cout: 2600 }] },
+  tableau: { nom: 'Tableau d’affichage', effet: 'La réputation monte une fois et demie plus vite.', niveaux: [{}, { cout: 2200 }] }
+};
+const STAFF = {
+  adjoint: { nom: 'Entraîneur adjoint', salaire: 60, effet: '+15 % de progrès à chaque séance.' },
+  kine: { nom: 'Kiné', salaire: 70, effet: '−3 de fatigue par jour, crampes plus rares.' },
+  prepa: { nom: 'Préparateur physique', salaire: 55, effet: 'Séances moins fatigantes, physique qui progresse plus.' },
+  video: { nom: 'Analyste vidéo', salaire: 45, effet: 'Rapport précis sur l’adversaire, +2 % au tir sur leurs points faibles.' }
+};
+const PRIX_PLACES = { bas: { nom: 'Petit prix', prix: 3, affluence: 1.2 }, normal: { nom: 'Prix normal', prix: 4, affluence: 1 }, haut: { nom: 'Prix fort', prix: 6, affluence: 0.78 } };
+const SPONSORS = [
+  ['Boulangerie de la Place', 'boulangerie'], ['Garage des Monts', 'garage'], ['Fromagerie de l’Ognon', 'fromagerie'], ['Pizzeria Chez Lulu', 'pizzeria'],
+  ['Menuiserie Vuillemin', 'menuiserie'], ['Pharmacie du Centre', 'pharmacie'], ['Auto-école Riolaise', 'auto-école'], ['Bar Le Sept', 'bar'],
+  ['Transports Fleury', 'transports'], ['Coiffure Mèche Rebelle', 'coiffeur'], ['Ferme des Trois Chênes', 'ferme'], ['Assurances Vallée de l’Ognon', 'assurances'],
+  ['Électricité Bole', 'électricien'], ['Brasserie de la Gare', 'brasserie'], ['Intermarché de Rioz', 'supermarché'], ['Imprimerie du Doubs', 'imprimerie']
+];
+const MAX_SPONSORS = 4; // autant de banderoles dans la salle
+
+function nouveauClub() {
+  return {
+    budget: 1500, reputation: 35, confiance: 62, licencies: 84, prix: 'normal', spectateurs: 0, frequentation: [],
+    installations: { tribune: 0, vestiaires: 0, muscu: 0, buvette: 0, sono: 0, ecole: 0, tableau: 0 }, staff: {},
+    sponsors: [{ nom: 'Boulangerie de la Place', secteur: 'boulangerie', parSemaine: 40, fin: 22, condition: null }],
+    offres: [], semaine: [], dernierPoint: null, historique: [4200], objectif: { rang: 3, texte: 'Finir dans les 3 premiers' }, evenements: []
+  };
+}
+const niv = (p, k) => p.club.installations[k] || 0;
+const aStaff = (p, k) => !!p.club.staff[k];
+
+// ---------- Effets en jeu ----------
+const capacite = p => INSTALLATIONS.tribune.niveaux[niv(p, 'tribune')].cap;
+const recupParJour = p => 8 + 2 * niv(p, 'vestiaires') + (aStaff(p, 'kine') ? 3 : 0);
+const multProgres = (p, attr) => (aStaff(p, 'adjoint') ? 1.15 : 1) * (attr === 'phy' ? 1 + 0.2 * niv(p, 'muscu') + (aStaff(p, 'prepa') ? 0.25 : 0) : 1);
+const multFatigueSeance = p => Math.max(0.6, 1 - 0.1 * niv(p, 'muscu') - (aStaff(p, 'prepa') ? 0.12 : 0));
+// Spectateurs d'un match à domicile : réputation, forme du club, affiche du jour, prix, animation ; plafonné par la tribune
+function affluence(p, adv) {
+  const c = p.club, rangAdv = adv ? classementTrie(p).findIndex(x => x.id === adv) + 1 : 6, rangR = rangRioz(p);
+  const serie = (p.classement.rioz.forme || []).slice(-3).filter(f => f === 'V').length;
+  let n = 70 + c.reputation * 2.2 + serie * 12 + (p.classement.rioz.J && rangAdv <= 3 ? 35 : 0) + (p.classement.rioz.J && rangR <= 2 ? 25 : 0);
+  n *= PRIX_PLACES[c.prix].affluence * (1 + 0.06 * niv(p, 'sono')) * (1 + c.licencies / 1000);
+  return Math.max(40, Math.min(capacite(p), Math.round(n)));
+}
+// Avantage du terrain : une salle pleine et bruyante pèse sur le match (0,8 à 4 % au tir)
+function avantageDomicile(p, adv) { const r = affluence(p, adv) / capacite(p); return 0.008 + 0.012 * r * Math.min(1.6, capacite(p) / 160) + 0.006 * niv(p, 'sono'); }
+
+// ---------- Le match, côté caisse et côté image ----------
+function reglerMatchClub(p, mj, r, a) {
+  const c = p.club, lignes = [];
+  if (mj.domicile) {
+    const n = affluence(p, mj.adv), prix = PRIX_PLACES[c.prix].prix, panier = INSTALLATIONS.buvette.niveaux[niv(p, 'buvette')].panier;
+    c.spectateurs = n; c.frequentation.push(n);
+    lignes.push({ libelle: `Billetterie (${n} spectateurs)`, montant: n * prix }, { libelle: 'Buvette', montant: Math.round(n * panier) }, { libelle: 'Arbitres et table de marque', montant: -90 });
+  } else lignes.push({ libelle: 'Déplacement en minibus', montant: -150 });
+  const d = r - a, gain = (d > 0 ? 1.2 : d === 0 ? 0.4 : -1.2) * (niv(p, 'tableau') ? 1.5 : 1) + (d >= 8 ? 1 : 0);
+  c.reputation = Math.max(5, Math.min(100, c.reputation + gain));
+  const rang = rangRioz(p);
+  c.confiance = Math.max(0, Math.min(100, c.confiance + (d > 0 ? 2 : d === 0 ? 0 : -4) + (rang <= c.objectif.rang ? 0 : -2)));
+  for (const l of lignes) c.budget += l.montant;
+  c.semaine.push(...lignes);
+  return lignes;
+}
+// Le point du lundi : sponsors, salaires, entretien, subventions ; nouvelles offres de sponsors
+function reglerSemaine(p) {
+  const c = p.club, j = p.journee, lignes = [...c.semaine];
+  c.semaine = [];
+  const add = (libelle, montant) => { lignes.push({ libelle, montant }); c.budget += montant; };
+  for (const s of c.sponsors) {
+    const ok = !s.condition || rangRioz(p) <= s.condition.rang || !p.classement.rioz.J;
+    add(`Sponsor ${s.nom}${ok ? '' : ' (moitié : objectif manqué)'}`, ok ? s.parSemaine : Math.round(s.parSemaine / 2));
+  }
+  c.sponsors = c.sponsors.filter(s => s.fin > j);
+  for (const k in c.staff) if (c.staff[k]) add(`Salaire : ${STAFF[k].nom.toLowerCase()}`, -STAFF[k].salaire);
+  if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -150);
+  const entretien = Object.keys(INSTALLATIONS).reduce((s, k) => s + niv(p, k) * 12, 0);
+  if (entretien) add('Entretien des installations', -entretien);
+  if (j === 1) { add('Cotisations des licenciés', c.licencies * 25); add('Subvention de la mairie', 1200 + 400 * niv(p, 'ecole')); }
+  if (j === 12) add('Subvention du département', 900 + 300 * niv(p, 'ecole'));
+  c.licencies = Math.round(c.licencies + niv(p, 'ecole') * 1.5 + (c.reputation - 40) / 25);
+  if (c.budget < 0) c.confiance = Math.max(0, c.confiance - 5);
+  if (j % 3 === 1 || !c.offres.length) c.offres = offresSponsors(p);
+  c.historique.push(c.budget);
+  c.dernierPoint = { j: j - 1, lignes, total: lignes.reduce((s, l) => s + l.montant, 0) };
+  return c.dernierPoint;
+}
+// Offres de sponsors : plus la réputation est haute, plus elles rapportent ; certaines posent une condition
+function offresSponsors(p) {
+  const c = p.club, alea = smAlea(p.graine + p.journee * 977 + p.saison), pris = new Set(c.sponsors.map(s => s.nom)), l = [];
+  const libres = SPONSORS.filter(s => !pris.has(s[0]));
+  for (let k = 0; k < 2 && libres.length; k++) {
+    const [nom, secteur] = libres.splice(Math.floor(alea() * libres.length), 1)[0], exigeant = alea() < 0.45;
+    const base = 25 + c.reputation * 1.1 + alea() * 30, duree = 6 + Math.floor(alea() * 10);
+    l.push({ id: nom, nom, secteur, parSemaine: Math.round(base * (exigeant ? 1.6 : 1) / 5) * 5, fin: Math.min(NB_JOURNEES + 1, p.journee + duree), duree,
+      condition: exigeant ? { rang: Math.max(1, Math.min(6, rangRioz(p) || 3)), texte: `rester dans les ${Math.max(1, Math.min(6, rangRioz(p) || 3))} premiers, sinon moitié` } : null });
+  }
+  return l;
+}
+
+// ---------- Décisions du club ----------
+function ameliorer(p, k) {
+  const inst = INSTALLATIONS[k], n = niv(p, k), suiv = inst && inst.niveaux[n + 1];
+  if (!suiv || p.club.budget < suiv.cout) return false;
+  p.club.budget -= suiv.cout; p.club.installations[k] = n + 1;
+  p.club.evenements.push({ j: p.journee, txt: `${inst.nom} niveau ${n + 1}` });
+  if (k === 'tribune' || k === 'tableau') p.club.reputation = Math.min(100, p.club.reputation + 3);
+  if (k === 'ecole') p.club.licencies += 12;
+  return true;
+}
+function embaucher(p, k) { if (!STAFF[k] || p.club.staff[k] || p.club.budget < STAFF[k].salaire * 4) return false; p.club.staff[k] = true; p.club.evenements.push({ j: p.journee, txt: `Arrivée : ${STAFF[k].nom.toLowerCase()}` }); return true; }
+function congedier(p, k) { if (!p.club.staff[k]) return false; p.club.staff[k] = false; p.club.budget -= STAFF[k].salaire * 2; return true; } // deux semaines d'indemnités
+function signerSponsor(p, id) {
+  const c = p.club, o = c.offres.find(x => x.id === id); if (!o || c.sponsors.length >= MAX_SPONSORS) return false;
+  c.sponsors.push(o); c.offres = c.offres.filter(x => x !== o); c.reputation = Math.min(100, c.reputation + 1); return true;
+}
+function choisirPrix(p, k) { if (!PRIX_PLACES[k]) return false; p.club.prix = k; return true; }
+// Le mot du bureau selon sa confiance et l'objectif
+function humeurBureau(p) {
+  const c = p.club.confiance;
+  return c >= 75 ? { cle: 'ravi', nom: 'Ravi', txt: 'Le président te tape dans le dos à chaque entraînement.' } : c >= 55 ? { cle: 'confiant', nom: 'Confiant', txt: 'Le bureau te laisse travailler.' }
+    : c >= 35 ? { cle: 'inquiet', nom: 'Inquiet', txt: 'Le bureau attend des résultats et surveille les comptes.' } : { cle: 'colere', nom: 'En colère', txt: 'Réunion de crise : ta place est en jeu.' };
+}
+// Fin de saison : prime d'objectif
+function bilanSaisonClub(p) {
+  const r = rangRioz(p), ok = r <= p.club.objectif.rang, prime = ok ? 1500 + (r === 1 ? 1500 : 0) : 0;
+  p.club.budget += prime; p.club.confiance = Math.max(0, Math.min(100, p.club.confiance + (ok ? 15 : -15)));
+  return { ok, prime, rang: r };
+}
 
 // Outils communs aux écrans
 const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v13';
+const VERSION_SM = 'v14';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -2001,7 +2195,7 @@ const dateCourte = iso => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', mon
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const ICONES_NAV = {
   semaine: '<path d="M4 6h16M4 12h16M4 18h10"/>', effectif: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c.3-2.6 1.6-4.5 3-4.5 2 0 4 2 4 4.5"/>',
-  classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
+  classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', club: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
 };
 function sauver() { sauverPartie(P); }
 // Logos des clubs (repris de l'appli de stats de Mathieu, logos/<club>.png)
@@ -2026,12 +2220,12 @@ function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
     <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>Honneur, poule A · journée ${j} sur ${NB_JOURNEES}</span></div>
-      <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${P.classement.rioz.Pts} pts</span></div></header>
+      <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${euros(P.club.budget)}</span></div></header>
     <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
     ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
-    <nav class="nav-bas">${['semaine', 'effectif', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
-  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
+    <nav class="nav-bas">${['semaine', 'effectif', 'club', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', club: 'Club', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, club: () => ecranClub(), classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
 }
 
 // ---------- La semaine ----------
@@ -2042,7 +2236,10 @@ function ecranSemaine() {
   const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${i < P.jour ? '✓' : x.court}</span></li>`).join('');
   const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte accent-bleu"><p class="surtitre bleu">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
       <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
-  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI AU CLUB · LE BUREAU</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
+  const pt = P.club.dernierPoint, h = humeurBureau(P);
+  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI · LE POINT DU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p>
+      <div class="point-club"><div><b class="${pt && pt.total < 0 ? 'rouge' : 'vert'}">${pt ? (pt.total > 0 ? '+' : '') + euros(pt.total) : '-'}</b><span>${pt && pt.j ? 'cette semaine' : 'avant la saison'}</span></div><div><b>${euros(P.club.budget)}</b><span>budget</span></div><div><b class="humeur ${h.cle}">${h.nom}</b><span>le bureau</span></div></div>
+      ${P.club.offres.length ? `<p class="aide-compo">${pluriel(P.club.offres.length, 'offre')} de sponsor sur la table.</p>` : ''}<button type="button" class="chip" id="vers-club">Gérer le club</button></section>` : '';
   const cta = {
     club: ['Passer à mardi', () => { jourSuivant(P); sauver(); ecranSemaine(); }],
     entr: [`${jour.nom} : choisir la séance`, ecranSeances],
@@ -2052,6 +2249,7 @@ function ecranSemaine() {
   }[jour.etape];
   coquille('semaine', `
     <ol class="jours">${jours}</ol>
+    <button type="button" class="salle-mini" id="salle-mini" aria-label="Ouvrir le club">${sceneSalle(P, 150)}</button>
     <section class="affiche-match">
       <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
       <p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
@@ -2064,6 +2262,8 @@ function ecranSemaine() {
     `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
   document.getElementById('cta').onclick = cta[1];
   document.getElementById('vers-moi').onclick = ecranMoi;
+  document.getElementById('salle-mini').onclick = () => ecranClub();
+  const vc = document.getElementById('vers-club'); if (vc) vc.onclick = () => ecranClub();
   const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
 }
 function messageBureau(rang, joue) {
@@ -2135,10 +2335,12 @@ function ecranBilan() {
         <div class="gz-note${n.moi ? ' moi' : ''}"><b class="num">${n.num}</b><span class="qui"><strong>${esc(n.nom)}</strong> <em>${n.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${virgule(n.note)}</b></div>`).join('')}</section>
       <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
       ${montee}
+      ${m.caisse ? `<section class="gz-notes"><h2>LA CAISSE DU CLUB</h2>${m.caisse.map(l => `<div class="res caisse"><span>${esc(l.libelle)}</span><b class="${l.montant < 0 ? 'rouge' : 'vert'}">${l.montant > 0 ? '+' : ''}${euros(l.montant)}</b></div>`).join('')}</section>` : ''}
       <section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
       <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>
     </main>
     <div class="actions"><button class="btn principal" type="button" id="suite">${P.journee >= NB_JOURNEES ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
+  if (m.score[0] > m.score[1] && !m.fete) { m.fete = true; sauver(); confettis(); }
   document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
 }
 
@@ -2225,9 +2427,104 @@ function ecranFinSaison() {
   const r = rangRioz(P), c = P.classement.rioz;
   coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Prénationale' : `Rioz termine ${r}e`}</h2>
     <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
+    ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget final : ${euros(P.club.budget)}.</p>` : ''}
     <p class="texte">La suite de la carrière (montée, nouvelle poule, recrutement) arrive dans une prochaine étape.</p></section>`,
     '<button class="btn principal" type="button" id="recommencer">Recommencer une saison</button>');
   document.getElementById('recommencer').onclick = () => demarrerPartie(true);
+}
+
+// Le club : la salle illustrée (elle se remplit et s'habille selon tes choix), les finances,
+// la billetterie, les installations, le staff et les sponsors.
+
+const euros = n => new Intl.NumberFormat('fr-FR').format(Math.round(n)) + ' €';
+const enDecembre = p => { const mj = matchDeLaJournee(p); return mj ? /-12-/.test(mj.date) : false; };
+
+// ---------- La salle illustrée ----------
+function sceneSalle(p, haut) {
+  const c = p.club, cap = capacite(p), rangs = 2 + niv(p, 'tribune'), remplissage = Math.min(1, (c.spectateurs || affluence(p)) / cap);
+  const alea = smAlea(p.graine + p.journee * 7), couleurs = ['#FF7A1A', '#FFFFFF', '#FFC93C', '#4DA3FF', '#FF7A1A', '#14202E'];
+  const gagne = p.dernierMatch && p.dernierMatch.score[0] > p.dernierMatch.score[1];
+  let foule = '';
+  const hRang = 64 / rangs;
+  for (let r = 0; r < rangs; r++) {
+    const y = 40 + r * hRang, n = Math.round(34 * remplissage);
+    foule += `<rect x="0" y="${y.toFixed(1)}" width="360" height="${(hRang - 1).toFixed(1)}" fill="${r % 2 ? '#2B4466' : '#34507A'}"/>`;
+    for (let k = 0; k < n; k++) {
+      const x = 6 + (k + (r % 2) * 0.5) * (348 / 34) + (alea() - 0.5) * 3, yy = y + hRang * 0.55, col = couleurs[Math.floor(alea() * couleurs.length)];
+      foule += `<circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="${Math.min(4, hRang * 0.32).toFixed(1)}" fill="${col}"/>`;
+      if (gagne && alea() < 0.25) foule += `<path d="M${(x - 3).toFixed(1)} ${(yy - 2).toFixed(1)} l-2 -5 M${(x + 3).toFixed(1)} ${(yy - 2).toFixed(1)} l2 -5" stroke="${col}" stroke-width="1.6" stroke-linecap="round"/>`;
+    }
+  }
+  const yBalcon = 40 + rangs * hRang;
+  const bannieres = c.sponsors.slice(0, MAX_SPONSORS).map((s, i) => { const x = 14 + i * 86; return `<rect x="${x}" y="${yBalcon + 2}" width="78" height="15" rx="2" fill="${i % 2 ? '#FFFFFF' : '#FFC93C'}"/><text x="${x + 39}" y="${yBalcon + 12.5}" text-anchor="middle" class="sc-banniere">${esc(s.nom.length > 20 ? s.nom.slice(0, 19) + '.' : s.nom)}</text>`; }).join('');
+  const lumieres = Array.from({ length: 7 }, (_, i) => `<ellipse cx="${30 + i * 50}" cy="9" rx="13" ry="3.5" fill="#FFF6D6"/><path d="M${18 + i * 50} 11 L${8 + i * 50} 36 L${52 + i * 50} 36 L${42 + i * 50} 11 Z" fill="url(#halo)"/>`).join('');
+  const guirlande = enDecembre(p) ? `<path d="M0 20 Q 45 34 90 20 T 180 20 T 270 20 T 360 20" stroke="#1F7A45" stroke-width="2" fill="none"/>` + Array.from({ length: 17 }, (_, i) => `<circle cx="${i * 22.5}" cy="${20 + Math.abs(Math.sin(i * 0.7)) * 9}" r="2.6" fill="${['#D7262E', '#FFC93C', '#4DA3FF', '#FFFFFF'][i % 4]}"/>`).join('') : '';
+  const tableau = niv(p, 'tableau') ? `<rect x="150" y="12" width="60" height="22" rx="3" fill="#05080D" stroke="#2B3A4E"/><text x="180" y="27.5" text-anchor="middle" class="sc-led">RIOZ ${p.dernierMatch ? p.dernierMatch.score.join('-') : '0-0'}</text>` : '';
+  const sono = niv(p, 'sono') ? `<rect x="4" y="14" width="14" height="22" rx="2" fill="#0B1119"/><circle cx="11" cy="22" r="4" fill="#2B3A4E"/><circle cx="11" cy="31" r="2.5" fill="#2B3A4E"/><rect x="342" y="14" width="14" height="22" rx="2" fill="#0B1119"/><circle cx="349" cy="22" r="4" fill="#2B3A4E"/><circle cx="349" cy="31" r="2.5" fill="#2B3A4E"/>` : '';
+  const buvette = niv(p, 'buvette') ? `<rect x="6" y="${yBalcon + 22}" width="52" height="24" rx="3" fill="#7B4FC9"/><text x="32" y="${yBalcon + 37}" text-anchor="middle" class="sc-mini">BUVETTE</text>` : '';
+  const sol = yBalcon + 20;
+  return `<svg class="salle" viewBox="0 0 360 ${haut || 200}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="La salle de Rioz : ${c.spectateurs || affluence(p)} spectateurs sur ${cap} places">
+    <defs><linearGradient id="mur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A3357"/><stop offset="1" stop-color="#2D5A93"/></linearGradient>
+      <linearGradient id="halo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D6" stop-opacity="0.35"/><stop offset="1" stop-color="#FFF6D6" stop-opacity="0"/></linearGradient></defs>
+    <rect width="360" height="200" fill="url(#mur)"/>${lumieres}${guirlande}${tableau}${sono}${foule}
+    <rect x="0" y="${yBalcon}" width="360" height="19" fill="#14202E"/>${bannieres}
+    <rect x="0" y="${sol}" width="360" height="${200 - sol}" fill="#2D6BB5"/>
+    <path d="M110 200 A70 ${Math.max(14, 200 - sol - 8)} 0 0 1 250 200" fill="#F07F2E" stroke="#fff" stroke-width="2"/>
+    <path d="M60 200 A120 ${Math.max(20, 200 - sol + 6)} 0 0 1 300 200" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="7 5" opacity="0.6"/>
+    <line x1="0" y1="${sol + 1}" x2="360" y2="${sol + 1}" stroke="#fff" stroke-width="1.5" opacity="0.7"/>${buvette}
+  </svg>`;
+}
+
+// ---------- L'écran Club ----------
+function ecranClub(vue) {
+  vue = vue || 'salle';
+  const c = P.club, h = humeurBureau(P), cap = capacite(P), prochain = matchDeLaJournee(P);
+  const attendus = affluence(P, prochain && prochain.domicile ? prochain.adv : null);
+  let corps = '';
+  if (vue === 'salle') {
+    corps = `<div class="chiffres club-chiffres"><div><b class="${c.budget < 0 ? 'rouge' : 'vert'}">${euros(c.budget)}</b><span>budget</span></div><div><b>${c.spectateurs || '-'}</b><span>spectateurs au dernier match (${cap} places)</span></div><div><b>${c.licencies}</b><span>licenciés</span></div></div>
+      <section class="carte"><p class="surtitre">RÉPUTATION</p><i class="jauge-club"><i style="width:${Math.round(c.reputation)}%"></i></i><p class="aide-compo">${Math.round(c.reputation)} / 100 · les victoires, la tribune et le tableau d’affichage la font monter ; elle attire le public et les sponsors.</p></section>
+      <section class="carte bureau ${h.cle}"><p class="surtitre">LE BUREAU · ${h.nom.toUpperCase()}</p><p class="texte">${esc(h.txt)} Objectif : <b>${esc(c.objectif.texte.toLowerCase())}</b>.</p><i class="jauge-club bureau"><i style="width:${Math.round(c.confiance)}%"></i></i></section>
+      <h3>Installations</h3>${Object.entries(INSTALLATIONS).map(([k, inst]) => {
+        const n = niv(P, k), max = inst.niveaux.length - 1, suiv = inst.niveaux[n + 1];
+        return `<div class="inst"><div class="inst-tete"><b>${esc(inst.nom)}</b><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></div><p class="aide-compo">${esc(inst.effet)}${k === 'tribune' ? ` Aujourd’hui ${cap} places.` : ''}</p>
+          ${suiv ? `<button type="button" class="chip ${c.budget < suiv.cout ? 'clair' : ''}" data-ameliorer="${k}" ${c.budget < suiv.cout ? 'disabled' : ''}>${n ? 'Améliorer' : 'Construire'} · ${euros(suiv.cout)}</button>` : '<span class="puce gain">au maximum</span>'}</div>`;
+      }).join('')}`;
+  }
+  if (vue === 'finances') {
+    const pt = c.dernierPoint, histo = c.historique.slice(-23), mn = Math.min(0, ...histo), mx = Math.max(...histo, 1);
+    const pts = histo.map((v, i) => `${(i / Math.max(1, histo.length - 1) * 300 + 10).toFixed(1)},${(90 - (v - mn) / (mx - mn || 1) * 75).toFixed(1)}`).join(' ');
+    corps = `<section class="carte"><p class="surtitre">BUDGET AU FIL DES SEMAINES</p><svg class="courbe" viewBox="0 0 320 100" role="img" aria-label="Évolution du budget"><polyline points="${pts}" fill="none" stroke="#FF7A1A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>${mn < 0 ? `<line x1="0" x2="320" y1="${(90 - (0 - mn) / (mx - mn) * 75).toFixed(1)}" y2="${(90 - (0 - mn) / (mx - mn) * 75).toFixed(1)}" stroke="#D7262E" stroke-dasharray="4 4"/>` : ''}</svg><p class="chances"><b class="${c.budget < 0 ? 'rouge' : ''}">${euros(c.budget)}</b> aujourd’hui</p></section>
+      ${pt ? `<section class="carte"><p class="surtitre">${pt.j ? `LE POINT DE LA SEMAINE ${pt.j}` : 'AVANT LA SAISON'}</p>${pt.lignes.map(l => `<div class="ligne-compte"><span>${esc(l.libelle)}</span><b class="${l.montant < 0 ? 'rouge' : 'vert'}">${l.montant > 0 ? '+' : ''}${euros(l.montant)}</b></div>`).join('')}<div class="ligne-compte total"><span>Total</span><b class="${pt.total < 0 ? 'rouge' : 'vert'}">${pt.total > 0 ? '+' : ''}${euros(pt.total)}</b></div></section>` : ''}
+      <h3>Billetterie</h3><p class="aide-compo">${prochain && prochain.domicile ? `Samedi à Rioz : environ ${attendus} spectateurs attendus.` : 'Le prochain match est à l’extérieur.'} Plus de monde = plus d’ambiance et d’avantage du terrain.</p>
+      <div class="choix-liste">${Object.entries(PRIX_PLACES).map(([k, x]) => { const sauv = c.prix; c.prix = k; const n = affluence(P, prochain && prochain.domicile ? prochain.adv : null); c.prix = sauv;
+        return `<button type="button" class="opt ${c.prix === k ? 'on' : ''}" data-prix="${k}"><b>${x.prix} €</b><span>${esc(x.nom)} · ${n} spectateurs · billetterie ${euros(n * x.prix)}</span></button>`; }).join('')}</div>`;
+  }
+  if (vue === 'partenaires') {
+    corps = `<h3>Sponsors <span class="a-repartir">${c.sponsors.length} / ${MAX_SPONSORS} banderoles</span></h3>
+      ${c.sponsors.map(s => `<div class="talent sponsor"><b>${esc(s.nom)}</b><span>${euros(s.parSemaine)} / semaine · jusqu’à la J${Math.min(s.fin, NB_JOURNEES)}${s.condition ? ` · ${esc(s.condition.texte)}` : ''}</span></div>`).join('')}
+      <p class="surtitre">OFFRES DU MOMENT</p>${c.offres.length ? c.offres.map(o => `<div class="inst"><div class="inst-tete"><b>${esc(o.nom)}</b><span class="vert">${euros(o.parSemaine)} / sem.</span></div><p class="aide-compo">${o.duree} semaines${o.condition ? ` · condition : ${esc(o.condition.texte)}` : ' · sans condition'}</p>
+        <button type="button" class="chip" data-signer="${esc(o.id)}" ${c.sponsors.length >= MAX_SPONSORS ? 'disabled' : ''}>Signer</button></div>`).join('') : '<p class="texte">Pas d’offre pour l’instant : de nouvelles arrivent toutes les trois semaines.</p>'}
+      <h3>Le staff</h3>${Object.entries(STAFF).map(([k, s]) => `<div class="inst"><div class="inst-tete"><b>${esc(s.nom)}</b><span>${euros(s.salaire)} / sem.</span></div><p class="aide-compo">${esc(s.effet)}</p>
+        ${c.staff[k] ? `<button type="button" class="chip clair" data-conge="${k}">Se séparer (${euros(s.salaire * 2)})</button>` : `<button type="button" class="chip" data-embauche="${k}" ${c.budget < s.salaire * 4 ? 'disabled' : ''}>Embaucher</button>`}</div>`).join('')}`;
+  }
+  coquille('club', `<div class="salle-cadre">${sceneSalle(P)}</div>
+    <div class="seg" id="club-vue">${[['salle', 'La salle'], ['finances', 'Finances'], ['partenaires', 'Sponsors et staff']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
+  document.querySelectorAll('#club-vue button').forEach(b => b.onclick = () => ecranClub(b.dataset.v));
+  const agir = (sel, f) => document.querySelectorAll(sel).forEach(b => b.onclick = () => { if (f(b)) { sauver(); ecranClub(vue); } });
+  agir('[data-ameliorer]', b => ameliorer(P, b.dataset.ameliorer));
+  agir('[data-prix]', b => choisirPrix(P, b.dataset.prix));
+  agir('[data-signer]', b => signerSponsor(P, b.dataset.signer));
+  agir('[data-embauche]', b => embaucher(P, b.dataset.embauche));
+  agir('[data-conge]', b => congedier(P, b.dataset.conge));
+}
+
+// Des confettis pour une victoire (une seule fois, rien si l'animation est réduite)
+function confettis() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const z = document.createElement('div'); z.className = 'confettis'; z.setAttribute('aria-hidden', 'true');
+  z.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 97) % 100}%;background:${['#FF7A1A', '#FFC93C', '#4DA3FF', '#2FA35E', '#FFFFFF'][i % 5]};animation-delay:${(i % 10) * 60}ms;animation-duration:${1600 + (i % 7) * 180}ms;transform:rotate(${i * 37}deg)"></i>`).join('');
+  document.body.appendChild(z); setTimeout(() => z.remove(), 3200);
 }
 
 // L'entraînement du mardi et du jeudi : le choix de la séance, ses mini-jeux, et les progrès.

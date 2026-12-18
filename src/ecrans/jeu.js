@@ -7,7 +7,7 @@ const dateCourte = iso => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', mon
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const ICONES_NAV = {
   semaine: '<path d="M4 6h16M4 12h16M4 18h10"/>', effectif: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c.3-2.6 1.6-4.5 3-4.5 2 0 4 2 4 4.5"/>',
-  classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
+  classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', club: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
 };
 function sauver() { sauverPartie(P); }
 // Logos des clubs (repris de l'appli de stats de Mathieu, logos/<club>.png)
@@ -32,12 +32,12 @@ function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
     <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>Honneur, poule A · journée ${j} sur ${NB_JOURNEES}</span></div>
-      <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${P.classement.rioz.Pts} pts</span></div></header>
+      <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${euros(P.club.budget)}</span></div></header>
     <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
     ${actions ? `<div class="actions-jeu">${actions}</div>` : ''}
-    <nav class="nav-bas">${['semaine', 'effectif', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
-  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
+    <nav class="nav-bas">${['semaine', 'effectif', 'club', 'classement', 'moi'].map(o => `<button type="button" data-nav="${o}" class="${o === onglet ? 'on' : ''}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${ICONES_NAV[o]}</svg>${{ semaine: 'Semaine', effectif: 'Effectif', club: 'Club', classement: 'Classement', moi: 'Moi' }[o]}${o === 'moi' && alerte ? '<i class="pastille"></i>' : ''}</button>`).join('')}</nav>`;
+  document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => ({ semaine: ecranSemaine, effectif: ecranEffectif, club: () => ecranClub(), classement: ecranClassement, moi: ecranMoi })[b.dataset.nav]());
 }
 
 // ---------- La semaine ----------
@@ -48,7 +48,10 @@ function ecranSemaine() {
   const jours = JOURS.map((x, i) => `<li class="${i < P.jour ? 'fait' : i === P.jour ? 'auj' : ''}"><b>${x.c}</b><span>${i < P.jour ? '✓' : x.court}</span></li>`).join('');
   const seance = P.derniereSeance && P.jour > 0 && P.jour < 4 ? `<section class="carte accent-bleu"><p class="surtitre bleu">DERNIÈRE SÉANCE · ${esc(SEANCES[P.derniereSeance.theme].nom.toUpperCase())}</p>
       <p class="texte">${P.derniereSeance.progres.length ? P.derniereSeance.progres.slice(0, 4).map(g => `${esc(g.nom)} <b>+${g.n} ${g.attr === 'att' ? 'ATT' : g.attr === 'def' ? 'DEF' : g.attr === 'phy' ? 'PHY' : esc(ATTR_GB[g.attr] ? ATTR_GB[g.attr].nom : g.attr)}</b>`).join(' · ') + (P.derniereSeance.progres.length > 4 ? ` · et ${P.derniereSeance.progres.length - 4} autres` : '') : 'Pas de progrès visible cette fois, mais l’XP s’accumule.'}</p></section>` : '';
-  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI AU CLUB · LE BUREAU</p><p class="texte">${esc(messageBureau(rr, joue))}</p></section>` : '';
+  const pt = P.club.dernierPoint, h = humeurBureau(P);
+  const club = P.jour === 0 ? `<section class="carte accent-orange"><p class="surtitre rouge">LUNDI · LE POINT DU CLUB</p><p class="texte">${esc(messageBureau(rr, joue))}</p>
+      <div class="point-club"><div><b class="${pt && pt.total < 0 ? 'rouge' : 'vert'}">${pt ? (pt.total > 0 ? '+' : '') + euros(pt.total) : '-'}</b><span>${pt && pt.j ? 'cette semaine' : 'avant la saison'}</span></div><div><b>${euros(P.club.budget)}</b><span>budget</span></div><div><b class="humeur ${h.cle}">${h.nom}</b><span>le bureau</span></div></div>
+      ${P.club.offres.length ? `<p class="aide-compo">${pluriel(P.club.offres.length, 'offre')} de sponsor sur la table.</p>` : ''}<button type="button" class="chip" id="vers-club">Gérer le club</button></section>` : '';
   const cta = {
     club: ['Passer à mardi', () => { jourSuivant(P); sauver(); ecranSemaine(); }],
     entr: [`${jour.nom} : choisir la séance`, ecranSeances],
@@ -58,6 +61,7 @@ function ecranSemaine() {
   }[jour.etape];
   coquille('semaine', `
     <ol class="jours">${jours}</ol>
+    <button type="button" class="salle-mini" id="salle-mini" aria-label="Ouvrir le club">${sceneSalle(P, 150)}</button>
     <section class="affiche-match">
       <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
       <p class="surtitre">J${mj.j} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${mj.domicile ? 'À RIOZ' : esc(('à ' + c.ville).toUpperCase())}</p>
@@ -70,6 +74,8 @@ function ecranSemaine() {
     `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
   document.getElementById('cta').onclick = cta[1];
   document.getElementById('vers-moi').onclick = ecranMoi;
+  document.getElementById('salle-mini').onclick = () => ecranClub();
+  const vc = document.getElementById('vers-club'); if (vc) vc.onclick = () => ecranClub();
   const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
 }
 function messageBureau(rang, joue) {
@@ -141,10 +147,12 @@ function ecranBilan() {
         <div class="gz-note${n.moi ? ' moi' : ''}"><b class="num">${n.num}</b><span class="qui"><strong>${esc(n.nom)}</strong> <em>${n.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${virgule(n.note)}</b></div>`).join('')}</section>
       <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
       ${montee}
+      ${m.caisse ? `<section class="gz-notes"><h2>LA CAISSE DU CLUB</h2>${m.caisse.map(l => `<div class="res caisse"><span>${esc(l.libelle)}</span><b class="${l.montant < 0 ? 'rouge' : 'vert'}">${l.montant > 0 ? '+' : ''}${euros(l.montant)}</b></div>`).join('')}</section>` : ''}
       <section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
       <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>
     </main>
     <div class="actions"><button class="btn principal" type="button" id="suite">${P.journee >= NB_JOURNEES ? 'Fin de la saison' : 'Semaine suivante'}</button></div>`;
+  if (m.score[0] > m.score[1] && !m.fete) { m.fete = true; sauver(); confettis(); }
   document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
 }
 
@@ -231,6 +239,7 @@ function ecranFinSaison() {
   const r = rangRioz(P), c = P.classement.rioz;
   coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Prénationale' : `Rioz termine ${r}e`}</h2>
     <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
+    ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget final : ${euros(P.club.budget)}.</p>` : ''}
     <p class="texte">La suite de la carrière (montée, nouvelle poule, recrutement) arrive dans une prochaine étape.</p></section>`,
     '<button class="btn principal" type="button" id="recommencer">Recommencer une saison</button>');
   document.getElementById('recommencer').onclick = () => demarrerPartie(true);

@@ -103,6 +103,12 @@ with sync_playwright() as p:
     print('match de championnat joué jusqu’au bilan', 'ok' if ok_bilan else 'BLOQUÉ'); total += 0 if ok_bilan else 1
     if ok_bilan:
         total += regarde('bilan_dimanche'); pg.click('#suite'); pg.wait_for_timeout(200)
+        pg.click('[data-nav="club"]'); pg.wait_for_selector('.salle-cadre'); total += regarde('club_salle')
+        pg.click('[data-v="finances"]'); pg.wait_for_timeout(200); total += regarde('club_finances')
+        pg.click('[data-v="partenaires"]'); pg.wait_for_timeout(200); total += regarde('club_partenaires')
+        if pg.query_selector('[data-signer]:not([disabled])'): pg.click('[data-signer]:not([disabled])'); pg.wait_for_timeout(200)
+        ok_club = pg.evaluate("()=>P.club.sponsors.length>=1 && P.club.dernierPoint!==null")
+        print('club géré', 'ok' if ok_club else 'BLOQUÉ'); total += 0 if ok_club else 1
         for o in ('effectif', 'classement', 'moi'):
             pg.click(f'[data-nav="{o}"]'); pg.wait_for_timeout(250); total += regarde('onglet_' + o)
         pg.click('[data-nav="classement"]'); pg.click('[data-v="resultats"]'); total += regarde('classement_resultats'); pg.click('[data-v="buteurs"]'); total += regarde('classement_buteurs')

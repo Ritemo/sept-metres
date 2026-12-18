@@ -93,10 +93,11 @@ function nouvellePartie(graine) {
     v: 2, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
-    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false
+    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub()
   };
   for (const c of POULE_HON.clubs) p.classement[c.id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
   compoParDefaut(p);
+  reglerSemaine(p); // avant la saison : cotisations des licenciés et subvention de la mairie
   return p;
 }
 const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
@@ -161,6 +162,7 @@ function preparerMatch(p) {
   const mj = matchDeLaJournee(p), d = nouveauDirect(equipeRiozMatch(p), equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
   d.domicile = mj.domicile; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
+  d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
   return d;
 }
@@ -211,6 +213,7 @@ function appliquerMatch(p, d) {
   const mj = matchDeLaJournee(p), [r, a] = d.score, notes = notesMatch(d), parId = {};
   notes.forEach(n => { parId[n.j.id] = n.note; });
   enregistrerResultat(p, mj.j, mj.domicile ? 'rioz' : mj.adv, mj.domicile ? mj.adv : 'rioz', mj.domicile ? r : a, mj.domicile ? a : r);
+  const caisse = reglerMatchClub(p, mj, r, a);
   const gagne = r > a, capitaine = talentsMoi(p).some(t => t.capitaine), progres = [];
   for (const j of p.joueurs) {
     const mjo = d.dom.joueurs.find(x => x.id === j.id), s = d.stats[j.id] || { buts: 0, tirs: 0, arrets: 0 }, joue = mjo && (mjo.titulaire || mjo.energie < mjo.energieDepart - 1 || s.tirs || s.arrets);
@@ -228,7 +231,7 @@ function appliquerMatch(p, d) {
   const montees = gagnerXpMoi(p, d.xp);
   simulerAutresMatchs(p, mj.j);
   const g = gazette(d);
-  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
+  p.dernierMatch = { j: mj.j, adv: mj.adv, domicile: mj.domicile, score: [r, a], titre: g.titre, chapeau: g.chapeau, xp: d.xp, montees, caisse, spectateurs: mj.domicile ? p.club.spectateurs : 0, notes: g.notes.map(n => ({ nom: n.j.nom, num: n.j.num, poste: n.j.poste, moi: !!n.j.moi, note: +n.note.toFixed(1), ligne: n.ligne })) };
   p.jour = 5; // dimanche : le bilan
   return p.dernierMatch;
 }
@@ -256,9 +259,9 @@ function faireSeance(p, theme, score) {
   score = Math.max(0, Math.min(1, score)); const progres = [], xp = Math.round(22 + 58 * score);
   const concerne = j => s.qui === 'tous' || (s.qui === 'champ' && !j.gb) || (s.qui === 'gardiens' && j.gb) || (s.qui === 'ailiers' && (j.poste === 'AG' || j.poste === 'AD'));
   for (const j of p.joueurs) {
-    if (s.qui === 'tous' || concerne(j) || (s.gb && j.moi)) j.fatigue = Math.max(0, Math.min(90, j.fatigue + s.fatigue * (j.phy >= 65 ? 0.8 : 1)));
+    if (s.qui === 'tous' || concerne(j) || (s.gb && j.moi)) j.fatigue = Math.max(0, Math.min(90, j.fatigue + s.fatigue * (s.fatigue > 0 ? multFatigueSeance(p) : 1) * (j.phy >= 65 ? 0.8 : 1)));
     if (!concerne(j)) continue;
-    if (s.attrs && !j.gb) for (const a of s.attrs) { const n = gagnerXp(j, a, xp / s.attrs.length * (0.8 + Math.abs(bruitNom(j.nom + theme + p.journee, 2)) * 0.15)); if (n) progres.push({ nom: j.nom, attr: a, n }); }
+    if (s.attrs && !j.gb) for (const a of s.attrs) { const n = gagnerXp(j, a, multProgres(p, a) * xp / s.attrs.length * (0.8 + Math.abs(bruitNom(j.nom + theme + p.journee, 2)) * 0.15)); if (n) progres.push({ nom: j.nom, attr: a, n }); }
     if (j.gb && !j.moi && s.gb) { const n = gagnerXp(j, 'def', xp * 0.6); if (n) progres.push({ nom: j.nom, attr: 'def', n }); }
     if (theme !== 'recup') j.forme = Math.round(Math.max(20, Math.min(90, j.forme + (score - 0.5) * 12)));
   }
@@ -272,10 +275,11 @@ function faireSeance(p, theme, score) {
 }
 // Passer au jour suivant : la fatigue redescend un peu chaque jour
 function jourSuivant(p) {
-  for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - 8);
+  for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - recupParJour(p));
   if (p.jour < 5) { p.jour++; return; }
   p.jour = 0; p.journee++; p.derniereSeance = null;
-  if (p.journee > NB_JOURNEES) p.finie = true;
+  if (p.journee > NB_JOURNEES) { p.finie = true; p.bilanClub = bilanSaisonClub(p); }
+  else reglerSemaine(p);
   compoParDefautSiAbsent(p);
 }
 function compoParDefautSiAbsent(p) { for (const poste of [...POSTES_CHAMP, 'GB']) if (!joueurParId(p, p.compo.titulaires[poste])) { compoParDefaut(p); return; } }
@@ -288,4 +292,4 @@ function rapportAdverse(p, id) {
 
 // ---------- Sauvegarde ----------
 const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 2 ? p : null; };
+const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); return p; }; // une partie d'avant le club le reçoit

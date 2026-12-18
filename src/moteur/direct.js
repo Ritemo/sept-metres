@@ -61,12 +61,12 @@ function ajusterDirect(m, p, iAtt, j, placee) {
   const att = iAtt === 0 ? m.dom : m.ext, def = iAtt === 0 ? m.ext : m.dom, signe = iAtt === 0 ? 1 : -1;
   const fa = penaliteFatigue(att), fd = penaliteFatigue(def);
   p.tir += -fa + fd * 0.6; p.pertes += fa * 0.5;
-  p.tir += signe * (m.dyn / 100) * 0.05 + signe * 0.01 * (m.domicile === false ? -1 : 1); // avantage du terrain
+  p.tir += signe * (m.dyn / 100) * 0.05 + signe * (m.bonusDom ?? 0.01) * (m.domicile === false ? -1 : 1); // avantage du terrain (une salle pleine pousse plus)
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
   // en direct, attaquer le point faible (ou buter sur le point fort) de la défense compte davantage : la tactique se voit au score
-  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06; if (s.fort.includes(z)) p.tir -= 0.07; }
+  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06 + (iAtt === 0 ? m.bonusVideo || 0 : 0); if (s.fort.includes(z)) p.tir -= 0.07; }
   for (const e of effetsActifs(m)) {
     if (e.att !== iAtt) continue;
     if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
