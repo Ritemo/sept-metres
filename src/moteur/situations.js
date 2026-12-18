@@ -96,7 +96,7 @@ const SITUATIONS = [
       { titre: 'Rester dans les buts', desc: 'Tu es le capitaine, tu ne lâches pas.', gains: ['moral +'], couts: ['risque'],
         effet(m) { m.dyn = Math.min(100, m.dyn + 6); ajouterEffet(m, { att: 1, tir: -0.02 }, 600); return 'Cognard reste dans ses buts'; } },
       { titre: 'Laisser ta place au n°12', desc: 'Un regard neuf sur leurs tireurs.', gains: ['gardien frais'], couts: ['tu sors'],
-        effet(m) { const moi = auPoste(m.dom, 'GB'), r = remplacants(m.dom, 'GB')[0]; if (r) { moi.titulaire = false; r.titulaire = true; return `${r.nom} remplace Cognard dans les buts`; } return 'Pas de remplaçant : Cognard reste'; } },
+        effet(m) { const moi = auPoste(m.dom, 'GB'), r = remplacants(m.dom, 'GB')[0]; if (r) { permuter(moi, r); return `${r.nom} remplace Cognard dans les buts`; } return 'Pas de remplaçant : Cognard reste'; } },
       { titre: 'Avancer d’un pas', desc: 'Tu fermes les angles des tireurs de loin.', gains: ['tirs de loin coupés'], couts: ['lobs possibles'],
         effet(m) { ajouterEffet(m, { att: 1, tir: -0.035 }, 600); return 'Cognard joue plus haut dans sa zone'; } }
     ]
@@ -109,9 +109,9 @@ const SITUATIONS = [
     texte: (m, c) => `Une crampe, sans doute. Il lui reste ${Math.round(m.parId[c.j].energie)} % d’énergie et il te fait signe que ça va.`,
     options: [
       { titre: 'Le sortir', desc: 'Son remplaçant entre tout de suite.', gains: ['sans risque'], couts: ['moins fort au poste'],
-        effet(m, c) { const j = m.parId[c.j], r = remplacants(m.dom, j.poste)[0]; if (r) { j.titulaire = false; r.titulaire = true; return `${r.nom} remplace ${j.nom}`; } return `${j.nom} reste, faute de remplaçant`; } },
+        effet(m, c) { const j = m.parId[c.j], r = remplacants(m.dom, j.poste)[0]; if (r) { permuter(j, r); return `${r.nom} remplace ${j.nom}`; } return `${j.nom} reste, faute de remplaçant`; } },
       { titre: 'Il serre les dents', desc: 'Il connaît son corps. Normalement.', gains: ['il reste'], couts: ['blessure possible'],
-        effet(m, c) { const j = m.parId[c.j]; if (m.alea() < 0.3) { const r = remplacants(m.dom, j.poste)[0]; j.energie = 5; if (r) { j.titulaire = false; r.titulaire = true; } return `${j.nom} doit sortir finalement`; } return `${j.nom} serre les dents et reste`; } },
+        effet(m, c) { const j = m.parId[c.j]; if (m.alea() < 0.3) { const r = remplacants(m.dom, j.poste)[0]; j.energie = 5; if (r) permuter(j, r); return `${j.nom} doit sortir finalement`; } return `${j.nom} serre les dents et reste`; } },
       { titre: 'Le soigner au temps mort', desc: 'Tu poses un temps mort pour l’étirer.', gains: ['énergie +25'], couts: ['1 temps mort'], possible: m => tmPossible(m),
         effet(m, c) { const j = m.parId[c.j]; m.tm[0]--; m.tmMi[0][1]++; j.energie = Math.min(100, j.energie + 25); return `Temps mort Rioz : on étire ${j.nom}`; } }
     ]

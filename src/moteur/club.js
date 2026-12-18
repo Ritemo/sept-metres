@@ -2,10 +2,10 @@
 // ton gardien en détail (attributs, niveaux, talents), la semaine, l'entraînement, le calendrier réel,
 // les autres matchs simulés, le classement et la sauvegarde.
 
-// Postes à Rioz : provisoires (les feuilles de match ne les donnent pas), à corriger par Mathieu
+// Postes à Rioz, donnés par Mathieu (poste principal en premier) ; les joueurs absents de la liste ne font plus partie du groupe
 const POSTES_RIOZ = {
-  'Côme Bangoura': 'ARG', 'Maxence Pourchet': 'ARG', 'Léonis Monnot': 'ARD', 'Sacha Burgerey': 'ARD', 'Paul Poinsenot': 'DC', 'Eddy Galimard': 'DC',
-  'Grégoire Gelebart': 'AG', 'Louis Ferrand': 'AG', 'Paul Burgerey': 'AD', 'Benjamin Saillard': 'AD', 'Lucas Bonfils': 'PIV', 'Mathieu Revoy': 'PIV'
+  'Côme Bangoura': ['ARG'], 'Paul Burgerey': ['ARG', 'DC'], 'Grégoire Gelebart': ['ARD', 'ARG'], 'Lucas Bonfils': ['DC'], 'Paul Poinsenot': ['AG'], 'Sacha Burgerey': ['AG'],
+  'Léonis Monnot': ['AD'], 'Maxence Pourchet': ['AD', 'ARD'], 'Eddy Galimard': ['PIV'], 'Mathieu Revoy': ['PIV']
 };
 const ORDRE_POSTES = ['ARG', 'ARD', 'DC', 'AG', 'AD', 'PIV'];
 const POSTES_CHAMP = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
@@ -55,7 +55,7 @@ function bruitNom(s, a) { let h = 0; for (const c of s) h = (h * 31 + c.charCode
 function nouveauJoueur(src, id, poste, num) {
   const cle = src.prenom + ' ' + src.nom, base = Math.max(src.att || 0, src.def);
   return {
-    id, prenom: src.prenom, nom: src.nom, num, poste, gb: !!src.gb, att: src.att || 30, def: src.def, phy: 58 + bruitNom(cle + 'p', 8),
+    id, prenom: src.prenom, nom: src.nom, num, poste: Array.isArray(poste) ? poste[0] : poste, postes: Array.isArray(poste) ? poste : [poste], gb: !!src.gb, att: src.att || 30, def: src.def, phy: 58 + bruitNom(cle + 'p', 8),
     pot: Math.min(90, base + 6 + Math.abs(bruitNom(cle + 'pot', 6))), xp: { att: 0, def: 0, phy: 0 }, forme: 55, fatigue: 0,
     saison: { m: 0, buts: 0, tirs: 0, excl: 0, arrets: 0, notes: [] }
   };
@@ -84,12 +84,13 @@ function nouvellePartie(graine) {
   for (const src of rioz.joueurs) {
     const cle = src.prenom + ' ' + src.nom;
     if (src.gb) { const moi = /Cognard/.test(src.nom); joueurs.push(Object.assign(nouveauJoueur(src, moi ? 'moi' : 'gb2', 'GB', moi ? 1 : 12), { moi })); continue; }
+    if (!POSTES_RIOZ[cle]) continue;
     const n = num === 12 ? ++num : num; num = n + 1;
-    joueurs.push(nouveauJoueur(src, 'r' + n, POSTES_RIOZ[cle] || ORDRE_POSTES[joueurs.length % 6], n));
+    joueurs.push(nouveauJoueur(src, 'r' + n, POSTES_RIOZ[cle], n));
   }
   const gbSrc = rioz.joueurs.find(s => s.gb && /Cognard/.test(s.nom)), b = gbSrc ? gbSrc.def : 70;
   const p = {
-    v: 1, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
+    v: 2, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
     classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false
@@ -100,22 +101,42 @@ function nouvellePartie(graine) {
 }
 const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
 const valeurJour = j => (j.att + j.def) / 2 + bonusForme(j) - j.fatigue / 8;
+const jouePoste = (j, poste) => (j.postes || [j.poste]).includes(poste);
+// Compo par défaut : les postes les moins fournis d'abord, le poste principal compte 3 points de plus
 function compoParDefaut(p) {
-  for (const poste of [...POSTES_CHAMP, 'GB']) {
-    const l = p.joueurs.filter(j => j.poste === poste).sort((a, b) => (b.moi - a.moi) || valeurJour(b) - valeurJour(a));
-    if (l[0]) p.compo.titulaires[poste] = l[0].id;
+  const pris = new Set(), t = {};
+  const postes = ['GB', ...POSTES_CHAMP].sort((a, b) => p.joueurs.filter(j => jouePoste(j, a)).length - p.joueurs.filter(j => jouePoste(j, b)).length);
+  for (const poste of postes) {
+    const l = p.joueurs.filter(j => jouePoste(j, poste) && !pris.has(j.id)).sort((a, b) => (b.moi - a.moi) || (valeurJour(b) + (b.postes[0] === poste ? 3 : 0)) - (valeurJour(a) + (a.postes[0] === poste ? 3 : 0)));
+    if (l[0]) { t[poste] = l[0].id; pris.add(l[0].id); }
   }
+  p.compo.titulaires = t;
 }
-function changerTitulaire(p, poste, id) { const j = joueurParId(p, id); if (!j || j.poste !== poste) return false; p.compo.titulaires[poste] = id; return true; }
+// Mettre un joueur à un poste ; s'il était titulaire ailleurs, l'ancien titulaire prend sa place si possible
+function changerTitulaire(p, poste, id) {
+  const j = joueurParId(p, id); if (!j || !jouePoste(j, poste)) return false;
+  const t = p.compo.titulaires, ancien = t[poste], ailleurs = Object.keys(t).find(x => t[x] === id && x !== poste);
+  t[poste] = id;
+  if (ailleurs) {
+    const a = joueurParId(p, ancien);
+    if (a && jouePoste(a, ailleurs)) t[ailleurs] = ancien;
+    else { const l = p.joueurs.filter(x => jouePoste(x, ailleurs) && !Object.values(t).includes(x.id)).sort((x, y) => valeurJour(y) - valeurJour(x)); if (l[0]) t[ailleurs] = l[0].id; else delete t[ailleurs]; }
+  }
+  return true;
+}
 
 // ---------- Équipes du match (moteur) ----------
 // Rioz : notes du jour (forme, fatigue, talents), compo choisie le vendredi ; ton gardien joue avec sa note détaillée
 function equipeRiozMatch(p) {
-  const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), tit = new Set(Object.values(p.compo.titulaires));
-  const joueurs = p.joueurs.map(j => ({
-    id: j.id, nom: j.nom, num: j.num, poste: j.poste, moi: !!j.moi, titulaire: tit.has(j.id), energieDepart: Math.round(100 - j.fatigue * 0.6),
-    att: j.att + bonusForme(j), def: j.moi ? noteGardien(p) + bonusForme(j) : j.def + bonusForme(j) + (j.poste !== 'GB' ? lead : 0)
-  }));
+  const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), t = p.compo.titulaires, posteDe = {};
+  for (const x in t) posteDe[t[x]] = x;
+  const joueurs = p.joueurs.map(j => {
+    const poste = posteDe[j.id] || j.poste, hors = poste !== j.postes[0] ? 3 : 0; // hors de son poste principal : −3
+    return {
+      id: j.id, nom: j.nom, num: j.num, poste, postes: j.postes, horsPoste: !!hors, moi: !!j.moi, titulaire: j.id in posteDe, energieDepart: Math.round(100 - j.fatigue * 0.6),
+      att: j.att + bonusForme(j) - hors, def: (j.moi ? noteGardien(p) : j.def + (poste !== 'GB' ? lead : 0)) + bonusForme(j) - hors
+    };
+  });
   return { id: 'rioz', nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
 }
 // Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
@@ -267,4 +288,4 @@ function rapportAdverse(p, id) {
 
 // ---------- Sauvegarde ----------
 const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 1 ? p : null; };
+const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 2 ? p : null; };

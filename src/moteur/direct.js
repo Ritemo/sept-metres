@@ -20,7 +20,14 @@ const LECTURE_ZONE = { '9m': 'les tirs de loin', aile: 'les ailes', pivot: 'le p
 
 const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
-const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && j.poste === poste);
+// Remplaçants possibles à un poste : ceux dont c'est le poste d'abord, puis ceux qui peuvent y dépanner
+const peutJouer = (j, poste) => (j.postes || [j.poste]).includes(poste);
+const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && peutJouer(j, poste)).sort((a, b) => ((b.postes || [b.poste])[0] === poste) - ((a.postes || [a.poste])[0] === poste) || (b.energie || 0) - (a.energie || 0));
+// L'entrant prend le poste du sortant ; hors de son poste principal, il perd 3 points
+function permuter(s, e) {
+  const p = s.poste; s.titulaire = false; e.titulaire = true;
+  if (e.poste !== p) { if (e.postes && e.postes[0] !== p && !e.horsPoste) { e.att -= 3; e.def -= 3; e.horsPoste = true; } e.poste = p; }
+}
 
 // Rioz : en attendant l'effectif réel (étape 3), un effectif fictif dont le gardien titulaire est toi
 function equipeRioz(alea, niveau) {
@@ -79,7 +86,7 @@ function iaAdversaire(m, lignes) {
     if (m.alea() < 0.4) m.choix[1].systeme = n.systeme;
     m.choix[1].agressivite = n.agressivite;
     pointStaff(m, lignes, ancienSys);
-    for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) { j.titulaire = false; r.titulaire = true; } }
+    for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) permuter(j, r); }
   }
   const mi = m.t < MI_TEMPS ? 0 : 1;
   if (m.dyn > 42 && m.tm[1] > 0 && m.tmMi[1][mi] < 2 && m.t - m.tmAdvT > 600) {
@@ -205,8 +212,8 @@ function tempsMort(m, message) {
 }
 function changer(m, idSortant, idEntrant) {
   const s = m.parId[idSortant], e = m.parId[idEntrant];
-  if (!s || !e || !s.titulaire || e.titulaire || s.poste !== e.poste) return null;
-  s.titulaire = false; e.titulaire = true;
+  if (!s || !e || !s.titulaire || e.titulaire || !peutJouer(e, s.poste)) return null;
+  permuter(s, e);
   return ligne(m, 'chg', 'neutre', `${e.nom} entre à la place de ${s.nom}`, false, 0);
 }
 function choisirDefense(m, systeme) { if (!SYSTEMES[systeme] || m.choix[0].systeme === systeme) return null; m.choix[0].systeme = systeme; return ligne(m, 'chg', 'neutre', `Rioz passe en défense ${SYSTEMES[systeme].nom}`, false, 0); }

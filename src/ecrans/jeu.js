@@ -106,11 +106,12 @@ function ecranPrepa() {
   document.getElementById('valider').onclick = () => { jourSuivant(P); sauver(); ecranSemaine(); };
 }
 function ficheChoixPoste(poste) {
-  const l = P.joueurs.filter(j => j.poste === poste).sort((a, b) => valeurJour(b) - valeurJour(a));
+  const t = P.compo.titulaires, posteDe = {}; for (const x in t) posteDe[t[x]] = x;
+  const l = P.joueurs.filter(j => jouePoste(j, poste)).sort((a, b) => (b.postes[0] === poste) - (a.postes[0] === poste) || valeurJour(b) - valeurJour(a));
   const voile = document.createElement('div'); voile.className = 'voile';
   voile.innerHTML = `<div class="fiche"><h3>${esc(POSTES[poste])}</h3><div class="choix-liste">${l.map(j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i></span></button>`;
+    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i>${j.postes[0] !== poste ? '<i class="puce cout">2e poste : −3</i>' : ''}${posteDe[j.id] && posteDe[j.id] !== poste ? `<i class="puce">titulaire ${posteDe[j.id]}</i>` : ''}</span></button>`;
   }).join('')}</div><button class="btn second" type="button" id="fermer">Fermer</button></div>`;
   app().appendChild(voile);
   voile.onclick = e => { if (e.target === voile) voile.remove(); };
@@ -154,7 +155,7 @@ function ecranEffectif() {
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
   coquille('effectif', `
@@ -162,8 +163,8 @@ function ecranEffectif() {
     <div class="chiffres"><div><b>${jo.J ? virgule(jo.BP / jo.J) : '0'}</b><span>buts marqués / match</span></div><div><b>${jo.J ? virgule(jo.BC / jo.J) : '0'}</b><span>buts encaissés / match</span></div><div><b>${pct} %</b><span>arrêts de Cognard</span></div></div>
     ${chauds.length ? `<h3>Qui est chaud cette semaine</h3>${chauds.map(j => { const e = etatJoueur(j); return `<div class="chaud ${e.cle}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong> <em>${j.poste}</em><small>${esc(e.effet)}</small></span><i class="puce etat ${e.cle}">${e.nom}</i></div>`; }).join('')}` : ''}
     <h3>L’effectif</h3>
-    ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.poste === poste).map(ligneJ).join('')).join('')}
-    <p class="aide-compo">Postes provisoires : dis-moi les vrais postes de chacun et je les corrige.</p>`);
+    ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.postes[0] === poste).map(ligneJ).join('')).join('')}
+    <p class="aide-compo">Un joueur peut dépanner à son 2e poste, avec 3 points de moins.</p>`);
   document.querySelectorAll('.eff').forEach(b => b.onclick = () => ficheJoueur(b.dataset.id));
 }
 function ficheJoueur(id) {
@@ -172,7 +173,7 @@ function ficheJoueur(id) {
   const barre = (nom, a) => `<div class="attr"><span>${nom}</span><i class="jauge-attr"><i style="width:${j[a]}%"></i><i class="pot" style="left:${j.pot}%"></i></i><b>${j[a]}</b><small>${j.gb && a !== 'def' ? '' : Math.round(j.xp[a] || 0) + ' %'}</small></div>`;
   const voile = document.createElement('div'); voile.className = 'voile';
   voile.innerHTML = `<div class="fiche">
-    <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(POSTES[j.poste])} · potentiel ${j.pot}</span></div></div>
+    <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(j.postes.map(x => POSTES[x]).join(', puis '))} · potentiel ${j.pot}</span></div></div>
     <p class="notes"><i class="puce etat ${e.cle}">${e.nom}</i> ${esc(e.effet)} · forme ${Math.round(j.forme)} · fatigue ${Math.round(j.fatigue)} %</p>
     ${j.gb ? barre('Gardien', 'def') : barre('Attaque', 'att') + barre('Défense', 'def') + barre('Physique', 'phy')}
     <p class="aide-compo">Le trait marque son potentiel. L’entraînement et les matchs remplissent la jauge d’XP : à 100 %, +1.</p>

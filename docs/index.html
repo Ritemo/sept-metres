@@ -829,7 +829,7 @@ const SITUATIONS = [
       { titre: 'Rester dans les buts', desc: 'Tu es le capitaine, tu ne lâches pas.', gains: ['moral +'], couts: ['risque'],
         effet(m) { m.dyn = Math.min(100, m.dyn + 6); ajouterEffet(m, { att: 1, tir: -0.02 }, 600); return 'Cognard reste dans ses buts'; } },
       { titre: 'Laisser ta place au n°12', desc: 'Un regard neuf sur leurs tireurs.', gains: ['gardien frais'], couts: ['tu sors'],
-        effet(m) { const moi = auPoste(m.dom, 'GB'), r = remplacants(m.dom, 'GB')[0]; if (r) { moi.titulaire = false; r.titulaire = true; return `${r.nom} remplace Cognard dans les buts`; } return 'Pas de remplaçant : Cognard reste'; } },
+        effet(m) { const moi = auPoste(m.dom, 'GB'), r = remplacants(m.dom, 'GB')[0]; if (r) { permuter(moi, r); return `${r.nom} remplace Cognard dans les buts`; } return 'Pas de remplaçant : Cognard reste'; } },
       { titre: 'Avancer d’un pas', desc: 'Tu fermes les angles des tireurs de loin.', gains: ['tirs de loin coupés'], couts: ['lobs possibles'],
         effet(m) { ajouterEffet(m, { att: 1, tir: -0.035 }, 600); return 'Cognard joue plus haut dans sa zone'; } }
     ]
@@ -842,9 +842,9 @@ const SITUATIONS = [
     texte: (m, c) => `Une crampe, sans doute. Il lui reste ${Math.round(m.parId[c.j].energie)} % d’énergie et il te fait signe que ça va.`,
     options: [
       { titre: 'Le sortir', desc: 'Son remplaçant entre tout de suite.', gains: ['sans risque'], couts: ['moins fort au poste'],
-        effet(m, c) { const j = m.parId[c.j], r = remplacants(m.dom, j.poste)[0]; if (r) { j.titulaire = false; r.titulaire = true; return `${r.nom} remplace ${j.nom}`; } return `${j.nom} reste, faute de remplaçant`; } },
+        effet(m, c) { const j = m.parId[c.j], r = remplacants(m.dom, j.poste)[0]; if (r) { permuter(j, r); return `${r.nom} remplace ${j.nom}`; } return `${j.nom} reste, faute de remplaçant`; } },
       { titre: 'Il serre les dents', desc: 'Il connaît son corps. Normalement.', gains: ['il reste'], couts: ['blessure possible'],
-        effet(m, c) { const j = m.parId[c.j]; if (m.alea() < 0.3) { const r = remplacants(m.dom, j.poste)[0]; j.energie = 5; if (r) { j.titulaire = false; r.titulaire = true; } return `${j.nom} doit sortir finalement`; } return `${j.nom} serre les dents et reste`; } },
+        effet(m, c) { const j = m.parId[c.j]; if (m.alea() < 0.3) { const r = remplacants(m.dom, j.poste)[0]; j.energie = 5; if (r) permuter(j, r); return `${j.nom} doit sortir finalement`; } return `${j.nom} serre les dents et reste`; } },
       { titre: 'Le soigner au temps mort', desc: 'Tu poses un temps mort pour l’étirer.', gains: ['énergie +25'], couts: ['1 temps mort'], possible: m => tmPossible(m),
         effet(m, c) { const j = m.parId[c.j]; m.tm[0]--; m.tmMi[0][1]++; j.energie = Math.min(100, j.energie + 25); return `Temps mort Rioz : on étire ${j.nom}`; } }
     ]
@@ -888,7 +888,14 @@ const LECTURE_ZONE = { '9m': 'les tirs de loin', aile: 'les ailes', pivot: 'le p
 
 const mmss = t => { const s = Math.max(0, Math.round(t)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const champ = eq => titulaires(eq).filter(j => j.poste !== 'GB');
-const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && j.poste === poste);
+// Remplaçants possibles à un poste : ceux dont c'est le poste d'abord, puis ceux qui peuvent y dépanner
+const peutJouer = (j, poste) => (j.postes || [j.poste]).includes(poste);
+const remplacants = (eq, poste) => eq.joueurs.filter(j => !j.titulaire && peutJouer(j, poste)).sort((a, b) => ((b.postes || [b.poste])[0] === poste) - ((a.postes || [a.poste])[0] === poste) || (b.energie || 0) - (a.energie || 0));
+// L'entrant prend le poste du sortant ; hors de son poste principal, il perd 3 points
+function permuter(s, e) {
+  const p = s.poste; s.titulaire = false; e.titulaire = true;
+  if (e.poste !== p) { if (e.postes && e.postes[0] !== p && !e.horsPoste) { e.att -= 3; e.def -= 3; e.horsPoste = true; } e.poste = p; }
+}
 
 // Rioz : en attendant l'effectif réel (étape 3), un effectif fictif dont le gardien titulaire est toi
 function equipeRioz(alea, niveau) {
@@ -947,7 +954,7 @@ function iaAdversaire(m, lignes) {
     if (m.alea() < 0.4) m.choix[1].systeme = n.systeme;
     m.choix[1].agressivite = n.agressivite;
     pointStaff(m, lignes, ancienSys);
-    for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) { j.titulaire = false; r.titulaire = true; } }
+    for (const j of champ(m.ext)) if (j.energie < 62) { const r = remplacants(m.ext, j.poste)[0]; if (r && r.energie > j.energie + 10) permuter(j, r); }
   }
   const mi = m.t < MI_TEMPS ? 0 : 1;
   if (m.dyn > 42 && m.tm[1] > 0 && m.tmMi[1][mi] < 2 && m.t - m.tmAdvT > 600) {
@@ -1073,8 +1080,8 @@ function tempsMort(m, message) {
 }
 function changer(m, idSortant, idEntrant) {
   const s = m.parId[idSortant], e = m.parId[idEntrant];
-  if (!s || !e || !s.titulaire || e.titulaire || s.poste !== e.poste) return null;
-  s.titulaire = false; e.titulaire = true;
+  if (!s || !e || !s.titulaire || e.titulaire || !peutJouer(e, s.poste)) return null;
+  permuter(s, e);
   return ligne(m, 'chg', 'neutre', `${e.nom} entre à la place de ${s.nom}`, false, 0);
 }
 function choisirDefense(m, systeme) { if (!SYSTEMES[systeme] || m.choix[0].systeme === systeme) return null; m.choix[0].systeme = systeme; return ligne(m, 'chg', 'neutre', `Rioz passe en défense ${SYSTEMES[systeme].nom}`, false, 0); }
@@ -1166,10 +1173,10 @@ const POULE_HON = {"nom":"Honneur masculine, poule A","saison":"2026-2027","club
 // ton gardien en détail (attributs, niveaux, talents), la semaine, l'entraînement, le calendrier réel,
 // les autres matchs simulés, le classement et la sauvegarde.
 
-// Postes à Rioz : provisoires (les feuilles de match ne les donnent pas), à corriger par Mathieu
+// Postes à Rioz, donnés par Mathieu (poste principal en premier) ; les joueurs absents de la liste ne font plus partie du groupe
 const POSTES_RIOZ = {
-  'Côme Bangoura': 'ARG', 'Maxence Pourchet': 'ARG', 'Léonis Monnot': 'ARD', 'Sacha Burgerey': 'ARD', 'Paul Poinsenot': 'DC', 'Eddy Galimard': 'DC',
-  'Grégoire Gelebart': 'AG', 'Louis Ferrand': 'AG', 'Paul Burgerey': 'AD', 'Benjamin Saillard': 'AD', 'Lucas Bonfils': 'PIV', 'Mathieu Revoy': 'PIV'
+  'Côme Bangoura': ['ARG'], 'Paul Burgerey': ['ARG', 'DC'], 'Grégoire Gelebart': ['ARD', 'ARG'], 'Lucas Bonfils': ['DC'], 'Paul Poinsenot': ['AG'], 'Sacha Burgerey': ['AG'],
+  'Léonis Monnot': ['AD'], 'Maxence Pourchet': ['AD', 'ARD'], 'Eddy Galimard': ['PIV'], 'Mathieu Revoy': ['PIV']
 };
 const ORDRE_POSTES = ['ARG', 'ARD', 'DC', 'AG', 'AD', 'PIV'];
 const POSTES_CHAMP = ['AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
@@ -1219,7 +1226,7 @@ function bruitNom(s, a) { let h = 0; for (const c of s) h = (h * 31 + c.charCode
 function nouveauJoueur(src, id, poste, num) {
   const cle = src.prenom + ' ' + src.nom, base = Math.max(src.att || 0, src.def);
   return {
-    id, prenom: src.prenom, nom: src.nom, num, poste, gb: !!src.gb, att: src.att || 30, def: src.def, phy: 58 + bruitNom(cle + 'p', 8),
+    id, prenom: src.prenom, nom: src.nom, num, poste: Array.isArray(poste) ? poste[0] : poste, postes: Array.isArray(poste) ? poste : [poste], gb: !!src.gb, att: src.att || 30, def: src.def, phy: 58 + bruitNom(cle + 'p', 8),
     pot: Math.min(90, base + 6 + Math.abs(bruitNom(cle + 'pot', 6))), xp: { att: 0, def: 0, phy: 0 }, forme: 55, fatigue: 0,
     saison: { m: 0, buts: 0, tirs: 0, excl: 0, arrets: 0, notes: [] }
   };
@@ -1248,12 +1255,13 @@ function nouvellePartie(graine) {
   for (const src of rioz.joueurs) {
     const cle = src.prenom + ' ' + src.nom;
     if (src.gb) { const moi = /Cognard/.test(src.nom); joueurs.push(Object.assign(nouveauJoueur(src, moi ? 'moi' : 'gb2', 'GB', moi ? 1 : 12), { moi })); continue; }
+    if (!POSTES_RIOZ[cle]) continue;
     const n = num === 12 ? ++num : num; num = n + 1;
-    joueurs.push(nouveauJoueur(src, 'r' + n, POSTES_RIOZ[cle] || ORDRE_POSTES[joueurs.length % 6], n));
+    joueurs.push(nouveauJoueur(src, 'r' + n, POSTES_RIOZ[cle], n));
   }
   const gbSrc = rioz.joueurs.find(s => s.gb && /Cognard/.test(s.nom)), b = gbSrc ? gbSrc.def : 70;
   const p = {
-    v: 1, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
+    v: 2, graine: graine >>> 0, saison: 1, journee: 1, jour: 0, joueurs,
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
     classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false
@@ -1264,22 +1272,42 @@ function nouvellePartie(graine) {
 }
 const joueurParId = (p, id) => p.joueurs.find(j => j.id === id);
 const valeurJour = j => (j.att + j.def) / 2 + bonusForme(j) - j.fatigue / 8;
+const jouePoste = (j, poste) => (j.postes || [j.poste]).includes(poste);
+// Compo par défaut : les postes les moins fournis d'abord, le poste principal compte 3 points de plus
 function compoParDefaut(p) {
-  for (const poste of [...POSTES_CHAMP, 'GB']) {
-    const l = p.joueurs.filter(j => j.poste === poste).sort((a, b) => (b.moi - a.moi) || valeurJour(b) - valeurJour(a));
-    if (l[0]) p.compo.titulaires[poste] = l[0].id;
+  const pris = new Set(), t = {};
+  const postes = ['GB', ...POSTES_CHAMP].sort((a, b) => p.joueurs.filter(j => jouePoste(j, a)).length - p.joueurs.filter(j => jouePoste(j, b)).length);
+  for (const poste of postes) {
+    const l = p.joueurs.filter(j => jouePoste(j, poste) && !pris.has(j.id)).sort((a, b) => (b.moi - a.moi) || (valeurJour(b) + (b.postes[0] === poste ? 3 : 0)) - (valeurJour(a) + (a.postes[0] === poste ? 3 : 0)));
+    if (l[0]) { t[poste] = l[0].id; pris.add(l[0].id); }
   }
+  p.compo.titulaires = t;
 }
-function changerTitulaire(p, poste, id) { const j = joueurParId(p, id); if (!j || j.poste !== poste) return false; p.compo.titulaires[poste] = id; return true; }
+// Mettre un joueur à un poste ; s'il était titulaire ailleurs, l'ancien titulaire prend sa place si possible
+function changerTitulaire(p, poste, id) {
+  const j = joueurParId(p, id); if (!j || !jouePoste(j, poste)) return false;
+  const t = p.compo.titulaires, ancien = t[poste], ailleurs = Object.keys(t).find(x => t[x] === id && x !== poste);
+  t[poste] = id;
+  if (ailleurs) {
+    const a = joueurParId(p, ancien);
+    if (a && jouePoste(a, ailleurs)) t[ailleurs] = ancien;
+    else { const l = p.joueurs.filter(x => jouePoste(x, ailleurs) && !Object.values(t).includes(x.id)).sort((x, y) => valeurJour(y) - valeurJour(x)); if (l[0]) t[ailleurs] = l[0].id; else delete t[ailleurs]; }
+  }
+  return true;
+}
 
 // ---------- Équipes du match (moteur) ----------
 // Rioz : notes du jour (forme, fatigue, talents), compo choisie le vendredi ; ton gardien joue avec sa note détaillée
 function equipeRiozMatch(p) {
-  const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), tit = new Set(Object.values(p.compo.titulaires));
-  const joueurs = p.joueurs.map(j => ({
-    id: j.id, nom: j.nom, num: j.num, poste: j.poste, moi: !!j.moi, titulaire: tit.has(j.id), energieDepart: Math.round(100 - j.fatigue * 0.6),
-    att: j.att + bonusForme(j), def: j.moi ? noteGardien(p) + bonusForme(j) : j.def + bonusForme(j) + (j.poste !== 'GB' ? lead : 0)
-  }));
+  const tal = talentsMoi(p), lead = tal.reduce((s, t) => s + (t.defense || 0), 0), t = p.compo.titulaires, posteDe = {};
+  for (const x in t) posteDe[t[x]] = x;
+  const joueurs = p.joueurs.map(j => {
+    const poste = posteDe[j.id] || j.poste, hors = poste !== j.postes[0] ? 3 : 0; // hors de son poste principal : −3
+    return {
+      id: j.id, nom: j.nom, num: j.num, poste, postes: j.postes, horsPoste: !!hors, moi: !!j.moi, titulaire: j.id in posteDe, energieDepart: Math.round(100 - j.fatigue * 0.6),
+      att: j.att + bonusForme(j) - hors, def: (j.moi ? noteGardien(p) : j.def + (poste !== 'GB' ? lead : 0)) + bonusForme(j) - hors
+    };
+  });
   return { id: 'rioz', nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
 }
 // Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
@@ -1431,14 +1459,14 @@ function rapportAdverse(p, id) {
 
 // ---------- Sauvegarde ----------
 const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 1 ? p : null; };
+const chargerPartie = () => { const p = smLire('partie'); return p && p.v === 2 ? p : null; };
 
 // Outils communs aux écrans
 const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v11';
+const VERSION_SM = 'v12';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -2127,11 +2155,12 @@ function ecranPrepa() {
   document.getElementById('valider').onclick = () => { jourSuivant(P); sauver(); ecranSemaine(); };
 }
 function ficheChoixPoste(poste) {
-  const l = P.joueurs.filter(j => j.poste === poste).sort((a, b) => valeurJour(b) - valeurJour(a));
+  const t = P.compo.titulaires, posteDe = {}; for (const x in t) posteDe[t[x]] = x;
+  const l = P.joueurs.filter(j => jouePoste(j, poste)).sort((a, b) => (b.postes[0] === poste) - (a.postes[0] === poste) || valeurJour(b) - valeurJour(a));
   const voile = document.createElement('div'); voile.className = 'voile';
   voile.innerHTML = `<div class="fiche"><h3>${esc(POSTES[poste])}</h3><div class="choix-liste">${l.map(j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i></span></button>`;
+    return `<button type="button" class="opt ${P.compo.titulaires[poste] === j.id ? 'on' : ''}" data-id="${j.id}"><b>${j.num} ${esc(j.nom)}</b><span>${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`} · fatigue ${Math.round(j.fatigue)} %<i class="puce etat ${e.cle}">${e.nom}</i>${j.postes[0] !== poste ? '<i class="puce cout">2e poste : −3</i>' : ''}${posteDe[j.id] && posteDe[j.id] !== poste ? `<i class="puce">titulaire ${posteDe[j.id]}</i>` : ''}</span></button>`;
   }).join('')}</div><button class="btn second" type="button" id="fermer">Fermer</button></div>`;
   app().appendChild(voile);
   voile.onclick = e => { if (e.target === voile) voile.remove(); };
@@ -2175,7 +2204,7 @@ function ecranEffectif() {
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.poste} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
   coquille('effectif', `
@@ -2183,8 +2212,8 @@ function ecranEffectif() {
     <div class="chiffres"><div><b>${jo.J ? virgule(jo.BP / jo.J) : '0'}</b><span>buts marqués / match</span></div><div><b>${jo.J ? virgule(jo.BC / jo.J) : '0'}</b><span>buts encaissés / match</span></div><div><b>${pct} %</b><span>arrêts de Cognard</span></div></div>
     ${chauds.length ? `<h3>Qui est chaud cette semaine</h3>${chauds.map(j => { const e = etatJoueur(j); return `<div class="chaud ${e.cle}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong> <em>${j.poste}</em><small>${esc(e.effet)}</small></span><i class="puce etat ${e.cle}">${e.nom}</i></div>`; }).join('')}` : ''}
     <h3>L’effectif</h3>
-    ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.poste === poste).map(ligneJ).join('')).join('')}
-    <p class="aide-compo">Postes provisoires : dis-moi les vrais postes de chacun et je les corrige.</p>`);
+    ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.postes[0] === poste).map(ligneJ).join('')).join('')}
+    <p class="aide-compo">Un joueur peut dépanner à son 2e poste, avec 3 points de moins.</p>`);
   document.querySelectorAll('.eff').forEach(b => b.onclick = () => ficheJoueur(b.dataset.id));
 }
 function ficheJoueur(id) {
@@ -2193,7 +2222,7 @@ function ficheJoueur(id) {
   const barre = (nom, a) => `<div class="attr"><span>${nom}</span><i class="jauge-attr"><i style="width:${j[a]}%"></i><i class="pot" style="left:${j.pot}%"></i></i><b>${j[a]}</b><small>${j.gb && a !== 'def' ? '' : Math.round(j.xp[a] || 0) + ' %'}</small></div>`;
   const voile = document.createElement('div'); voile.className = 'voile';
   voile.innerHTML = `<div class="fiche">
-    <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(POSTES[j.poste])} · potentiel ${j.pot}</span></div></div>
+    <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(j.postes.map(x => POSTES[x]).join(', puis '))} · potentiel ${j.pot}</span></div></div>
     <p class="notes"><i class="puce etat ${e.cle}">${e.nom}</i> ${esc(e.effet)} · forme ${Math.round(j.forme)} · fatigue ${Math.round(j.fatigue)} %</p>
     ${j.gb ? barre('Gardien', 'def') : barre('Attaque', 'att') + barre('Défense', 'def') + barre('Physique', 'phy')}
     <p class="aide-compo">Le trait marque son potentiel. L’entraînement et les matchs remplissent la jauge d’XP : à 100 %, +1.</p>
