@@ -64,19 +64,23 @@ function ecranDefenseMaj() {
 }
 
 // ---------- Attaque : plan en 2 ou 3 actions ----------
-const PLACES = { // positions des défenseurs adverses sur le demi-terrain (vue de dessus, but en haut)
-  '6-0': [[42, 20], [86, 52], [140, 68], [200, 68], [254, 52], [298, 20]],
-  '5-1': [[42, 20], [92, 56], [170, 70], [248, 56], [298, 20], [170, 112]],
-  '3-2-1': [[170, 62], [100, 92], [240, 92], [50, 120], [170, 128], [290, 120]],
-  '4-2': [[60, 30], [130, 64], [210, 64], [280, 30], [110, 112], [230, 112]],
-  individuelle: [[40, 60], [96, 110], [170, 124], [244, 110], [300, 60], [170, 82]]
+// Demi-terrain de hand vu de dessus, but en haut, 17 px par mètre (terrain de 20 m de large) :
+// zone de 6 m en « D » (quarts de cercle autour des poteaux + segment droit), 9 m en pointillés, marque des 7 m, but rayé
+const PLACES = { // défenseurs adverses selon leur système
+  '6-0': [[34, 19], [70, 84], [140, 114], [200, 114], [270, 84], [306, 19]],
+  '5-1': [[34, 19], [82, 95], [170, 115], [258, 95], [306, 19], [170, 152]],
+  '3-2-1': [[170, 114], [104, 130], [236, 130], [56, 150], [170, 166], [284, 150]],
+  '4-2': [[34, 19], [101, 104], [239, 104], [306, 19], [124, 152], [216, 152]],
+  individuelle: [[32, 72], [92, 142], [170, 168], [248, 142], [308, 72], [170, 134]]
 };
 function terrain(systeme) {
-  const p = PLACES[systeme];
-  return `<svg class="terrain" viewBox="0 0 340 140" role="img" aria-label="Leur défense en ${SYSTEMES[systeme].nom}">
-    <path d="M80 0 A90 74 0 0 0 260 0 Z" fill="#1F5FBF"/><path d="M35 0 A135 112 0 0 0 305 0" fill="none" stroke="#1B1A17" stroke-width="2" stroke-dasharray="7 6"/>
-    <rect x="152" y="0" width="36" height="6" fill="#FBF7EF" stroke="#1B1A17" stroke-width="1.5"/>
-    ${p.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="#3A3833"/>`).join('')}</svg>`;
+  return `<svg class="terrain" viewBox="0 0 340 180" role="img" aria-label="Leur défense en ${SYSTEMES[systeme].nom}">
+    <rect width="340" height="180" fill="#2D6BB5"/>
+    <path d="M0 50.3 A153 153 0 0 0 144.5 153 L195.5 153 A153 153 0 0 0 340 50.3" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="9 7"/>
+    <path d="M42.5 0 A102 102 0 0 0 144.5 102 L195.5 102 A102 102 0 0 0 297.5 0 Z" fill="#F07F2E" stroke="#FFFFFF" stroke-width="3"/>
+    <path d="M161.5 119 H178.5" stroke="#FFFFFF" stroke-width="3"/>
+    <path d="M144.5 2 H195.5" stroke="#FFFFFF" stroke-width="7"/><path d="M144.5 2 H195.5" stroke="#D7262E" stroke-width="7" stroke-dasharray="6.4 6.4"/>
+    ${PLACES[systeme].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#14365F" stroke="#FFFFFF" stroke-width="2"/>`).join('')}</svg>`;
 }
 function ecranAttaque() {
   const sys = SYSTEMES[CHX.systeme], z = zonePlan(CH.plan), coh = enchainementsCoherents(CH.plan);
