@@ -42,8 +42,7 @@ async function tfPreparer(genre, o, vue, contexte) {
   });
   if (!o.score) TF.score[1] = TF.score[0] + Math.floor(alea() * 3) - 1;
   tfEcran(contexte);
-  TF.dessin = sceneTF; rendu();
-  await introTF(genre);
+  TF.introAFaire = true; // la consigne s'affiche quand la scène est en place, juste avant la première animation
 }
 const nomTF = (o, defaut) => esc(o.joueur ? o.joueur.nom : defaut);
 function majScoreTF() { const e = document.querySelector('.score .pts'); if (e) e.innerHTML = `<b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}`; }
@@ -81,7 +80,8 @@ function mainsDefense(ctx, cote, k) { // tes bras de défenseur qui montent au c
 const chronoTF = '<div class="tf-temps"><i id="tf-chr"></i></div>';
 const boutonsTF = (liste, cls) => `<div class="${cls || (liste.length === 3 ? 'tf-trois' : 'tf-deux')}">${liste.map(b => b ? `<button type="button" class="tf-btn" data-c="${b[0]}"><b>${b[1]}</b>${b[2] ? `<span>${b[2]}</span>` : ''}</button>` : '<span></span>').join('')}</div>`;
 // Anime une scène tout en attendant un appui : rend { id, t } (t de 0 à 1 dans la scène) ou null si rien n'est touché
-function tfFenetre(duree, maj, html) {
+async function tfFenetre(duree, maj, html) {
+  if (TF.introAFaire) { TF.introAFaire = false; rendu(); await introTF(TF.genre); }
   return new Promise(res => {
     let fini = false, cur = 0;
     tfBas(html);

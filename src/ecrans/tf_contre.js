@@ -111,7 +111,8 @@ function rendu() {
   dessinerMains(ctx, TF.tenu);
   if (TF.flash) { ctx.fillStyle = `rgba(255,255,255,${TF.flash})`; ctx.fillRect(0, 0, W, H); }
 }
-function animer(duree, maj) {
+async function animer(duree, maj) {
+  if (TF.introAFaire) { TF.introAFaire = false; rendu(); await introTF(TF.genre); }
   return new Promise(res => {
     const t0 = performance.now(), d = duree / TFX, jeton = TF.jeton;
     const pas = now => {
@@ -145,7 +146,7 @@ async function lancerContreAttaque(opts) {
   const alea = Math.random;
   const cote = opts.ailier ? opts.ailier.cote : alea() < 0.5 ? -1 : 1; // aile gauche ou droite
   Object.assign(TF, {
-    dessin: null, titre: null, vue: null, aria: null, rejouer: null, yaw: 0,
+    dessin: null, titre: null, vue: null, aria: null, rejouer: null, yaw: 0, introAFaire: false,
     score: [19 + Math.floor(alea() * 6), 0], adv: smPioche(alea, ['LUR', 'CHE', 'MAI', 'DCE', 'VAL']), minute: 20 + Math.floor(alea() * 35),
     camX: cote * 8.5, camZ: 34, gbX: 0, gbZ: 0.4, gbPose: 'garde', gbOuv: 0, defZ: null, defX: 0, balle: null, anneau: 0, tenu: false, filet: null, flash: 0, course: false,
     note: 58 + Math.floor(alea() * 20), // l'ailier incarné (ses notes viendront de l'effectif réel)
