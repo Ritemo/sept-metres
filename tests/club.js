@@ -23,7 +23,7 @@ while (!p.finie && semaines < 40) {
   A.jourSuivant(p); A.faireSeance(p, themes[semaines % themes.length], 0.7); A.jourSuivant(p); A.faireSeance(p, themes[(semaines + 3) % themes.length], 0.6);
   A.jourSuivant(p); A.jourSuivant(p);
   const d = A.simulerMatchRioz(p); A.appliquerMatch(p, d);
-  while (p.moi.points) A.repartirPoint(p, 'reflexes');
+  for (let g = 0; p.moi.points && g < 50; g++) A.repartirPoint(p, p.moi.attrs.reflexes < 95 ? 'reflexes' : p.moi.attrs.placement < 95 ? 'placement' : 'mental');
   if (p.moi.talentAChoisir) A.choisirTalent(p, A.TALENTS[p.moi.talentAChoisir][0].id);
   A.jourSuivant(p);
 }

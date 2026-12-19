@@ -8,8 +8,30 @@ const CIBLES_GB = { hg: { x: -1.1, h: 1.7 }, hd: { x: 1.1, h: 1.7 }, bg: { x: -1
 const POS_GANTS = { hg: { x: 72, y: 136, e: 28 }, hd: { x: 288, y: 136, e: 28 }, bg: { x: 72, y: 290, e: 30 }, bd: { x: 288, y: 290, e: 30 }, mi: { x: 180, y: 150, e: 40 }, repos: { x: 180, y: 300, e: 54 } };
 const LIBELLE_ZONE = { hg: 'en haut à gauche', hd: 'en haut à droite', bg: 'en bas à gauche', bd: 'en bas à droite', mi: 'au centre' };
 
+// ---------- Avant chaque temps fort : comment ça marche ----------
+const INTRO_TF = {
+  contre_attaque: ['Le ballon arrive dans ton dos : touche « Une main » ou « Deux mains » quand il remplit le cercle.', 'Tu cours : regarde ce que fait leur gardien.', 'Choisis ta finition (lob, roucoulette, tir fort), puis déclenche quand l’aiguille est dans le vert.'],
+  sept_tireur: ['Tu as 5 secondes pour observer le gardien : sa position, ses bras.', 'Touche la zone où tu tires. Les 6 boutons sont disposés comme le but.'],
+  suspension: ['Ton arrière prend son élan, vu de derrière.', 'Au ralenti, choisis haut ou bas, gauche ou droite : regarde le bloc et le gardien.', 'Déclenche quand l’aiguille est dans le vert.'],
+  pivot: ['Le défenseur central bouge devant ton pivot.', 'Touche « Passe au pivot » ou « Tir de loin » selon ce qu’il fait.', 'S’il reçoit, choisis de quel côté il se retourne.'],
+  kungfu: ['Le ballon arrive en cloche : touche « Attraper en l’air » quand il remplit le cercle.', 'Encore en l’air, regarde le gardien et choisis lob, rebond ou tir fort.'],
+  sept_gb: ['Tu es dans tes buts, le tireur prend son élan.', 'Attention aux feintes : plonger avant que le ballon parte, c’est souvent perdu.', 'Dès que le ballon part, touche la direction : haut ou bas, gauche ou droite, ou rester debout.'],
+  neuf_gb: ['Regarde où ton bloc se place devant le tireur.', 'Choisis ta position dans le but : gauche, centre ou droite.', 'Quand le ballon part, touche « En haut » ou « En bas ».'],
+  duel_gb: ['L’ailier fonce sur toi : touche « Sortir sur lui » au moment que tu choisis, ou reste sur ta ligne.', 'Quand il saute, regarde son bras et choisis ta parade.'],
+  interception: ['Ils se font des passes devant toi.', 'Une seule tentative : touche « Couper ! » pendant la passe que tu peux atteindre.', 'Couper au mauvais moment, c’est laisser un trou derrière toi.'],
+  contre: ['Le tireur prend son élan et saute.', 'Touche « Bras gauche » ou « Bras droit » au moment où il arme, du côté de son bras.']
+};
+function introTF(genre) {
+  return new Promise(res => {
+    const ecran = document.querySelector('.ecran-m.tf'); if (ecran) ecran.classList.add('intro');
+    tfBas(`<div class="tf-intro"><b>Comment ça marche</b><ol>${(INTRO_TF[genre] || []).map(e => `<li>${e}</li>`).join('')}</ol></div>
+      <button type="button" class="btn principal" id="tf-pret">C’est parti</button>`);
+    document.getElementById('tf-pret').onclick = () => { if (ecran) ecran.classList.remove('intro'); tfBas(''); res(); };
+  });
+}
+
 // ---------- Cadre commun ----------
-function tfPreparer(genre, o, vue, contexte) {
+async function tfPreparer(genre, o, vue, contexte) {
   const alea = Math.random;
   Object.assign(TF, {
     genre, vue, titre: GENRES_TF[genre].court, aria: vue === 'gb' ? 'Vue depuis tes buts' : 'Vue de derrière le porteur du ballon',
@@ -20,6 +42,8 @@ function tfPreparer(genre, o, vue, contexte) {
   });
   if (!o.score) TF.score[1] = TF.score[0] + Math.floor(alea() * 3) - 1;
   tfEcran(contexte);
+  TF.dessin = sceneTF; rendu();
+  await introTF(genre);
 }
 const nomTF = (o, defaut) => esc(o.joueur ? o.joueur.nom : defaut);
 function majScoreTF() { const e = document.querySelector('.score .pts'); if (e) e.innerHTML = `<b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}`; }
@@ -119,7 +143,7 @@ const chanceNote = (base, note) => Math.max(0.03, Math.min(0.95, base + (note - 
 
 // ---------- 7 m : tu tires ----------
 async function tfSeptTireur(o) {
-  tfPreparer('sept_tireur', o, 'att', `Tu es ${nomTF(o, 'le tireur')}, seul face au gardien. Regarde-le bien avant de choisir.`);
+  await tfPreparer('sept_tireur', o, 'att', `Tu es ${nomTF(o, 'le tireur')}, seul face au gardien. Regarde-le bien avant de choisir.`);
   TF.camX = 0; TF.camZ = 7.8;
   const alea = Math.random, c = alea() < 0.5 ? -1 : 1;
   const st = smPioche(alea, [
@@ -142,7 +166,7 @@ async function tfSeptTireur(o) {
 // ---------- Tir en suspension (vue de derrière) ----------
 async function tfSuspension(o) {
   const alea = Math.random, c = alea() < 0.5 ? -1 : 1;
-  tfPreparer('suspension', o, 'att', `Caméra dans le dos de ${nomTF(o, 'ton arrière')}, à 9 m. Choisis ton coin pendant le saut, puis déclenche au sommet.`);
+  await tfPreparer('suspension', o, 'att', `Caméra dans le dos de ${nomTF(o, 'ton arrière')}, à 9 m. Choisis ton coin pendant le saut, puis déclenche au sommet.`);
   TF.camX = c * 4.6; TF.camZ = 16;
   const blocHaut = alea() < 0.5, gkCote = alea() < 0.5 ? -1 : 1;
   const tireur = { x: c * 3, z: 11.5, pose: 'course', maillot: MAILLOT_RIOZ, h: 0 };
@@ -167,7 +191,7 @@ async function tfSuspension(o) {
 // ---------- Jeu avec le pivot (vue de derrière le demi-centre) ----------
 async function tfPivot(o) {
   const alea = Math.random, piv = o.joueur ? o.joueur.nom : 'ton pivot';
-  tfPreparer('pivot', o, 'att', `Caméra dans ton dos : tu as le ballon à 9 m, ${esc(piv)} se bat au pivot. Lis le défenseur central avant de choisir.`);
+  await tfPreparer('pivot', o, 'att', `Caméra dans ton dos : tu as le ballon à 9 m, ${esc(piv)} se bat au pivot. Lis le défenseur central avant de choisir.`);
   TF.camX = -1.6; TF.camZ = 14.6;
   const moi = { x: 0, z: 10.4, pose: 'passe', maillot: MAILLOT_RIOZ, h: 0 }, pivot = { x: 0.4, z: 6.5, pose: 'bras', maillot: MAILLOT_RIOZ, h: 0 };
   const dc = { x: 0, z: 6.1, pose: 'garde', maillot: MAILLOT_ADV, h: 0 }, dg = { x: -2, z: 6.2, pose: 'garde', maillot: MAILLOT_ADV, h: 0 }, dd = { x: 2.1, z: 6.2, pose: 'garde', maillot: MAILLOT_ADV, h: 0 };
@@ -205,7 +229,7 @@ async function tfPivot(o) {
 // ---------- Kung-fu à l'aile (vue subjective) ----------
 async function tfKungfu(o) {
   const alea = Math.random, c = alea() < 0.5 ? -1 : 1;
-  tfPreparer('kungfu', o, 'att', `Tu es ${nomTF(o, 'l’ailier')}. ${esc(o.passeur || 'Ton demi-centre')} lobe le ballon dans la zone : attrape-le en l’air.`);
+  await tfPreparer('kungfu', o, 'att', `Tu es ${nomTF(o, 'l’ailier')}. ${esc(o.passeur || 'Ton demi-centre')} lobe le ballon dans la zone : attrape-le en l’air.`);
   TF.camX = c * 6.5; TF.camZ = 7.5;
   TF.gardien = smPioche(alea, [{ type: 'sortie', bon: 'lob' }, { type: 'ligne', bon: 'fort' }, { type: 'etoile', bon: 'rebond' }]);
   const gk = { gk: true, x: c * 0.4, z: 0.5, pose: 'garde', maillot: MAILLOT_GB_ADV, h: 0 };
@@ -247,7 +271,7 @@ async function tfKungfu(o) {
 // ---------- 7 m contre toi (vue gardien) ----------
 async function tfSeptGB(o) {
   const alea = Math.random;
-  tfPreparer('sept_gb', o, 'gb', `Tu es ${nomTF(o, 'le gardien')}, ${esc(o.advNom || 'leur tireur')} est sur la ligne des 7 m. Plonge au départ du ballon, pas avant.`);
+  await tfPreparer('sept_gb', o, 'gb', `Tu es ${nomTF(o, 'le gardien')}, ${esc(o.advNom || 'leur tireur')} est sur la ligne des 7 m. Plonge au départ du ballon, pas avant.`);
   TF.camX = 0; TF.camZ = -0.6;
   const feinte = alea() < 0.45, cle = smPioche(alea, ['hg', 'hd', 'bg', 'bd', 'mi']), cible = CIBLES_GB[cle], cote = Math.sign(cible.x);
   const tireur = { x: 0, z: 7.2, pose: 'garde', maillot: MAILLOT_ADV, h: 0 };
@@ -281,7 +305,7 @@ async function tfSeptGB(o) {
 // ---------- Tir de loin (vue gardien) ----------
 async function tfNeufGB(o) {
   const alea = Math.random, c = alea() < 0.5 ? -1 : 1, blocCourt = alea() < 0.5;
-  tfPreparer('neuf_gb', o, 'gb', `Tu es ${nomTF(o, 'le gardien')}. ${esc(o.advNom || 'Leur arrière')} arme à 9 m, tes défenseurs montent au bloc. Partage le but avec eux.`);
+  await tfPreparer('neuf_gb', o, 'gb', `Tu es ${nomTF(o, 'le gardien')}. ${esc(o.advNom || 'Leur arrière')} arme à 9 m, tes défenseurs montent au bloc. Partage le but avec eux.`);
   TF.camX = 0; TF.camZ = -0.6;
   const tireur = { x: c * 3.6, z: 10, pose: 'course', maillot: MAILLOT_ADV, h: 0 };
   const bx = blocCourt ? c * 2.1 : c * 0.9, b1 = { x: bx - 0.35, z: 6.6, pose: 'bloc', maillot: MAILLOT_RIOZ, h: 0 }, b2 = { x: bx + 0.35, z: 6.6, pose: 'bloc', maillot: MAILLOT_RIOZ, h: 0 };
@@ -307,7 +331,7 @@ async function tfNeufGB(o) {
 // ---------- Face-à-face (vue gardien) ----------
 async function tfDuelGB(o) {
   const alea = Math.random, c = alea() < 0.5 ? -1 : 1;
-  tfPreparer('duel_gb', o, 'gb', `Tu es ${nomTF(o, 'le gardien')}. ${esc(o.advNom || 'Leur ailier')} file seul vers toi. Choisis quand sortir, puis lis son bras.`);
+  await tfPreparer('duel_gb', o, 'gb', `Tu es ${nomTF(o, 'le gardien')}. ${esc(o.advNom || 'Leur ailier')} file seul vers toi. Choisis quand sortir, puis lis son bras.`);
   TF.camX = 0; TF.camZ = -0.6;
   const att = { x: c * 5, z: 13, pose: 'course', maillot: MAILLOT_ADV, h: 0 };
   TF.acteurs = [att]; TF.gants = { ...POS_GANTS.repos };
@@ -331,7 +355,7 @@ async function tfDuelGB(o) {
 // ---------- Interception (vue depuis ta défense) ----------
 async function tfInterception(o) {
   const alea = Math.random;
-  tfPreparer('interception', o, 'gb', `Tu es ${nomTF(o, 'en défense')}. Ils font tourner le ballon devant toi : coupe une passe, mais une seule chance.`);
+  await tfPreparer('interception', o, 'gb', `Tu es ${nomTF(o, 'en défense')}. Ils font tourner le ballon devant toi : coupe une passe, mais une seule chance.`);
   TF.camX = 1.8; TF.camZ = 5.6;
   const A = [{ x: -5, z: 10.5 }, { x: 0, z: 10 }, { x: 5, z: 10.5 }].map(p => ({ ...p, pose: 'garde', maillot: MAILLOT_ADV, h: 0 }));
   const copains = [{ x: -3.2, z: 6.3 }, { x: -0.6, z: 6.6 }, { x: 4.6, z: 6.2 }].map(p => ({ ...p, pose: 'garde', maillot: MAILLOT_RIOZ, h: 0 }));
@@ -366,7 +390,7 @@ async function tfInterception(o) {
 // ---------- Contre défensif (vue depuis ta défense) ----------
 async function tfContre(o) {
   const alea = Math.random, bras = alea() < 0.5 ? -1 : 1; // côté de son bras armé, à l'écran
-  tfPreparer('contre', o, 'gb', `Tu es ${nomTF(o, 'en défense')}, sur ta ligne des 6 m. ${esc(o.advNom || 'Leur arrière')} prend son élan : saute au bon moment, du côté de son bras.`);
+  await tfPreparer('contre', o, 'gb', `Tu es ${nomTF(o, 'en défense')}, sur ta ligne des 6 m. ${esc(o.advNom || 'Leur arrière')} prend son élan : saute au bon moment, du côté de son bras.`);
   TF.camX = 0; TF.camZ = 6.2;
   const tireur = { x: 0.3, z: 11.5, pose: 'course', maillot: MAILLOT_ADV, h: 0 };
   TF.acteurs = [tireur]; TF.mainsK = 0; TF.mainsCote = 0;

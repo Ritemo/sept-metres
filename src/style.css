@@ -84,6 +84,11 @@ body {
 .tf-btn span { font-size: 11px; color: #CFD8E3; }
 .tf-trois .tf-btn b { text-transform: none; font-size: 17px; letter-spacing: -0.01em; }
 .tf-un { display: grid; }
+/* pendant la consigne, la scène se fait plus petite pour laisser lire */
+.ecran-m.tf.intro #tf-canvas { max-height: 30vh; }
+.tf-intro { background: #fff; border-radius: 14px; padding: 8px 12px; font-size: 13.5px; line-height: 1.3; }
+.tf-intro b { font-family: var(--titre); text-transform: uppercase; letter-spacing: 0.03em; }
+.tf-intro ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 .tf-six .tf-btn { min-height: 54px; }
 .tf-six .tf-btn b { font-size: 15px; }
 .tf-btn:active { transform: scale(0.96); }

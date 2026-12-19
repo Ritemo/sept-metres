@@ -82,7 +82,7 @@ function ajusterDirect(m, p, iAtt, j, placee) {
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
   if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
   // en direct, attaquer le point faible (ou buter sur le point fort) de la défense compte davantage : la tactique se voit au score
-  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06 + (iAtt === 0 ? m.bonusVideo || 0 : 0); if (s.fort.includes(z)) p.tir -= 0.07; }
+  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06 + (iAtt === 0 ? m.bonusVideo || 0 : 0); if (s.fort.includes(z)) { p.tir -= 0.04; p.pertes += 0.04; } } // zone fermée : ballons perdus et tirs forcés plutôt que des arrêts en série
   for (const e of effetsActifs(m)) {
     if (e.att !== iAtt) continue;
     if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];

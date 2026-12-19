@@ -102,7 +102,7 @@ function possession(m, iAtt, choix, minute) {
   noter(m, j, 'tirs');
   if (alea() < p.tir) { noter(m, j, 'buts'); m.score[iAtt]++; m.evenements.push({ min: minute, eq: iAtt, type: 'but', j: j.id, placee }); return; }
   const r = alea(), gb = auPoste(def, 'GB');
-  const type = r < 0.72 ? 'arret' : r < 0.85 ? 'poteau' : 'hors';
+  const type = r < 0.62 ? 'arret' : r < 0.78 ? 'poteau' : 'hors'; // les tirs ratés : arrêt, poteau ou à côté (gardiens autour de 33 %)
   if (type === 'arret' && gb) noter(m, gb, 'arrets');
   m.evenements.push({ min: minute, eq: iAtt, type, j: j.id, gb: gb && gb.id, placee });
 }

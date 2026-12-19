@@ -167,7 +167,8 @@ function preparerMatch(p) {
   d.domicile = mj.domicile; d.coupe = !!mj.coupe; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
   d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
-  d.indices = aStaff(p, 'video') || !!(p.tuto && !p.tuto.fini && !p.tuto.passe); // les conseils : pendant le tutoriel, puis seulement avec l'analyste vidéo
+  d.pastilles = !!(p.tuto && !p.tuto.fini && !p.tuto.passe); // les pastilles vertes et rouges : seulement pendant le tutoriel
+  d.indices = aStaff(p, 'video') || d.pastilles; // les conseils écrits : pendant le tutoriel, puis seulement avec l'analyste vidéo
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
   return d;
 }

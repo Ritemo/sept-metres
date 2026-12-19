@@ -158,6 +158,7 @@ async function lancerContreAttaque(opts) {
   const qui = opts.fin ? `Tu es ${esc(opts.ailier.nom)}, ailier ${cote < 0 ? 'gauche' : 'droit'}. ${esc(opts.relanceur)} relance` : `Ton gardien vient d’arrêter. Tu es l’ailier ${cote < 0 ? 'gauche' : 'droit'}`;
   tfEcran(`${qui} : file à l’aile, le ballon arrive dans ton dos.`);
   rendu();
+  await introTF('contre_attaque');
   // ---- 1. La relance : attraper au bon moment ----
   TF.course = true;
   const duree = 1700 / TF.vitesseRelance, t0 = performance.now();

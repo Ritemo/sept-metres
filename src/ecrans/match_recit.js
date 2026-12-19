@@ -240,7 +240,7 @@ function ecranMiTemps() {
 }
 
 // ---------- Fiches du banc ----------
-const repere = (v, bon, mauvais) => !M.d || !M.d.indices ? '' : v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
+const repere = (v, bon, mauvais) => !M.d || !M.d.pastilles ? '' : v > 0 ? `<i class="puce gain">${bon}</i>` : v < 0 ? `<i class="puce cout">${mauvais}</i>` : '';
 function fiche(html, apresFermeture) {
   if (M.d.fini || document.getElementById('sit') || document.getElementById('mi-temps')) return null; // une décision ou la mi-temps passe avant le banc
   M.pause = true;

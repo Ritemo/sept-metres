@@ -8,11 +8,12 @@ let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if 
 const rioz = g => A.equipeRioz(A.smAlea(g), 60), adv = (g, n) => A.genererEquipe('Lure', 'LUR', n || 60, A.smAlea(g));
 
 // 1. Scores réalistes, temps forts et situations présents sans être envahissants
-let tot = 0, ecart = 0, tf = 0, sit = 0, gagne = 0, doublon = 0; const N = 600, vusSit = {}, genres = {};
+let tot = 0, ecart = 0, tf = 0, sit = 0, gagne = 0, doublon = 0, arr = 0, enc = 0; const N = 600, vusSit = {}, genres = {};
 for (let i = 0; i < N; i++) {
   const m = A.simulerDirect(rioz(i * 2 + 1), adv(i * 2 + 2), 7000 + i);
   tot += m.score[0] + m.score[1]; ecart += Math.abs(m.score[0] - m.score[1]); tf += m.tempsForts; sit += m.nbSituations; if (m.score[0] > m.score[1]) gagne++;
   m.journal.forEach(j => vusSit[j.situation] = 1);
+  for (const eq of [m.dom, m.ext]) { const gb = A.auPoste(eq, 'GB'); arr += (m.stats[gb.id] || { arrets: 0 }).arrets; enc += m.encaisses[gb.id] || 0; }
   m.genresVus.forEach(g => genres[g] = (genres[g] || 0) + 1); if (new Set(m.genresVus).size !== m.genresVus.length) doublon++;
 }
 ok(tot / N >= 50 && tot / N <= 62, `buts par match en direct : ${(tot / N).toFixed(1)} (50 à 62)`);
@@ -21,6 +22,7 @@ ok(tf / N >= 2.7 && tf / N <= 3, `temps forts par match : ${(tf / N).toFixed(2)}
 ok(Object.keys(genres).length === Object.keys(A.GENRES_TF).length, `les ${Object.keys(A.GENRES_TF).length} temps forts apparaissent : ${Object.entries(genres).map(([g, n]) => `${g} ${Math.round(n / N * 100)} %`).join(', ')}`);
 ok(doublon === 0, 'jamais deux fois le même temps fort dans un match');
 ok(sit / N >= 1.2 && sit / N <= 3, `situations par match : ${(sit / N).toFixed(2)} (1,2 à 3)`);
+ok(arr / (arr + enc) > 0.27 && arr / (arr + enc) < 0.38, `gardiens : ${Math.round(arr / (arr + enc) * 100)} % d’arrêts (27 à 38, niveau Honneur)`);
 ok(Object.keys(vusSit).length === A.SITUATIONS.length, `toutes les situations apparaissent : ${Object.keys(vusSit).length}/${A.SITUATIONS.length}`);
 ok(gagne / N > 0.38 && gagne / N < 0.68, `Rioz gagne ${Math.round(gagne / N * 100)} % à niveau égal (léger avantage du terrain)`);
 

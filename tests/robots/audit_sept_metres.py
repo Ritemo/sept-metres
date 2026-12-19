@@ -31,7 +31,7 @@ with sync_playwright() as p:
         return len(pb)
     total += regarde('accueil')
     # Contre-attaque jouée en entier : attraper à deux mains au bon moment, bonne finition, déclencher
-    pg.click('#tf'); pg.wait_for_selector('#m2'); total += regarde('tf_relance')
+    pg.click('#tf'); pg.wait_for_selector('#tf-pret'); total += regarde('tf_intro'); pg.click('#tf-pret'); pg.wait_for_selector('#m2'); total += regarde('tf_relance')
     # appui déclenché dans la page, à l'instant voulu (le clic piloté de l'extérieur a trop de latence)
     pg.evaluate("()=>new Promise(r=>{const f=()=>{ if(TF.arrivee && performance.now()>=TF.arrivee-20){ document.getElementById('m2').dispatchEvent(new PointerEvent('pointerdown')); r(); } else requestAnimationFrame(f); }; f(); })")
     pg.wait_for_selector('[data-g], #tf-re', timeout=15000); pg.wait_for_timeout(150)
@@ -44,6 +44,7 @@ with sync_playwright() as p:
     print('contre-attaque jouée en entier', 'ok' if ok_tf else 'BLOQUÉE'); total += 0 if ok_tf else 1
     # Les autres temps forts, chacun joué jusqu'au bout (boutons touchés dès qu'ils apparaissent)
     def jouer_tf():
+        if pg.query_selector('#tf-pret'): pg.click('#tf-pret'); pg.wait_for_timeout(80)
         if pg.query_selector('#m2'):
             pg.evaluate("()=>new Promise(r=>{const f=()=>{ if(TF.arrivee && performance.now()>=TF.arrivee-20){ document.getElementById('m2').dispatchEvent(new PointerEvent('pointerdown')); r(); } else requestAnimationFrame(f); }; f(); })")
         for _ in range(200):
@@ -55,6 +56,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(100)
     for g in pg.evaluate("()=>Object.keys(JEUX_TF).filter(g=>g!=='contre_attaque')"):
         pg.evaluate("g=>{ TFX = 2.5; window.__tf = null; lancerTempsFort(g, { score:[12,11], adv:'LUR', minute:41, joueur:{nom:'Bourgeois', note:66}, advNom:'Faivre (n°9)', passeur:'Lucas', fin:r=>{ window.__tf = r; } }); }", g)
+        pg.wait_for_selector('#tf-pret', timeout=15000); total += regarde('tf_' + g + '_intro'); pg.click('#tf-pret')
         pg.wait_for_selector('#tf-bas [data-c], #tf-go', timeout=15000); pg.wait_for_timeout(250); total += regarde('tf_' + g)
         jouer_tf(); pg.wait_for_selector('#tf-reprendre', timeout=15000); total += regarde('tf_' + g + '_fin'); pg.click('#tf-reprendre')
         fini = pg.evaluate("()=>window.__tf !== null")
@@ -116,7 +118,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(120)
         if pg.query_selector('#tuto'): continue
         fait = False
-        for sel in ['#cc-reprendre', '#sit .sit-opt:not([disabled])', '#tf-passer', '#reprendre', '#mj-go', '#suite', '#valider', '.seance[data-k="recup"]', '#cta', '[data-nav="semaine"]']:
+        for sel in ['#tf-pret', '#cc-reprendre', '#sit .sit-opt:not([disabled])', '#tf-passer', '#reprendre', '#mj-go', '#suite', '#valider', '.seance[data-k="recup"]', '#cta', '[data-nav="semaine"]']:
             el = pg.query_selector(sel)
             if el and el.is_visible() and el.is_enabled():
                 try: el.click(timeout=1500)
@@ -144,9 +146,11 @@ with sync_playwright() as p:
     for _ in range(3000):
         pg.wait_for_timeout(50)
         if pg.query_selector('.gz-tete'): break
-        if pg.query_selector('#cc-reprendre'): pg.click('#cc-reprendre'); continue
-        if pg.query_selector('#sit'): pg.wait_for_timeout(300); pg.click('#sit .sit-opt:not([disabled])'); continue
-        if pg.query_selector('#tf-passer'): pg.click('#tf-passer'); continue
+        try:
+            if pg.query_selector('#cc-reprendre'): pg.click('#cc-reprendre', timeout=3000); continue
+            if pg.query_selector('#sit'): pg.wait_for_timeout(300); pg.click('#sit .sit-opt:not([disabled])', timeout=3000); continue
+            if pg.query_selector('#tf-passer'): pg.click('#tf-passer', timeout=3000); continue
+        except Exception: continue
         if pg.query_selector('#reprendre'): pg.wait_for_timeout(300); pg.click('#reprendre'); continue
     ok_bilan = bool(pg.query_selector('.gz-tete') and pg.query_selector('#suite'))
     print('match de championnat joué jusqu’au bilan', 'ok' if ok_bilan else 'BLOQUÉ'); total += 0 if ok_bilan else 1
