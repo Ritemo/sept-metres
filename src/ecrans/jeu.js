@@ -261,7 +261,7 @@ function ecranClassement(vue) {
   let corps = '';
   if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
     <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 24)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
-    <p class="aide-compo"><i class="leg montee"></i> montée en Prénationale · <i class="leg descente"></i> descente</p>
+    <p class="aide-compo"><i class="leg montee"></i> montée en Excellence · <i class="leg descente"></i> descente</p>
     ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
   if (vue === 'resultats') {
     const jj = Math.max(1, P.journee - (P.jour === 5 || P.finie ? 0 : 1)), l = P.resultats.filter(r => r.j === Math.min(jj, NB_JOURNEES));
@@ -311,7 +311,7 @@ function ecranMoi() {
 // ---------- Fin de saison ----------
 function ecranFinSaison() {
   const r = rangRioz(P), c = P.classement.rioz;
-  coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Prénationale' : `Rioz termine ${r}e`}</h2>
+  coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Excellence' : `Rioz termine ${r}e`}</h2>
     <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
     ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget final : ${euros(P.club.budget)}.</p>` : ''}
     <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p>

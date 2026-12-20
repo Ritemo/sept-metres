@@ -28,7 +28,7 @@ const MAX_SPONSORS = 4; // autant de banderoles dans la salle
 // Un club qui part de rien : gymnase nu, pas de buvette, pas de sponsor, pas de staff
 function nouveauClub() {
   return {
-    budget: 1500, reputation: 20, confiance: 55, licencies: 46, prix: 'normal', spectateurs: 0, frequentation: [],
+    budget: 800, reputation: 20, confiance: 55, licencies: 46, prix: 'normal', spectateurs: 0, frequentation: [],
     installations: { tribune: 0, vestiaires: 0, muscu: 0, buvette: 0, sono: 0, ecole: 0, tableau: 0 }, staff: {},
     sponsors: [],
     offres: [], semaine: [], dernierPoint: null, historique: [4200], objectif: { rang: 3, texte: 'Finir dans les 3 premiers' }, evenements: []
@@ -61,7 +61,7 @@ function reglerMatchClub(p, mj, r, a) {
     c.spectateurs = n; c.frequentation.push(n);
     lignes.push({ libelle: `Billetterie${mj.amical ? ' du match amical' : ''} (${n} spectateurs)`, montant: Math.round(n * prix * (mj.amical ? 0.5 : 1)) });
     if (panier) lignes.push({ libelle: 'Buvette', montant: Math.round(n * panier) });
-    if (!mj.amical) lignes.push({ libelle: 'Arbitres et table de marque', montant: -90 });
+    if (!mj.amical) lignes.push({ libelle: 'Arbitres et table de marque', montant: -120 });
   } else lignes.push({ libelle: 'Déplacement en minibus', montant: -150 });
   if (mj.amical) { for (const l of lignes) c.budget += l.montant; c.semaine.push(...lignes); return lignes; } // un amical ne change ni la réputation ni la confiance
   const d = r - a, gain = (d > 0 ? 1.2 : d === 0 ? 0.4 : -1.2) * (niv(p, 'tableau') ? 1.5 : 1) + (d >= 8 ? 1 : 0);
@@ -86,8 +86,8 @@ function reglerSemaine(p) {
   if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -150);
   const entretien = Object.keys(INSTALLATIONS).reduce((s, k) => s + niv(p, k) * 12, 0);
   if (entretien) add('Entretien des installations', -entretien);
-  if (j === 1) { add('Cotisations des licenciés', c.licencies * 25); add('Subvention de la mairie', 1200 + 400 * niv(p, 'ecole')); }
-  if (j === 12) add('Subvention du département', 900 + 300 * niv(p, 'ecole'));
+  if (j === 1) { add('Cotisations des licenciés (part du club)', c.licencies * 12); add('Subvention de la mairie', 600 + 300 * niv(p, 'ecole')); }
+  if (j === 12) add('Subvention du département', 500 + 250 * niv(p, 'ecole'));
   c.licencies = Math.round(c.licencies + niv(p, 'ecole') * 1.5 + (c.reputation - 40) / 25);
   if (c.budget < 0) c.confiance = Math.max(0, c.confiance - 5);
   if (j % 3 === 1 || !c.offres.length) c.offres = offresSponsors(p);
@@ -99,9 +99,9 @@ function reglerSemaine(p) {
 function offresSponsors(p) {
   const c = p.club, alea = smAlea(p.graine + p.journee * 977 + p.saison), pris = new Set(c.sponsors.map(s => s.nom)), l = [];
   const libres = SPONSORS.filter(s => !pris.has(s[0]));
-  for (let k = 0; k < 2 && libres.length; k++) {
+  for (let k = 0; k < 2 && libres.length; k++) { // un petit club démarre avec de petits contrats
     const [nom, secteur] = libres.splice(Math.floor(alea() * libres.length), 1)[0], exigeant = alea() < 0.45;
-    const base = 25 + c.reputation * 1.1 + alea() * 30, duree = 6 + Math.floor(alea() * 10);
+    const base = 15 + c.reputation * 0.8 + alea() * 15, duree = 6 + Math.floor(alea() * 10);
     l.push({ id: nom, nom, secteur, parSemaine: Math.round(base * (exigeant ? 1.6 : 1) / 5) * 5, fin: Math.min(NB_JOURNEES + 1, p.journee + duree), duree,
       condition: exigeant ? { rang: Math.max(1, Math.min(6, rangRioz(p) || 3)), texte: `rester dans les ${Math.max(1, Math.min(6, rangRioz(p) || 3))} premiers, sinon moitié` } : null });
   }

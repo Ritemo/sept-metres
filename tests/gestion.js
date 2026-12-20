@@ -15,7 +15,7 @@ const saison = (p, politique) => {
 };
 
 const p0 = A.nouvellePartie(11);
-ok(p0.club.budget >= 1000 && p0.club.budget <= 2500 && !p0.club.sponsors.length && !Object.values(p0.club.installations).some(Boolean) && A.capacite(p0) === 80, `club parti de rien : ${p0.club.budget} €, aucun sponsor, aucune installation, ${A.capacite(p0)} places sur les bancs`);
+ok(p0.club.budget >= 500 && p0.club.budget <= 1200 && !p0.club.sponsors.length && !Object.values(p0.club.installations).some(Boolean) && A.capacite(p0) === 80, `club parti de rien : ${p0.club.budget} €, aucun sponsor, aucune installation, ${A.capacite(p0)} places sur les bancs`);
 ok(p0.club.offres.length === 2, 'deux offres de sponsors au départ');
 
 // Une saison sans rien dépenser : les comptes restent sains

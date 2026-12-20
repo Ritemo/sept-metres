@@ -67,7 +67,7 @@ const TUTO = [
   { id: 's2-retour', ecran: 'club', pj: [0, 0], cible: '[data-nav="semaine"]', tap: true, texte: 'Le reste de la semaine, je te laisse faire : entraînements, compo et match. Je reste dans le coin.' },
   // Le championnat commence
   { id: 'j1', ecran: 'semaine', pj: [1, 0], cible: '[data-nav="classement"]', tap: true, debloque: 'classement', texte: 'La présaison est finie : place au championnat ! Touche « Classement ».' },
-  { id: 'classement', ecran: 'classement', pj: [1, 0], cible: '.tab-cl', texte: 'La poule : 12 clubs, 22 journées. Victoire 3 points, nul 2, défaite 1. Le premier monte en Prénationale, les deux derniers descendent.' },
+  { id: 'classement', ecran: 'classement', pj: [1, 0], cible: '.tab-cl', texte: 'La poule : 12 clubs, 22 journées. Victoire 3 points, nul 2, défaite 1. Le premier monte en Excellence, les deux derniers descendent.' },
   { id: 'cl-retour', ecran: 'classement', pj: [1, 0], cible: '[data-nav="semaine"]', tap: true, texte: 'Retour à la semaine. Bonne J1, coach !' },
   { id: 'j2', ecran: 'semaine', pj: [2, 0], cible: '[data-nav="club"]', tap: true, debloque: 'sponsors', texte: 'Des sponsors s’intéressent à nous ! Va au club.' },
   { id: 'club-sponsors', ecran: 'club', pj: [2, 0], cible: '[data-v="partenaires"]', tap: true, texte: 'Touche « Sponsors et staff ».' },
