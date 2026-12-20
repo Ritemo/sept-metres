@@ -141,11 +141,13 @@ function equipeRiozMatch(p) {
   return { id: 'rioz', nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
 }
 // Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
-function equipeClub(id) {
-  const c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+// Les adversaires ont aussi bossé l'été et progressent pendant la saison : Rioz n'est pas favori d'office
+const renfortPoule = j => 4 + 3 * Math.max(0, Math.min(NB_JOURNEES, j || 0)) / NB_JOURNEES;
+function equipeClub(id, j) {
+  const r = Math.round(renfortPoule(j)), c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
   const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
-  tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att, def: s.def, titulaire: i < 6 }));
-  gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def, titulaire: i === 0 }));
+  tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att + r, def: s.def + r, titulaire: i < 6 }));
+  gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def + r, titulaire: i === 0 }));
   if (!gbs.length) joueurs.push({ id: id + 'g0', nom: 'Gardien', num: 1, poste: 'GB', att: 30, def: c.niveau, titulaire: true });
   return { id, nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
 }
@@ -163,12 +165,12 @@ function matchDeLaJournee(p, j) {
 }
 // Un match en direct de la journée, prêt à jouer
 function preparerMatch(p) {
-  const mj = matchDuWeekend(p), d = nouveauDirect(equipeRiozMatch(p), mj.coupe ? equipeCoupe(p, mj.adv) : equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
+  const mj = matchDuWeekend(p), d = nouveauDirect(equipeRiozMatch(p), mj.coupe ? equipeCoupe(p, mj.adv) : equipeClub(mj.adv, p.journee), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
   d.domicile = mj.domicile; d.coupe = !!mj.coupe; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
   d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
-  d.pastilles = !!(p.tuto && !p.tuto.fini && !p.tuto.passe); // les pastilles vertes et rouges : seulement pendant le tutoriel
-  d.indices = aStaff(p, 'video') || d.pastilles; // les conseils écrits : pendant le tutoriel, puis seulement avec l'analyste vidéo
+  d.pastilles = !!(p.tuto && !p.tuto.fini && !p.tuto.passe) && p.journee <= 0; // les pastilles vertes et rouges : seulement pour les deux amicaux du tutoriel
+  d.indices = aStaff(p, 'video') || d.pastilles; // les conseils écrits : pendant les amicaux du tutoriel, puis seulement avec l'analyste vidéo
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
   return d;
 }
@@ -200,7 +202,7 @@ function simulerAutresMatchs(p, j) {
 }
 // Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
 function chancesTitre(p) {
-  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau + renfortPoule(p.journee) * 0.5; // calé sur les victoires simulées par le moteur de match
   const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
   for (let n = 0; n < 300; n++) {
     const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;

@@ -124,7 +124,7 @@ function pointStaff(m, lignes, ancienSys) {
   lignes.push(ligne(m, 'staff', 'neutre', txt, true));
   m.blocButs = [0, 0]; m.blocZones = {};
   const lect = lectureAdverse(m), f = faceA(m.choix[0].systeme, lect.zone);
-  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan : ils cherchent maintenant ${lect.attaque}.${m.indices ? ` L’analyste : ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire, une ${systemeQuiFerme(lect.zone)} les fermerait.` : ''}`, true), m.indices ? { conseil: 'defense' } : {}));
+  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan : ils cherchent maintenant ${lect.attaque}.${m.indices ? ` L’analyste : ${rapportAnalyste(m)}` : ''}`, true), m.indices ? { conseil: 'defense' } : {}));
   else if (m.choix[1].systeme !== ancienSys) {
     const cz = CONSIGNES[m.consigne].plan ? zonePlan(CONSIGNES[m.consigne].plan) : null, s = SYSTEMES[m.choix[1].systeme];
     lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense}.${m.indices ? ` L’analyste : elle souffre sur ${lect.faible}.` : ''}`, true), !m.indices || (cz && s.faible.includes(cz)) ? {} : { conseil: 'consigne' }));
@@ -154,6 +154,7 @@ function avancerDirect(m) {
   const tf = declencherTF(m, iAtt); if (tf) { m.attente = tf; return lignes; }
   possession(m, iAtt, m.choix, Math.floor(m.t / 60) + 1);
   const e = m.evenements[m.evenements.length - 1], j = m.parId[e.j];
+  if (iAtt === 0 && e.placee) { const c = (m.parConsigne || (m.parConsigne = {}))[m.consigne] || (m.parConsigne[m.consigne] = { n: 0, b: 0 }); c.n++; if (e.type === 'but') c.b++; } // ce que l'analyste a noté
   const gbDef = auPoste(iAtt === 0 ? m.ext : m.dom, 'GB');
   e.sept = (e.type === 'but' || e.type === 'arret') && m.alea() < 0.09;
   if (e.type === 'but') {
@@ -230,6 +231,11 @@ function choisirConsigne(m, cle) { if (!CONSIGNES[cle] || m.consigne === cle) re
 // Ce que ton staff lit de leur jeu : la zone où ils concluent, le point faible de leur défense
 // Le système de défense qui ferme une zone (pour les conseils de l'analyste vidéo)
 const systemeQuiFerme = zone => { const k = Object.keys(SYSTEMES).find(x => SYSTEMES[x].fort.includes(zone)); return k ? SYSTEMES[k].nom : '6-0'; };
+// L'analyste vidéo ne donne pas la solution : il rapporte nos attaques placées, consigne par consigne
+function rapportAnalyste(m) {
+  const l = Object.entries(m.parConsigne || {}).filter(([, c]) => c.n >= 2).map(([k, c]) => `${CONSIGNES[k].nom.toLowerCase()} ${c.b} but${c.b > 1 ? 's' : ''} sur ${c.n}`);
+  return l.length ? `nos attaques placées, ${l.join(', ')}.` : 'pas encore assez d’attaques placées pour juger.';
+}
 function lectureAdverse(m) {
   const z = zonePlan(m.choix[1].plan), s = SYSTEMES[m.choix[1].systeme];
   return { attaque: LECTURE_ZONE[z], zone: z, defense: s.nom === 'Individuelle' ? 'individuelle' : s.nom, faible: s.faible.map(x => LECTURE_ZONE[x]).join(' et ') || 'les duels', fort: s.fort.map(x => LECTURE_ZONE[x]).join(' et ') || 'rien de précis' };

@@ -232,7 +232,7 @@ function ecranMiTemps() {
     <ul><li>Tirs réussis de Rioz<em>${tirs('buts')} sur ${tirs('tirs')}</em></li>
       <li>Arrêts de ${esc(moi.nom)}<em>${s.arrets} (${s.arrets + enc ? Math.round(s.arrets / (s.arrets + enc) * 100) : 0} %)</em></li>
       ${b && d.stats[b.id].buts ? `<li>Meilleur buteur<em>${esc(b.nom)}, ${d.stats[b.id].buts}</em></li>` : ''}</ul>
-    <p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}${d.indices ? ` et laisse ${esc(lect.faible)}` : ''}. Pense à faire souffler les plus fatigués.</p>
+    <p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : ${esc(rapportAnalyste(d))}` : ''} Pense à faire souffler les plus fatigués.</p>
     <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
   app().appendChild(voile);
   document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
@@ -258,17 +258,34 @@ function ficheTempsMort() {
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = tempsMort(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
 }
+// Les changements : on touche un joueur sur le terrain, puis son remplaçant ; la fiche reste ouverte pour enchaîner
 function ficheChanger() {
-  const d = M.d;
-  const lignes = champ(d.dom).map(j => {
-    const r = remplacants(d.dom, j.poste)[0], e = Math.round(j.energie);
-    return `<button type="button" class="chg" data-s="${j.id}" data-e="${r ? r.id : ''}" ${r ? '' : 'disabled'}>
-      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)} <small>${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small><i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
-      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} % · ${profilJ(r)} · ATT ${r.att} DEF ${r.def}` : ''}</span></button>`;
-  }).join('');
-  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Un défenseur solide aide quand ils marquent trop, un attaquant quand il faut revenir.</p><div class="chg-liste">${lignes}</div>`);
+  const d = M.d; let choisi = null, fait = [];
+  const f = fiche(`<h3>Changements</h3><p class="notes">Touche un joueur sur le terrain, puis celui qui entre. Enchaîne autant de changements que tu veux.</p><div id="chg-corps"></div>`);
   if (!f) return;
-  f.voile.querySelectorAll('.chg').forEach(b => b.onclick = () => { const l = changer(d, b.dataset.s, b.dataset.e); f.fermer(); ajouterLigne(l); });
+  f.voile.querySelector('#fermer').textContent = 'Terminé';
+  const barre = j => { const e = Math.round(j.energie); return `<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i>`; };
+  const pct = j => { const e = Math.round(j.energie); return `<em class="${e < 55 ? 'rouge' : ''}">${e} %</em>`; };
+  const rendre = () => {
+    const ordre = Object.keys(POSTES), terrain = champ(d.dom).slice().sort((x, y) => ordre.indexOf(x.poste) - ordre.indexOf(y.poste));
+    const banc = choisi ? d.dom.joueurs.filter(j => !j.titulaire && j.poste !== 'GB' && (j.postes || [j.poste])[0] !== 'GB') : [];
+    const ligneBanc = j => {
+      const pen = penalitePoste(j, choisi.poste);
+      return `<button type="button" class="chg banc-j" data-e="${j.id}" ${pen === null ? 'disabled' : ''}><b>${(j.postes || [j.poste])[0]}</b>
+        <span class="chg-nom">${esc(j.nom)} <small>ATT ${j.att + (j.pen || 0) - (pen || 0)} DEF ${j.def + (j.pen || 0) - (pen || 0)}${pen ? ` · <span class="pen">hors poste −${pen}</span>` : ' · à son poste'}</small>${barre(j)}</span>${pct(j)}</button>`;
+    };
+    document.getElementById('chg-corps').innerHTML = `
+      ${fait.length ? `<p class="chg-fait">${fait.map(esc).join('<br>')}</p>` : ''}
+      <p class="tj-titre">SUR LE TERRAIN</p><div class="chg-liste">${terrain.map(j => `<button type="button" class="chg terrain-j${choisi === j ? ' on' : ''}" data-s="${j.id}"><b>${j.poste}</b>
+        <span class="chg-nom">${esc(j.nom)} <small>${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small>${barre(j)}</span>${pct(j)}</button>`).join('')}</div>
+      ${choisi ? `<p class="tj-titre">QUI ENTRE AU POSTE ${choisi.poste} ?</p><div class="chg-liste">${banc.sort((x, y) => (penalitePoste(x, choisi.poste) ?? 99) - (penalitePoste(y, choisi.poste) ?? 99)).map(ligneBanc).join('') || '<p class="notes">Personne sur le banc.</p>'}</div>` : ''}`;
+    f.voile.querySelectorAll('.terrain-j').forEach(bt => bt.onclick = () => { choisi = choisi && choisi.id === bt.dataset.s ? null : d.parId[bt.dataset.s]; rendre(); if (choisi) f.voile.querySelector('.banc-j')?.scrollIntoView({ block: 'nearest' }); });
+    f.voile.querySelectorAll('.banc-j').forEach(bt => bt.onclick = () => {
+      const l = changer(d, choisi.id, bt.dataset.e); if (!l) return;
+      ajouterLigne(l); fait.push(l.txt); choisi = null; rendre();
+    });
+  };
+  rendre();
 }
 function ficheDefense() {
   const d = M.d, lect = lectureAdverse(d);
@@ -280,7 +297,7 @@ function ficheDefense() {
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
-  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.` : ''}</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
+  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : ${esc(rapportAnalyste(d))}` : ''}</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
     `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}${c.plan ? repere(-faceA(d.choix[1].systeme, zonePlan(c.plan)), 'leur point faible', 'dans leur point fort') : ''}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });

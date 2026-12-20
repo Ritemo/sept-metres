@@ -177,6 +177,9 @@ body {
 .chg-r { grid-column: 2 / 4; font-size: 12px; color: var(--sol); font-weight: 600; }
 .chg:active { transform: scale(0.98); }
 .chg[disabled] { opacity: 0.5; }
+.chg.on { box-shadow: 0 0 0 3px var(--bleu, #2D6BB5); }
+.chg .pen { color: #B8261E; }
+.chg-fait { background: #E3F2E5; color: #1E6B34; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; margin: 0 0 6px; }
 .sit { position: fixed; inset: 0; z-index: 12; background: var(--nuit); color: #fff; display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; animation: entre 260ms var(--ease-out); max-width: 480px; margin: 0 auto; }
 .sit-haut { margin: 0; font-family: var(--titre); font-weight: 600; font-size: 14px; letter-spacing: 0.06em; color: var(--led); font-variant-numeric: tabular-nums; }
 .sit-tete { display: flex; align-items: center; gap: 14px; }

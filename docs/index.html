@@ -188,6 +188,9 @@ body {
 .chg-r { grid-column: 2 / 4; font-size: 12px; color: var(--sol); font-weight: 600; }
 .chg:active { transform: scale(0.98); }
 .chg[disabled] { opacity: 0.5; }
+.chg.on { box-shadow: 0 0 0 3px var(--bleu, #2D6BB5); }
+.chg .pen { color: #B8261E; }
+.chg-fait { background: #E3F2E5; color: #1E6B34; border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; margin: 0 0 6px; }
 .sit { position: fixed; inset: 0; z-index: 12; background: var(--nuit); color: #fff; display: flex; flex-direction: column; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); overflow-y: auto; animation: entre 260ms var(--ease-out); max-width: 480px; margin: 0 auto; }
 .sit-haut { margin: 0; font-family: var(--titre); font-weight: 600; font-size: 14px; letter-spacing: 0.06em; color: var(--led); font-variant-numeric: tabular-nums; }
 .sit-tete { display: flex; align-items: center; gap: 14px; }
@@ -1067,7 +1070,7 @@ function pointStaff(m, lignes, ancienSys) {
   lignes.push(ligne(m, 'staff', 'neutre', txt, true));
   m.blocButs = [0, 0]; m.blocZones = {};
   const lect = lectureAdverse(m), f = faceA(m.choix[0].systeme, lect.zone);
-  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan : ils cherchent maintenant ${lect.attaque}.${m.indices ? ` L’analyste : ta ${SYSTEMES[m.choix[0].systeme].nom} les laisse faire, une ${systemeQuiFerme(lect.zone)} les fermerait.` : ''}`, true), m.indices ? { conseil: 'defense' } : {}));
+  if (f < 0) lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Ils changent de plan : ils cherchent maintenant ${lect.attaque}.${m.indices ? ` L’analyste : ${rapportAnalyste(m)}` : ''}`, true), m.indices ? { conseil: 'defense' } : {}));
   else if (m.choix[1].systeme !== ancienSys) {
     const cz = CONSIGNES[m.consigne].plan ? zonePlan(CONSIGNES[m.consigne].plan) : null, s = SYSTEMES[m.choix[1].systeme];
     lignes.push(Object.assign(ligne(m, 'staff', 'neutre', `Leur défense passe en ${lect.defense}.${m.indices ? ` L’analyste : elle souffre sur ${lect.faible}.` : ''}`, true), !m.indices || (cz && s.faible.includes(cz)) ? {} : { conseil: 'consigne' }));
@@ -1097,6 +1100,7 @@ function avancerDirect(m) {
   const tf = declencherTF(m, iAtt); if (tf) { m.attente = tf; return lignes; }
   possession(m, iAtt, m.choix, Math.floor(m.t / 60) + 1);
   const e = m.evenements[m.evenements.length - 1], j = m.parId[e.j];
+  if (iAtt === 0 && e.placee) { const c = (m.parConsigne || (m.parConsigne = {}))[m.consigne] || (m.parConsigne[m.consigne] = { n: 0, b: 0 }); c.n++; if (e.type === 'but') c.b++; } // ce que l'analyste a noté
   const gbDef = auPoste(iAtt === 0 ? m.ext : m.dom, 'GB');
   e.sept = (e.type === 'but' || e.type === 'arret') && m.alea() < 0.09;
   if (e.type === 'but') {
@@ -1173,6 +1177,11 @@ function choisirConsigne(m, cle) { if (!CONSIGNES[cle] || m.consigne === cle) re
 // Ce que ton staff lit de leur jeu : la zone où ils concluent, le point faible de leur défense
 // Le système de défense qui ferme une zone (pour les conseils de l'analyste vidéo)
 const systemeQuiFerme = zone => { const k = Object.keys(SYSTEMES).find(x => SYSTEMES[x].fort.includes(zone)); return k ? SYSTEMES[k].nom : '6-0'; };
+// L'analyste vidéo ne donne pas la solution : il rapporte nos attaques placées, consigne par consigne
+function rapportAnalyste(m) {
+  const l = Object.entries(m.parConsigne || {}).filter(([, c]) => c.n >= 2).map(([k, c]) => `${CONSIGNES[k].nom.toLowerCase()} ${c.b} but${c.b > 1 ? 's' : ''} sur ${c.n}`);
+  return l.length ? `nos attaques placées, ${l.join(', ')}.` : 'pas encore assez d’attaques placées pour juger.';
+}
 function lectureAdverse(m) {
   const z = zonePlan(m.choix[1].plan), s = SYSTEMES[m.choix[1].systeme];
   return { attaque: LECTURE_ZONE[z], zone: z, defense: s.nom === 'Individuelle' ? 'individuelle' : s.nom, faible: s.faible.map(x => LECTURE_ZONE[x]).join(' et ') || 'les duels', fort: s.fort.map(x => LECTURE_ZONE[x]).join(' et ') || 'rien de précis' };
@@ -1499,11 +1508,13 @@ function equipeRiozMatch(p) {
   return { id: 'rioz', nom: 'Rioz', court: 'RIOZ', niveau: 60, joueurs };
 }
 // Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
-function equipeClub(id) {
-  const c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+// Les adversaires ont aussi bossé l'été et progressent pendant la saison : Rioz n'est pas favori d'office
+const renfortPoule = j => 4 + 3 * Math.max(0, Math.min(NB_JOURNEES, j || 0)) / NB_JOURNEES;
+function equipeClub(id, j) {
+  const r = Math.round(renfortPoule(j)), c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
   const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
-  tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att, def: s.def, titulaire: i < 6 }));
-  gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def, titulaire: i === 0 }));
+  tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att + r, def: s.def + r, titulaire: i < 6 }));
+  gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def + r, titulaire: i === 0 }));
   if (!gbs.length) joueurs.push({ id: id + 'g0', nom: 'Gardien', num: 1, poste: 'GB', att: 30, def: c.niveau, titulaire: true });
   return { id, nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
 }
@@ -1521,12 +1532,12 @@ function matchDeLaJournee(p, j) {
 }
 // Un match en direct de la journée, prêt à jouer
 function preparerMatch(p) {
-  const mj = matchDuWeekend(p), d = nouveauDirect(equipeRiozMatch(p), mj.coupe ? equipeCoupe(p, mj.adv) : equipeClub(mj.adv), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
+  const mj = matchDuWeekend(p), d = nouveauDirect(equipeRiozMatch(p), mj.coupe ? equipeCoupe(p, mj.adv) : equipeClub(mj.adv, p.journee), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
   d.domicile = mj.domicile; d.coupe = !!mj.coupe; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
   d.bonusDom = mj.domicile ? avantageDomicile(p, mj.adv) : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine');
-  d.pastilles = !!(p.tuto && !p.tuto.fini && !p.tuto.passe); // les pastilles vertes et rouges : seulement pendant le tutoriel
-  d.indices = aStaff(p, 'video') || d.pastilles; // les conseils écrits : pendant le tutoriel, puis seulement avec l'analyste vidéo
+  d.pastilles = !!(p.tuto && !p.tuto.fini && !p.tuto.passe) && p.journee <= 0; // les pastilles vertes et rouges : seulement pour les deux amicaux du tutoriel
+  d.indices = aStaff(p, 'video') || d.pastilles; // les conseils écrits : pendant les amicaux du tutoriel, puis seulement avec l'analyste vidéo
   for (const j of d.dom.joueurs) j.energie = j.energieDepart;
   return d;
 }
@@ -1558,7 +1569,7 @@ function simulerAutresMatchs(p, j) {
 }
 // Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
 function chancesTitre(p) {
-  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau; // calé sur les victoires simulées par le moteur de match
+  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau + renfortPoule(p.journee) * 0.5; // calé sur les victoires simulées par le moteur de match
   const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
   for (let n = 0; n < 300; n++) {
     const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
@@ -1943,7 +1954,7 @@ const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v21';
+const VERSION_SM = 'v22';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -2904,7 +2915,7 @@ function ecranMiTemps() {
     <ul><li>Tirs réussis de Rioz<em>${tirs('buts')} sur ${tirs('tirs')}</em></li>
       <li>Arrêts de ${esc(moi.nom)}<em>${s.arrets} (${s.arrets + enc ? Math.round(s.arrets / (s.arrets + enc) * 100) : 0} %)</em></li>
       ${b && d.stats[b.id].buts ? `<li>Meilleur buteur<em>${esc(b.nom)}, ${d.stats[b.id].buts}</em></li>` : ''}</ul>
-    <p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}${d.indices ? ` et laisse ${esc(lect.faible)}` : ''}. Pense à faire souffler les plus fatigués.</p>
+    <p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : ${esc(rapportAnalyste(d))}` : ''} Pense à faire souffler les plus fatigués.</p>
     <button class="btn principal" type="button" id="reprendre">Reprendre</button></div>`;
   app().appendChild(voile);
   document.getElementById('reprendre').onclick = () => { reprendre(d); voile.remove(); ajouterLigne(ligne(d, 'mt', 'neutre', 'Reprise de la deuxième mi-temps')); };
@@ -2930,17 +2941,34 @@ function ficheTempsMort() {
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = tempsMort(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
 }
+// Les changements : on touche un joueur sur le terrain, puis son remplaçant ; la fiche reste ouverte pour enchaîner
 function ficheChanger() {
-  const d = M.d;
-  const lignes = champ(d.dom).map(j => {
-    const r = remplacants(d.dom, j.poste)[0], e = Math.round(j.energie);
-    return `<button type="button" class="chg" data-s="${j.id}" data-e="${r ? r.id : ''}" ${r ? '' : 'disabled'}>
-      <b>${j.poste}</b><span class="chg-nom">${esc(j.nom)} <small>${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small><i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i></span><em class="${e < 55 ? 'rouge' : ''}">${e} %</em>
-      <span class="chg-r">${r ? `⇄ ${esc(r.nom)} ${Math.round(r.energie)} % · ${profilJ(r)} · ATT ${r.att} DEF ${r.def}` : ''}</span></button>`;
-  }).join('');
-  const f = fiche(`<h3>Changer un joueur</h3><p class="notes">Sous 55 % d’énergie, un joueur rate plus et défend moins bien. Un défenseur solide aide quand ils marquent trop, un attaquant quand il faut revenir.</p><div class="chg-liste">${lignes}</div>`);
+  const d = M.d; let choisi = null, fait = [];
+  const f = fiche(`<h3>Changements</h3><p class="notes">Touche un joueur sur le terrain, puis celui qui entre. Enchaîne autant de changements que tu veux.</p><div id="chg-corps"></div>`);
   if (!f) return;
-  f.voile.querySelectorAll('.chg').forEach(b => b.onclick = () => { const l = changer(d, b.dataset.s, b.dataset.e); f.fermer(); ajouterLigne(l); });
+  f.voile.querySelector('#fermer').textContent = 'Terminé';
+  const barre = j => { const e = Math.round(j.energie); return `<i class="energie"><i style="width:${e}%" class="${e < 55 ? 'bas' : ''}"></i></i>`; };
+  const pct = j => { const e = Math.round(j.energie); return `<em class="${e < 55 ? 'rouge' : ''}">${e} %</em>`; };
+  const rendre = () => {
+    const ordre = Object.keys(POSTES), terrain = champ(d.dom).slice().sort((x, y) => ordre.indexOf(x.poste) - ordre.indexOf(y.poste));
+    const banc = choisi ? d.dom.joueurs.filter(j => !j.titulaire && j.poste !== 'GB' && (j.postes || [j.poste])[0] !== 'GB') : [];
+    const ligneBanc = j => {
+      const pen = penalitePoste(j, choisi.poste);
+      return `<button type="button" class="chg banc-j" data-e="${j.id}" ${pen === null ? 'disabled' : ''}><b>${(j.postes || [j.poste])[0]}</b>
+        <span class="chg-nom">${esc(j.nom)} <small>ATT ${j.att + (j.pen || 0) - (pen || 0)} DEF ${j.def + (j.pen || 0) - (pen || 0)}${pen ? ` · <span class="pen">hors poste −${pen}</span>` : ' · à son poste'}</small>${barre(j)}</span>${pct(j)}</button>`;
+    };
+    document.getElementById('chg-corps').innerHTML = `
+      ${fait.length ? `<p class="chg-fait">${fait.map(esc).join('<br>')}</p>` : ''}
+      <p class="tj-titre">SUR LE TERRAIN</p><div class="chg-liste">${terrain.map(j => `<button type="button" class="chg terrain-j${choisi === j ? ' on' : ''}" data-s="${j.id}"><b>${j.poste}</b>
+        <span class="chg-nom">${esc(j.nom)} <small>${profilJ(j)} · ATT ${j.att} DEF ${j.def}</small>${barre(j)}</span>${pct(j)}</button>`).join('')}</div>
+      ${choisi ? `<p class="tj-titre">QUI ENTRE AU POSTE ${choisi.poste} ?</p><div class="chg-liste">${banc.sort((x, y) => (penalitePoste(x, choisi.poste) ?? 99) - (penalitePoste(y, choisi.poste) ?? 99)).map(ligneBanc).join('') || '<p class="notes">Personne sur le banc.</p>'}</div>` : ''}`;
+    f.voile.querySelectorAll('.terrain-j').forEach(bt => bt.onclick = () => { choisi = choisi && choisi.id === bt.dataset.s ? null : d.parId[bt.dataset.s]; rendre(); if (choisi) f.voile.querySelector('.banc-j')?.scrollIntoView({ block: 'nearest' }); });
+    f.voile.querySelectorAll('.banc-j').forEach(bt => bt.onclick = () => {
+      const l = changer(d, choisi.id, bt.dataset.e); if (!l) return;
+      ajouterLigne(l); fait.push(l.txt); choisi = null; rendre();
+    });
+  };
+  rendre();
 }
 function ficheDefense() {
   const d = M.d, lect = lectureAdverse(d);
@@ -2952,7 +2980,7 @@ function ficheDefense() {
 }
 function ficheConsigne() {
   const d = M.d, lect = lectureAdverse(d);
-  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : faible sur <b>${esc(lect.faible)}</b>, solide sur ${esc(lect.fort)}.` : ''}</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
+  const f = fiche(`<h3>Consigne d’attaque</h3><p class="notes">Le staff : leur défense joue en ${esc(lect.defense)}.${d.indices ? ` L’analyste : ${esc(rapportAnalyste(d))}` : ''}</p><div class="choix-liste">${Object.entries(CONSIGNES).map(([k, c]) =>
     `<button type="button" class="opt ${d.consigne === k ? 'on' : ''}" data-k="${k}"><b>${esc(c.nom)}</b><span>${esc(c.aide)}${c.plan ? repere(-faceA(d.choix[1].systeme, zonePlan(c.plan)), 'leur point faible', 'dans leur point fort') : ''}</span></button>`).join('')}</div>`);
   if (!f) return;
   f.voile.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const l = choisirConsigne(d, b.dataset.k); f.fermer(); ajouterLigne(l); });
@@ -3656,8 +3684,8 @@ const TUTO = [
   { id: 'fin', ecran: 'club', pj: [2, 0], texte: 'Tu as toutes les clés, coach. À partir de maintenant, je te laisse faire. Je repasserai quand il se passera quelque chose de nouveau.', fin: true },
   // Au moment où ça arrive, une seule fois
   { id: 'e-staff', libre: true, ecran: 'staff', cible: '#carte-staff', texte: 'Le point du staff, toutes les 10 minutes. Le score de la période, où ils marquent, leur nouveau plan. Change ta défense ou ta consigne, fais souffler un joueur fatigué, puis « Reprendre ».' },
-  { id: 'e-conseil', libre: true, ecran: 'staff', apres: 'e-staff', quand: () => !!document.querySelector('#cc-def:not(.clair), #cc-cons:not(.clair)'), cible: '#cc-def:not(.clair), #cc-cons:not(.clair)', texte: 'Là, le staff te prévient : ton système laisse faire leur jeu. Le bouton en bleu t’emmène au bon réglage. Choisis une option marquée en vert.' },
-  { id: 'e-defense', libre: true, ecran: 'fiche-defense', apres: 'e-staff', cible: '#fiche-banc .choix-liste', texte: 'En vert, les systèmes qui ferment leur jeu. En rouge, ceux qui les laissent faire. À toi de choisir.' },
+  { id: 'e-conseil', libre: true, ecran: 'staff', apres: 'e-staff', quand: () => !!(M.d && M.d.pastilles) && !!document.querySelector('#cc-def:not(.clair), #cc-cons:not(.clair)'), cible: '#cc-def:not(.clair), #cc-cons:not(.clair)', texte: 'Là, le staff te prévient : ton système laisse faire leur jeu. Le bouton en bleu t’emmène au bon réglage. Choisis une option marquée en vert.' },
+  { id: 'e-defense', libre: true, ecran: 'fiche-defense', apres: 'e-staff', quand: () => !!document.querySelector('#fiche-banc .puce'), cible: '#fiche-banc .choix-liste', texte: 'En vert, les systèmes qui ferment leur jeu. En rouge, ceux qui les laissent faire. À toi de choisir.' },
   { id: 'e-situation', libre: true, ecran: 'situation', cible: '.sit-opts', texte: 'Une décision de coach ! Chaque choix a un gain, en vert, et un coût, en rouge. Pas de bonne réponse toute faite.' },
   { id: 'e-tf', libre: true, ecran: 'tf', cible: '.alerte-tf', texte: 'Un temps fort : c’est toi qui joues l’action. Touche « Jouer », ou laisse filer.' },
   { id: 'e-mitemps', libre: true, ecran: 'mitemps', cible: '#mi-temps .fiche', texte: 'La mi-temps : le point sur les tirs et tes arrêts. Le staff te glisse aussi où les attaquer.' },

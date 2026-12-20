@@ -93,7 +93,15 @@ with sync_playwright() as p:
                 if pg.query_selector('#sit, #mi-temps, #tf-jouer'): break
                 pg.click(bt); pg.wait_for_timeout(300)
                 if not pg.query_selector('#fiche-banc'): break
-                total += regarde(nom); pg.click('#fiche-banc .chg, #fiche-banc .opt:not(.on)'); pg.evaluate("()=>{ M.pause = true; }")
+                total += regarde(nom)
+                if nom == 'fiche_changer':
+                    pg.click('#fiche-banc .terrain-j'); pg.wait_for_timeout(150); total += regarde('fiche_changer_banc')
+                    pg.click('#fiche-banc .banc-j:not([disabled])'); pg.wait_for_timeout(150)
+                    reste = bool(pg.query_selector('#fiche-banc .chg-fait'))
+                    print('changement fait, fiche restée ouverte', 'ok' if reste else 'BLOQUÉ'); total += 0 if reste else 1
+                    pg.click('#fermer')
+                else: pg.click('#fiche-banc .opt:not(.on)')
+                pg.evaluate("()=>{ M.pause = true; }")
             pg.evaluate("()=>{ M.pause = false; }")
     ok_gz = bool(pg.query_selector('.gz-tete'))
     print('match joué jusqu’à la gazette', 'ok' if ok_gz else 'BLOQUÉ', '· temps fort joué' if tf_joue else '· pas de temps fort', '· situation' if 'sit' in vus else '· pas de situation')

@@ -59,4 +59,15 @@ const r = A.rapportAdverse(p2, 'doubs'); ok(r.danger && r.gardien, `rapport sur 
 A.sauverPartie(p); const rel = A.chargerPartie();
 ok(rel && rel.journee === p.journee && rel.moi.niveau === p.moi.niveau, `sauvegarde relue (${Math.round(JSON.stringify(p).length / 1024)} Ko)`);
 ok(Object.keys(store).every(k => k.startsWith('sept-metres-')), 'clés de stockage de Sept Mètres seulement');
+// Difficulté : Rioz n'est pas favori d'office, il faut gérer pour gagner le titre
+{
+  let v = 0, n = 0, titres = 0;
+  for (let g = 1; g <= 6; g++) {
+    const q = A.nouvellePartie(g);
+    while (!q.finie) { for (let k = 0; k < 4; k++) A.jourSuivant(q); const d = A.simulerMatchRioz(q); if (q.journee > 0) { n++; if (d.score[0] > d.score[1]) v++; } A.appliquerMatch(q, d); A.jourSuivant(q); }
+    if (A.rangRioz(q) === 1) titres++;
+  }
+  ok(v / n > 0.38 && v / n < 0.62, `sans rien faire, Rioz gagne ${Math.round(v / n * 100)} % de ses matchs (38 à 62)`);
+  ok(titres <= 3, `titres sur 6 saisons sans rien faire : ${titres}`);
+}
 process.exit(ko ? 1 : 0);
