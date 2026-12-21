@@ -50,7 +50,7 @@ function rendreMatch() {
         <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
       <div class="dyn" aria-label="Dynamique du match"><span class="dyn-eq" id="dyn-rioz">RIOZ</span><div class="dyn-barre"><i id="dyn"></i></div><span class="dyn-eq" id="dyn-adv">${esc(d.ext.court)}</span></div>
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
-        <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>
+        <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button>${boutonSon('vit')}</div>
     </header>
     <main class="fil-zone" id="fil-zone"><div id="alerte"></div><p class="en-pause" id="en-pause">Match en pause · touche pour reprendre</p><ol class="fil" id="fil"></ol><div id="tableau-j" hidden></div></main>
     <nav class="banc" id="banc"></nav>`;
@@ -102,6 +102,11 @@ function majTableau() {
 function majFil() {
   const d = M.d, ol = document.getElementById('fil'); if (!ol) return;
   const neufs = d.fil.slice(M.vus);
+  if (M.vus) { // le son de l'action la plus marquante du lot
+    const a = n => neufs.some(n);
+    if (a(l => l.ic === 'but' && l.eq === 0)) son('but'); else if (a(l => l.ic === 'but' && l.eq === 1)) son('butContre');
+    else if (a(l => l.ic === 'arret' && l.ton === 'pour')) son('arret'); else if (a(l => l.ic === 'excl')) son('sifflet');
+  }
   for (const l of neufs) {
     const camp = l.eq === 0 ? 'rioz' : l.eq === 1 ? 'adv' : 'match';
     const li = document.createElement('li'); li.className = `ev ${camp} ${l.ton}${l.fort ? ' fort' : ''}${M.vus ? ' neuf' : ''} ic-${l.ic}`;
@@ -149,6 +154,7 @@ function carteConseil(lignes, conseil) {
 async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
+  if (d.t === 0) son('sifflet'); ambianceSalle(true);
   while (!d.fini) {
     if (M.pause || M.arret || M.tutoPause || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
@@ -157,7 +163,7 @@ async function boucleMatch() {
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }
-  M.boucle = false;
+  M.boucle = false; ambianceSalle(false); son('sirene');
   await dormir(1200 / TFX);
   if (M.d === d) (M.fin || afficherGazette)(d);
 }
@@ -224,6 +230,7 @@ function ecranSituation(a) {
   if (M.fin) guider('situation', false);
 }
 function ecranMiTemps() {
+  son('sifflet', true);
   const d = M.d, moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 }, enc = d.encaisses[moi.id] || 0;
   const tirs = j => d.dom.joueurs.reduce((n, x) => n + ((d.stats[x.id] || {})[j] || 0), 0), b = meilleurButeur(d, 0), lect = lectureAdverse(d);
   const voile = document.createElement('div'); voile.className = 'voile'; voile.id = 'mi-temps';

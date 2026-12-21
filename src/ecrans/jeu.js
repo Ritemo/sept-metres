@@ -51,6 +51,7 @@ function demarrerPartie(nouvelle) {
 
 // ---------- Coquille : bandeau, contenu, barre du bas ----------
 function coquille(onglet, contenu, actions) {
+  ambianceSalle(false); // on quitte le match : la salle se tait
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
     <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : enPresaison(P) ? `Présaison · semaine ${P.journee + 2} sur 2` : `${nomDivision(P)} · saison ${P.saison} · journée ${j} sur ${NB_JOURNEES}`}</span></div>

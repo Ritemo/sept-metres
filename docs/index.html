@@ -606,6 +606,9 @@ body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%
 .dyn-eq { font: 700 11px var(--titre); letter-spacing: 0.06em; color: #5A6B80; min-width: 0; white-space: nowrap; transition: color 300ms; }
 #dyn-rioz.fort { color: var(--led); } #dyn-adv.fort { color: #C9D4E2; }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* Bouton du son : dans la barre du match (même forme que pause et vitesse) et sur l'accueil */
+.bt-son { cursor: pointer; }
+.bt-son.bandeau-son { background: none; border: 0; color: inherit; font-size: 18px; min-width: 44px; min-height: 36px; line-height: 1; padding: 0; }
 
 </style>
 </head>
@@ -2068,12 +2071,95 @@ function nouvelleSaison(p) {
 const app = () => document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Le son du jeu, entièrement synthétisé (Web Audio, aucun fichier à télécharger) :
+// sifflet, sirène, clameur sur un but de Rioz, soupir de la salle, parade, filet, petite fanfare, ambiance de salle en match.
+// Coupable à tout moment (bouton haut-parleur), réglage gardé dans le téléphone.
+
+const SON = { ctx: null, maitre: null, bruit: null, ambiance: null, actif: smLire('son', true) !== false };
+function sonPret() {
+  if (!SON.actif) return null;
+  try {
+    if (!SON.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      SON.ctx = new AC(); SON.maitre = SON.ctx.createGain(); SON.maitre.gain.value = 0.8; SON.maitre.connect(SON.ctx.destination);
+      const n = SON.ctx.sampleRate * 2, buf = SON.ctx.createBuffer(1, n, SON.ctx.sampleRate), d = buf.getChannelData(0);
+      let b = 0; for (let i = 0; i < n; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6 + (Math.random() * 2 - 1) * 0.15; } // bruit grave, plus doux qu'un bruit blanc
+      SON.bruit = buf;
+    }
+    if (SON.ctx.state === 'suspended') SON.ctx.resume();
+    return SON.ctx;
+  } catch (e) { return null; }
+}
+// Le navigateur n'autorise le son qu'après un premier toucher
+document.addEventListener('pointerdown', () => { sonPret(); }, { once: true, capture: true });
+
+function enveloppe(g, t, attaque, tenue, chute, niveau) {
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(niveau, t + attaque);
+  g.gain.setValueAtTime(niveau, t + attaque + tenue); g.gain.exponentialRampToValueAtTime(0.0001, t + attaque + tenue + chute);
+}
+function osc(type, f, t, duree, niveau, sortie) {
+  const c = SON.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  enveloppe(g, t, 0.01, Math.max(0, duree - 0.08), 0.07, niveau); o.connect(g); g.connect(sortie || SON.maitre); o.start(t); o.stop(t + duree + 0.05); return o;
+}
+function bruitFiltre(t, duree, type, freq, q, niveau, attaque) {
+  const c = SON.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = SON.bruit; s.loop = true; f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  enveloppe(g, t, attaque || 0.02, duree * 0.4, duree * 0.6, niveau); s.connect(f); f.connect(g); g.connect(SON.maitre); s.start(t); s.stop(t + duree + 0.1); return f;
+}
+const SONS = {
+  clic: t => osc('sine', 1400, t, 0.03, 0.03),
+  sifflet: (t, long) => { // un sifflet d'arbitre : deux notes aiguës qui roulent
+    const d = long ? 1.1 : 0.45;
+    for (const f of [2900, 3150]) { const o = osc('sine', f, t, d, 0.06); const l = SON.ctx.createOscillator(), lg = SON.ctx.createGain(); l.frequency.value = 28; lg.gain.value = 90; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + d + 0.05); }
+  },
+  sirene: t => { const c = SON.ctx, f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; f.connect(SON.maitre); for (const fr of [233, 311]) osc('sawtooth', fr, t, 1.2, 0.07, f); },
+  but: t => { // la salle explose, petite corne
+    const f = bruitFiltre(t, 2.2, 'bandpass', 900, 0.7, 0.5, 0.15); f.frequency.linearRampToValueAtTime(1500, t + 0.6);
+    for (const [k, fr] of [[0, 392], [0.18, 523]]) osc('square', fr, t + 0.25 + k, 0.35, 0.025);
+  },
+  butContre: t => { const f = bruitFiltre(t, 1.1, 'lowpass', 500, 0.5, 0.22, 0.1); f.frequency.linearRampToValueAtTime(250, t + 1); },
+  arret: t => { osc('sine', 140, t, 0.12, 0.25); const f = bruitFiltre(t + 0.08, 1.4, 'bandpass', 600, 0.8, 0.3, 0.25); f.frequency.linearRampToValueAtTime(1100, t + 0.9); },
+  filet: t => { bruitFiltre(t, 0.3, 'highpass', 2500, 0.6, 0.25, 0.005); osc('sine', 110, t, 0.1, 0.2); },
+  tir: t => osc('sine', 90, t, 0.1, 0.3),
+  fete: t => [523, 659, 784, 1047].forEach((f, i) => osc('triangle', f, t + i * 0.11, 0.25, 0.08))
+};
+function son(nom, opt) {
+  const c = sonPret(); if (!c || !SONS[nom]) return;
+  try { SONS[nom](c.currentTime + 0.01, opt); } catch (e) { }
+}
+// L'ambiance de la salle pendant le match : un brouhaha qui respire
+function ambianceSalle(on) {
+  const c = on ? sonPret() : SON.ctx;
+  if (!c) return;
+  if (on && !SON.ambiance) {
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+    s.buffer = SON.bruit; s.loop = true; f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.4;
+    g.gain.value = 0.0001; g.gain.exponentialRampToValueAtTime(0.06, c.currentTime + 1.5);
+    l.frequency.value = 0.15; lg.gain.value = 0.02; l.connect(lg); lg.connect(g.gain);
+    s.connect(f); f.connect(g); g.connect(SON.maitre); s.start(); l.start();
+    SON.ambiance = { s, g, l };
+  } else if (!on && SON.ambiance) {
+    const a = SON.ambiance; SON.ambiance = null;
+    try { a.g.gain.cancelScheduledValues(c.currentTime); a.g.gain.setValueAtTime(a.g.gain.value || 0.05, c.currentTime); a.g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.8); a.s.stop(c.currentTime + 0.9); a.l.stop(c.currentTime + 0.9); } catch (e) { }
+  }
+}
+function basculerSon() {
+  SON.actif = !SON.actif; smEcrire('son', SON.actif);
+  if (!SON.actif) { ambianceSalle(false); if (SON.ctx) SON.ctx.suspend(); } else { sonPret(); son('clic'); }
+  document.querySelectorAll('.bt-son').forEach(b => { b.textContent = SON.actif ? '🔊' : '🔇'; b.setAttribute('aria-label', SON.actif ? 'Couper le son' : 'Mettre le son'); });
+}
+const boutonSon = cls => `<button type="button" class="bt-son ${cls || ''}" aria-label="${SON.actif ? 'Couper le son' : 'Mettre le son'}">${SON.actif ? '🔊' : '🔇'}</button>`;
+document.addEventListener('click', e => {
+  if (e.target.closest('.bt-son')) { basculerSon(); return; }
+  if (e.target.closest('button:not([data-c]):not(#tf-go)')) son('clic'); // un tic discret sur les boutons, pas sur ceux des temps forts
+});
+
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v24';
+const VERSION_SM = 'v25';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
-    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">${(() => { const q = chargerPartie(); return q ? `Saison ${q.saison} · ${nomDivision(q)}` : 'Saison 1 · Honneur'; })()}</span></header>
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span>${boutonSon('bandeau-son')}<span class="saison">${(() => { const q = chargerPartie(); return q ? `Saison ${q.saison} · ${nomDivision(q)}` : 'Saison 1 · Honneur'; })()}</span></header>
     <div class="liseré"></div>
     <main class="accueil">
       <img src="icone.svg" alt="">
@@ -2348,7 +2434,7 @@ async function tirer(geste, qTir, raisonEchec) {
     if (t > 0.55 && TF.gardien.type !== 'etoile') { TF.gbPose = but ? 'garde' : 'etoile'; TF.gbOuv = t; }
   });
   TF.balle = null;
-  if (but) { const pf = proj(cible.x, 0, cible.h); TF.filet = pf; TF.score[0]++; document.querySelector('.pts').innerHTML = `<b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}`; smVibrer(); }
+  if (but) { const pf = proj(cible.x, 0, cible.h); TF.filet = pf; TF.score[0]++; document.querySelector('.pts').innerHTML = `<b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}`; smVibrer(); son('filet'); son('but'); }
   await animer(450, t => { TF.flash = but ? 0.25 * (1 - t) : 0; });
   TF.filet = null;
   const lecture = { lob: 'Il sortait vite en ouvrant les bras : le lob passait par-dessus.', fort: 'Il restait sur sa ligne : il fallait frapper fort et près du poteau.', roucoulette: 'Il se jetait en étoile : la roucoulette le contournait.' }[TF.gardien.bon];
@@ -2489,8 +2575,8 @@ async function tirAuBut(dep, cible, but, duree) {
     TF.balleM = { x: dep.x + (arrivee.x - dep.x) * t, z: dep.z + (arrivee.z - dep.z) * t, h: dep.h + (arrivee.h - dep.h) * t + (cible.lob ? Math.sin(t * Math.PI) * 1.3 : 0) };
     const k = Math.max(0, Math.min(1, (t - 0.25) / 0.55)); if (k > 0) { gk.x = gx0 + (plonge - gx0) * k; gk.pose = 'etoile'; gk.ouv = k; gk.h = haut * Math.sin(k * Math.PI / 2); }
   });
-  if (but) { TF.filet = proj(cible.x, 0, cible.h); TF.score[0]++; majScoreTF(); smVibrer(); }
-  else await animer(320, t => { TF.balleM = { x: arrivee.x + (arrivee.x < 0 ? -2 : 2) * t, z: arrivee.z + 2.5 * t, h: arrivee.h + Math.sin(t * Math.PI) * 0.6 }; });
+  if (but) { TF.filet = proj(cible.x, 0, cible.h); TF.score[0]++; majScoreTF(); smVibrer(); son('filet'); son('but'); }
+  else { son('arret'); } if (!but) await animer(320, t => { TF.balleM = { x: arrivee.x + (arrivee.x < 0 ? -2 : 2) * t, z: arrivee.z + 2.5 * t, h: arrivee.h + Math.sin(t * Math.PI) * 0.6 }; });
   TF.balleM = null;
   await animer(450, t => { TF.flash = but ? 0.25 * (1 - t) : 0; });
   TF.filet = null; TF.flash = 0;
@@ -2503,8 +2589,8 @@ async function tirVersGB(dep, cible, arret, dir) {
     TF.balleM = { x: dep.x + (cible.x - dep.x) * t, z: dep.z + (z1 - dep.z) * t, h: dep.h + (cible.h - dep.h) * t + (cible.lob ? Math.sin(t * Math.PI) * 1.2 : 0) };
     const k = Math.min(1, t * 1.6); TF.gants = { x: g0.x + (g1.x - g0.x) * k, y: g0.y + (g1.y - g0.y) * k, e: g0.e + (g1.e - g0.e) * k };
   });
-  if (arret) { smVibrer(); await animer(380, t => { TF.balleM = { x: cible.x + (cible.x < 0 ? -1 : 1) * 3 * t, z: z1 + 4 * t, h: cible.h + Math.sin(t * Math.PI) }; }); }
-  else { TF.score[1]++; majScoreTF(); await animer(300, t => { TF.balleM = { x: cible.x, z: z1 - 1.2 * t, h: cible.h }; }); }
+  if (arret) { smVibrer(); son('arret'); await animer(380, t => { TF.balleM = { x: cible.x + (cible.x < 0 ? -1 : 1) * 3 * t, z: z1 + 4 * t, h: cible.h + Math.sin(t * Math.PI) }; }); }
+  else { TF.score[1]++; majScoreTF(); son('filet'); son('butContre'); await animer(300, t => { TF.balleM = { x: cible.x, z: z1 - 1.2 * t, h: cible.h }; }); }
   TF.balleM = null;
   await animer(350, t => { TF.flash = arret ? 0.2 * (1 - t) : 0; });
   TF.flash = 0;
@@ -2848,7 +2934,7 @@ function rendreMatch() {
         <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
       <div class="dyn" aria-label="Dynamique du match"><span class="dyn-eq" id="dyn-rioz">RIOZ</span><div class="dyn-barre"><i id="dyn"></i></div><span class="dyn-eq" id="dyn-adv">${esc(d.ext.court)}</span></div>
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
-        <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button></div>
+        <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button>${boutonSon('vit')}</div>
     </header>
     <main class="fil-zone" id="fil-zone"><div id="alerte"></div><p class="en-pause" id="en-pause">Match en pause · touche pour reprendre</p><ol class="fil" id="fil"></ol><div id="tableau-j" hidden></div></main>
     <nav class="banc" id="banc"></nav>`;
@@ -2900,6 +2986,11 @@ function majTableau() {
 function majFil() {
   const d = M.d, ol = document.getElementById('fil'); if (!ol) return;
   const neufs = d.fil.slice(M.vus);
+  if (M.vus) { // le son de l'action la plus marquante du lot
+    const a = n => neufs.some(n);
+    if (a(l => l.ic === 'but' && l.eq === 0)) son('but'); else if (a(l => l.ic === 'but' && l.eq === 1)) son('butContre');
+    else if (a(l => l.ic === 'arret' && l.ton === 'pour')) son('arret'); else if (a(l => l.ic === 'excl')) son('sifflet');
+  }
   for (const l of neufs) {
     const camp = l.eq === 0 ? 'rioz' : l.eq === 1 ? 'adv' : 'match';
     const li = document.createElement('li'); li.className = `ev ${camp} ${l.ton}${l.fort ? ' fort' : ''}${M.vus ? ' neuf' : ''} ic-${l.ic}`;
@@ -2947,6 +3038,7 @@ function carteConseil(lignes, conseil) {
 async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
+  if (d.t === 0) son('sifflet'); ambianceSalle(true);
   while (!d.fini) {
     if (M.pause || M.arret || M.tutoPause || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
@@ -2955,7 +3047,7 @@ async function boucleMatch() {
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }
-  M.boucle = false;
+  M.boucle = false; ambianceSalle(false); son('sirene');
   await dormir(1200 / TFX);
   if (M.d === d) (M.fin || afficherGazette)(d);
 }
@@ -3022,6 +3114,7 @@ function ecranSituation(a) {
   if (M.fin) guider('situation', false);
 }
 function ecranMiTemps() {
+  son('sifflet', true);
   const d = M.d, moi = d.dom.joueurs.find(j => j.moi), s = d.stats[moi.id] || { arrets: 0 }, enc = d.encaisses[moi.id] || 0;
   const tirs = j => d.dom.joueurs.reduce((n, x) => n + ((d.stats[x.id] || {})[j] || 0), 0), b = meilleurButeur(d, 0), lect = lectureAdverse(d);
   const voile = document.createElement('div'); voile.className = 'voile'; voile.id = 'mi-temps';
@@ -3172,6 +3265,7 @@ function demarrerPartie(nouvelle) {
 
 // ---------- Coquille : bandeau, contenu, barre du bas ----------
 function coquille(onglet, contenu, actions) {
+  ambianceSalle(false); // on quitte le match : la salle se tait
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
     <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : enPresaison(P) ? `Présaison · semaine ${P.journee + 2} sur 2` : `${nomDivision(P)} · saison ${P.saison} · journée ${j} sur ${NB_JOURNEES}`}</span></div>
@@ -3557,6 +3651,7 @@ function ecranClub(vue) {
 
 // Des confettis pour une victoire (une seule fois, rien si l'animation est réduite)
 function confettis() {
+  son('fete');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const z = document.createElement('div'); z.className = 'confettis'; z.setAttribute('aria-hidden', 'true');
   z.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 97) % 100}%;background:${['#FF7A1A', '#FFC93C', '#4DA3FF', '#2FA35E', '#FFFFFF'][i % 5]};animation-delay:${(i % 10) * 60}ms;animation-duration:${1600 + (i % 7) * 180}ms;transform:rotate(${i * 37}deg)"></i>`).join('');

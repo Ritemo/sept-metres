@@ -89,6 +89,7 @@ function ecranClub(vue) {
 
 // Des confettis pour une victoire (une seule fois, rien si l'animation est réduite)
 function confettis() {
+  son('fete');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const z = document.createElement('div'); z.className = 'confettis'; z.setAttribute('aria-hidden', 'true');
   z.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${(i * 97) % 100}%;background:${['#FF7A1A', '#FFC93C', '#4DA3FF', '#2FA35E', '#FFFFFF'][i % 5]};animation-delay:${(i % 10) * 60}ms;animation-duration:${1600 + (i % 7) * 180}ms;transform:rotate(${i * 37}deg)"></i>`).join('');

@@ -253,7 +253,7 @@ async function tirer(geste, qTir, raisonEchec) {
     if (t > 0.55 && TF.gardien.type !== 'etoile') { TF.gbPose = but ? 'garde' : 'etoile'; TF.gbOuv = t; }
   });
   TF.balle = null;
-  if (but) { const pf = proj(cible.x, 0, cible.h); TF.filet = pf; TF.score[0]++; document.querySelector('.pts').innerHTML = `<b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}`; smVibrer(); }
+  if (but) { const pf = proj(cible.x, 0, cible.h); TF.filet = pf; TF.score[0]++; document.querySelector('.pts').innerHTML = `<b class="dom">${TF.score[0]}</b><i>·</i>${TF.score[1]}`; smVibrer(); son('filet'); son('but'); }
   await animer(450, t => { TF.flash = but ? 0.25 * (1 - t) : 0; });
   TF.filet = null;
   const lecture = { lob: 'Il sortait vite en ouvrant les bras : le lob passait par-dessus.', fort: 'Il restait sur sa ligne : il fallait frapper fort et près du poteau.', roucoulette: 'Il se jetait en étoile : la roucoulette le contournait.' }[TF.gardien.bon];

@@ -595,3 +595,6 @@ body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%
 .dyn-eq { font: 700 11px var(--titre); letter-spacing: 0.06em; color: #5A6B80; min-width: 0; white-space: nowrap; transition: color 300ms; }
 #dyn-rioz.fort { color: var(--led); } #dyn-adv.fort { color: #C9D4E2; }
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* Bouton du son : dans la barre du match (même forme que pause et vitesse) et sur l'accueil */
+.bt-son { cursor: pointer; }
+.bt-son.bandeau-son { background: none; border: 0; color: inherit; font-size: 18px; min-width: 44px; min-height: 36px; line-height: 1; padding: 0; }

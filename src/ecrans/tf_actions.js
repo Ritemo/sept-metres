@@ -119,8 +119,8 @@ async function tirAuBut(dep, cible, but, duree) {
     TF.balleM = { x: dep.x + (arrivee.x - dep.x) * t, z: dep.z + (arrivee.z - dep.z) * t, h: dep.h + (arrivee.h - dep.h) * t + (cible.lob ? Math.sin(t * Math.PI) * 1.3 : 0) };
     const k = Math.max(0, Math.min(1, (t - 0.25) / 0.55)); if (k > 0) { gk.x = gx0 + (plonge - gx0) * k; gk.pose = 'etoile'; gk.ouv = k; gk.h = haut * Math.sin(k * Math.PI / 2); }
   });
-  if (but) { TF.filet = proj(cible.x, 0, cible.h); TF.score[0]++; majScoreTF(); smVibrer(); }
-  else await animer(320, t => { TF.balleM = { x: arrivee.x + (arrivee.x < 0 ? -2 : 2) * t, z: arrivee.z + 2.5 * t, h: arrivee.h + Math.sin(t * Math.PI) * 0.6 }; });
+  if (but) { TF.filet = proj(cible.x, 0, cible.h); TF.score[0]++; majScoreTF(); smVibrer(); son('filet'); son('but'); }
+  else { son('arret'); } if (!but) await animer(320, t => { TF.balleM = { x: arrivee.x + (arrivee.x < 0 ? -2 : 2) * t, z: arrivee.z + 2.5 * t, h: arrivee.h + Math.sin(t * Math.PI) * 0.6 }; });
   TF.balleM = null;
   await animer(450, t => { TF.flash = but ? 0.25 * (1 - t) : 0; });
   TF.filet = null; TF.flash = 0;
@@ -133,8 +133,8 @@ async function tirVersGB(dep, cible, arret, dir) {
     TF.balleM = { x: dep.x + (cible.x - dep.x) * t, z: dep.z + (z1 - dep.z) * t, h: dep.h + (cible.h - dep.h) * t + (cible.lob ? Math.sin(t * Math.PI) * 1.2 : 0) };
     const k = Math.min(1, t * 1.6); TF.gants = { x: g0.x + (g1.x - g0.x) * k, y: g0.y + (g1.y - g0.y) * k, e: g0.e + (g1.e - g0.e) * k };
   });
-  if (arret) { smVibrer(); await animer(380, t => { TF.balleM = { x: cible.x + (cible.x < 0 ? -1 : 1) * 3 * t, z: z1 + 4 * t, h: cible.h + Math.sin(t * Math.PI) }; }); }
-  else { TF.score[1]++; majScoreTF(); await animer(300, t => { TF.balleM = { x: cible.x, z: z1 - 1.2 * t, h: cible.h }; }); }
+  if (arret) { smVibrer(); son('arret'); await animer(380, t => { TF.balleM = { x: cible.x + (cible.x < 0 ? -1 : 1) * 3 * t, z: z1 + 4 * t, h: cible.h + Math.sin(t * Math.PI) }; }); }
+  else { TF.score[1]++; majScoreTF(); son('filet'); son('butContre'); await animer(300, t => { TF.balleM = { x: cible.x, z: z1 - 1.2 * t, h: cible.h }; }); }
   TF.balleM = null;
   await animer(350, t => { TF.flash = arret ? 0.2 * (1 - t) : 0; });
   TF.flash = 0;
