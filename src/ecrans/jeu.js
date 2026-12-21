@@ -10,6 +10,18 @@ const ICONES_NAV = {
   classement: '<path d="M5 20V10M12 20V4M19 20v-7"/>', club: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>', moi: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'
 };
 function sauver() { sauverPartie(P); }
+// Zones du classement : montée, barrage, descente selon la division
+function zoneClassement(i, n) {
+  const k = DIV_ORDRE.indexOf(divisionDe(P)), haut = k < DIV_ORDRE.length - 1, bas = k > 0;
+  return haut && i === 0 ? ' montee' : haut && i === 1 ? ' barrage' : bas && i === n - 1 ? ' descente' : bas && i === n - 2 ? ' barrage' : '';
+}
+function legendeClassement() {
+  const k = DIV_ORDRE.indexOf(divisionDe(P)), l = [];
+  if (k < DIV_ORDRE.length - 1) l.push(`<i class="leg montee"></i> montée en ${NOMS_DIV[DIV_ORDRE[k + 1]]}`);
+  if (k < DIV_ORDRE.length - 1 || k > 0) l.push('<i class="leg barrage"></i> barrage');
+  if (k > 0) l.push(`<i class="leg descente"></i> descente en ${NOMS_DIV[DIV_ORDRE[k - 1]]}`);
+  return l.join(' · ');
+}
 // Logos des clubs (repris de l'appli de stats de Mathieu, logos/<club>.png)
 const blason = (id, taille) => POULE_HON.clubs.some(c => c.id === id) ? `<img class="logo-club" src="logos/${id}.png" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async">`
   : `<span class="logo-club logo-mono" style="width:${taille}px;height:${taille}px;font-size:${Math.round(taille * 0.36)}px" aria-hidden="true">${esc(((clubParId(id, P) || {}).court || '?').replace(/[^A-ZÀ-Ý]/g, '').slice(0, 2))}</span>`;
@@ -34,7 +46,7 @@ function demarrerPartie(nouvelle) {
 function coquille(onglet, contenu, actions) {
   const r = rangRioz(P), j = Math.min(P.journee, NB_JOURNEES), alerte = P.moi.points || P.moi.talentAChoisir;
   app().innerHTML = `
-    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : enPresaison(P) ? `Présaison · semaine ${P.journee + 2} sur 2` : `Honneur, poule A · journée ${j} sur ${NB_JOURNEES}`}</span></div>
+    <header class="bandeau-club">${blason('rioz', 34)}<div class="bc-nom"><b>PAYS RIOLAIS HB</b><span>${P.coupe && P.coupe.semaine && !P.finie && tourCoupe(P) ? `Coupe de France régionale · ${esc(tourCoupe(P).nom)}` : enPresaison(P) ? `Présaison · semaine ${P.journee + 2} sur 2` : `${nomDivision(P)} · saison ${P.saison} · journée ${j} sur ${NB_JOURNEES}`}</span></div>
       <div class="bc-rang"><b>${P.classement.rioz.J ? r + (r === 1 ? 'er' : 'e') : '-'}</b><span>${euros(P.club.budget)}</span></div></header>
     <div class="liseré-rayé"></div>
     <main class="jeu" id="jeu">${contenu}</main>
@@ -68,7 +80,7 @@ function ecranSemaine() {
     <section class="affiche-match">
       <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
       <p class="surtitre">${mj.coupe ? `<span class="tag-coupe">COUPE DE FRANCE</span> ${esc(mj.tour.nom.toUpperCase())}` : mj.amical ? '<span class="tag-coupe amical">MATCH AMICAL</span>' : `J${mj.j}`} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${esc(lieuMatch(mj).toUpperCase())}</p>
-      <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue && !mj.coupe ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.neutre ? 'contre' : mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${mj.coupe ? `<span>${esc(r.region === 'Bourgogne-Franche-Comté' || !r.region ? (r.rang ? 'Honneur' : 'BFC') : r.region)}</span>` : joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
+      <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue && !mj.coupe ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.neutre ? 'contre' : mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${mj.coupe ? `<span>${esc(r.region === 'Bourgogne-Franche-Comté' || !r.region ? (r.rang ? nomDivision(P) : 'BFC') : r.region)}</span>` : joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
       <p class="am-danger">Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match</p>
       ${mj.amical ? '<p class="am-danger">Match de préparation : il ne compte pas au classement.</p>' : mj.coupe ? `<p class="am-danger">${P.coupe.enchainer ? 'Deuxième match de la journée. ' : ''}Match sec : en cas d’égalité, tirs au but.</p>` : `<p class="chances"><b>${chances} %</b> de chances de finir premier</p>`}</section>
     ${club}${seance}
@@ -260,8 +272,8 @@ function ecranClassement(vue) {
   const cl = classementTrie(P), j = P.classement.rioz.J;
   let corps = '';
   if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
-    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${i === 0 ? ' montee' : i >= cl.length - 2 ? ' descente' : ''}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 24)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
-    <p class="aide-compo"><i class="leg montee"></i> montée en Excellence · <i class="leg descente"></i> descente</p>
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${zoneClassement(i, cl.length)}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 24)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <p class="aide-compo">${legendeClassement()}</p>
     ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
   if (vue === 'resultats') {
     const jj = Math.max(1, P.journee - (P.jour === 5 || P.finie ? 0 : 1)), l = P.resultats.filter(r => r.j === Math.min(jj, NB_JOURNEES));
@@ -282,7 +294,7 @@ function ecranClassement(vue) {
     const reste = !c.elimine && !c.gagnee ? TOURS_COUPE.slice(c.tour + 1).map(t => `<div class="res coupe-l avenir"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">${t.etape ? esc(t.etape) : 'tirage à venir'}</span><b>${esc(dateCourte(t.date))}</b></div>`).join('') : '';
     corps = `<p class="texte">${c.gagnee ? '<b>Rioz a gagné la Coupe de France régionale.</b>' : c.elimine ? 'Rioz est éliminé.' : 'Matchs secs : en cas d’égalité, tirs au but. Aux finales de secteur et de zone, deux matchs le même jour.'}</p>${faits}${prochain}${reste}`;
   }
-  coquille('classement', `<p class="surtitre">${vue === 'coupe' ? 'COUPE DE FRANCE RÉGIONALE' : `HONNEUR · POULE A · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}`}</p>
+  coquille('classement', `<p class="surtitre">${vue === 'coupe' ? 'COUPE DE FRANCE RÉGIONALE' : `${nomDivision(P).toUpperCase()} · SAISON ${P.saison} · ${j ? `J${j} SUR ${NB_JOURNEES}` : 'AVANT LA SAISON'}`}</p>
     <div class="seg" id="cl-vue">${[['classement', 'Classement'], ['resultats', 'Résultats'], ['buteurs', 'Buteurs'], ['coupe', 'Coupe']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
   document.querySelectorAll('#cl-vue button').forEach(b => b.onclick = () => ecranClassement(b.dataset.v));
   guider('classement');
@@ -310,12 +322,18 @@ function ecranMoi() {
 
 // ---------- Fin de saison ----------
 function ecranFinSaison() {
-  const r = rangRioz(P), c = P.classement.rioz;
-  coquille('semaine', `<section class="carte fin-saison"><p class="surtitre">FIN DE LA SAISON 1</p><h2 class="titre-ecran">${r === 1 ? 'Champion ! Rioz monte en Excellence' : `Rioz termine ${r}e`}</h2>
-    <p class="texte">${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points. ${r === 1 ? 'Le gymnase n’a jamais été aussi bruyant.' : 'Le bureau compte sur toi pour la saison prochaine.'}</p>
-    ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget final : ${euros(P.club.budget)}.</p>` : ''}
-    <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p>
-    <p class="texte">La suite de la carrière (montée, nouvelle poule, recrutement) arrive dans une prochaine étape.</p></section>`,
-    '<button class="btn principal" type="button" id="recommencer">Recommencer une saison</button>');
+  const f = P.finSaison || (P.finSaison = finDeSaison(P)), c = P.classement.rioz, r = f.rang, monte = /^monte/.test(f.issue), bonne = monte || f.issue === 'maintien-barrage';
+  const barrage = f.barrage ? `<section class="carte"><p class="surtitre">BARRAGE ${f.barrage.monte ? 'D’ACCESSION' : 'DE MAINTIEN'} · ${esc(clubPoule(f.barrage.adv).court)}</p>
+      <p class="texte">Aller à Rioz : <b>${f.barrage.aller[0]}-${f.barrage.aller[1]}</b>. Retour : <b>${f.barrage.retour[0]}-${f.barrage.retour[1]}</b>. Total ${f.barrage.pour}-${f.barrage.contre}, ${f.barrage.gagne ? 'Rioz passe' : 'Rioz s’incline'}.</p></section>` : '';
+  const salle = f.issue === 'refus' ? `<section class="carte"><p class="surtitre">LA FÉDÉRATION</p><p class="texte">Pour jouer en ${NOMS_DIV[DIV_ORDRE[DIV_ORDRE.indexOf(f.div) + 1]]}, il manque : ${f.salle.manque.map(m => `${m.nom} niveau ${m.requis} (tu es au niveau ${m.actuel})`).join(', ')}. La place revient au suivant du classement.</p></section>` : '';
+  coquille('semaine', `<section class="carte fin-saison ${bonne ? 'fete' : ''}"><p class="surtitre">FIN DE LA SAISON ${P.saison} · ${NOMS_DIV[f.div].toUpperCase()}</p><h2 class="titre-ecran">${esc(TEXTES_ISSUE[f.issue](f))}</h2>
+    <p class="texte">${r}${r === 1 ? 'er' : 'e'} sur 12 : ${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points.</p>
+    ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget : ${euros(P.club.budget)}.</p>` : ''}
+    <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p></section>
+    ${barrage}${salle}
+    <section class="carte"><p class="surtitre">LA SAISON PROCHAINE</p><p class="texte">Rioz jouera en <b>${NOMS_DIV[f.divSuivante]}</b>. ${f.divSuivante !== 'hon' ? 'Nouvelle poule, nouveaux adversaires : les vrais clubs de la division.' : ''} L’effectif et le club te suivent.</p></section>`,
+    `<button class="btn principal" type="button" id="saison-suivante">Saison ${P.saison + 1}</button><button class="btn lien petit" type="button" id="recommencer">Recommencer une carrière</button>`);
+  if (bonne) confettis();
+  document.getElementById('saison-suivante').onclick = () => { nouvelleSaison(P); sauver(); ecranSemaine(); };
   document.getElementById('recommencer').onclick = () => demarrerPartie(true);
 }

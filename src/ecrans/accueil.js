@@ -3,7 +3,7 @@ const VERSION_SM = '__VERSION__';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
-    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Saison 1 · Honneur</span></header>
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">${(() => { const q = chargerPartie(); return q ? `Saison ${q.saison} · ${nomDivision(q)}` : 'Saison 1 · Honneur'; })()}</span></header>
     <div class="liseré"></div>
     <main class="accueil">
       <img src="icone.svg" alt="">

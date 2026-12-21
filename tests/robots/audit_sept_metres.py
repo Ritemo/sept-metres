@@ -184,6 +184,14 @@ with sync_playwright() as p:
         total += regarde('coupe_bilan_enchainer'); pg.click('#suite'); pg.wait_for_timeout(300)
         if not pg.query_selector('.tag-coupe'): pg.click('[data-nav="semaine"]')  # une montée de niveau passe d'abord par Moi
         pg.wait_for_selector('.tag-coupe'); total += regarde('coupe_deuxieme_match')
+        # Carrière : fin de saison avec barrage, puis saison 2 en Excellence et son classement
+        pg.evaluate("()=>{ let g = 0; while (!P.finie && g++ < 400) { if (P.jour === 4) appliquerMatch(P, simulerMatchRioz(P)); jourSuivant(P); } P.club.installations.tribune = 1; const ids = classementTrie(P).map(c => c.id).filter(i => i !== 'rioz'); ids.splice(1, 0, 'rioz'); ids.forEach((id, k) => P.classement[id].Pts = 99 - k); P.finSaison = finDeSaison(P); sauver(); ecranSemaine(); }")
+        pg.wait_for_selector('#saison-suivante'); total += regarde('fin_saison_barrage')
+        pg.evaluate("()=>{ P.finSaison = Object.assign(finDeSaison(P), { issue: 'monte', divSuivante: 'exc', barrage: null }); ecranSemaine(); }"); pg.wait_for_selector('#saison-suivante'); total += regarde('fin_saison_montee')
+        pg.click('#saison-suivante'); pg.wait_for_timeout(300)
+        ok_s2 = pg.evaluate("()=>P.saison === 2 && P.division === 'exc' && document.querySelector('.bc-nom span').textContent.includes('Excellence') === false && document.body.textContent.includes('Présaison')")
+        print('saison 2 en Excellence', 'ok' if ok_s2 else 'BLOQUÉ'); total += 0 if ok_s2 else 1; total += regarde('saison2_semaine')
+        pg.evaluate("()=>{ while (P.journee < 2) { if (P.jour === 4) appliquerMatch(P, simulerMatchRioz(P)); jourSuivant(P); } ecranClassement(); }"); pg.wait_for_timeout(200); total += regarde('saison2_classement')
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)

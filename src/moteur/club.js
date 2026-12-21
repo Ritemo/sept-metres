@@ -93,9 +93,10 @@ function nouvellePartie(graine) {
     v: 2, graine: graine >>> 0, saison: 1, journee: -1, jour: 0, joueurs, // journées −1 et 0 : les deux semaines de présaison
     moi: { niveau: 1, xp: 0, points: 0, talents: [], talentAChoisir: null, attrs: { reflexes: b + 2, placement: b, sorties: b - 4, mental: b + 1, sept: b - 2, relance: b } },
     compo: { titulaires: {}, systeme: '6-0', consigne: 'equilibre' },
-    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub()
+    classement: {}, resultats: [], buteurs: {}, seances: [], derniereSeance: null, dernierMatch: null, finie: false, club: nouveauClub(),
+    division: 'hon', poule: pouleInitiale(), palmares: []
   };
-  for (const c of POULE_HON.clubs) p.classement[c.id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
+  for (const id of p.poule.clubs) p.classement[id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
   compoParDefaut(p); nouvelleCoupe(p);
   reglerSemaine(p); // avant la saison : cotisations des licenciés et subvention de la mairie
   return p;
@@ -144,21 +145,20 @@ function equipeRiozMatch(p) {
 // Les adversaires ont aussi bossé l'été et progressent pendant la saison : Rioz n'est pas favori d'office
 const renfortPoule = j => 4 + 3 * Math.max(0, Math.min(NB_JOURNEES, j || 0)) / NB_JOURNEES;
 function equipeClub(id, j) {
-  const r = Math.round(renfortPoule(j)), c = POULE_HON.clubs.find(x => x.id === id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+  const r = Math.round(renfortPoule(j)), c = clubDonnees(id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
   const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
   tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att + r, def: s.def + r, titulaire: i < 6 }));
   gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def + r, titulaire: i === 0 }));
   if (!gbs.length) joueurs.push({ id: id + 'g0', nom: 'Gardien', num: 1, poste: 'GB', att: 30, def: c.niveau, titulaire: true });
   return { id, nom: c.ville, court: c.court, niveau: c.niveau, joueurs };
 }
-const clubPoule = id => POULE_HON.clubs.find(c => c.id === id);
+const clubPoule = id => clubDonnees(id);
 // Présaison : deux matchs amicaux à Rioz, qui ne comptent pas au classement
-const AMICAUX = { '-1': { date: '2026-08-29', adv: 'ponta' }, '0': { date: '2026-09-05', adv: 'franois' } }; // deux clubs du milieu de tableau
 const enPresaison = p => p.journee <= 0;
 function matchDeLaJournee(p, j) {
   j = j == null ? p.journee : j;
-  if (j <= 0) { const a = AMICAUX[j]; return a ? { j, date: a.date, domicile: true, adv: a.adv, club: clubPoule(a.adv), amical: true } : null; }
-  const m = POULE_HON.calendrier.find(x => x[0] === j && (x[2] === 'rioz' || x[3] === 'rioz'));
+  if (j <= 0) { const a = amicauxDe(p)[j]; return a ? { j, date: a.date, domicile: true, adv: a.adv, club: clubPoule(a.adv), amical: true } : null; }
+  const m = p.poule.calendrier.find(x => x[0] === j && (x[2] === 'rioz' || x[3] === 'rioz'));
   if (!m) return null;
   const domicile = m[2] === 'rioz', adv = domicile ? m[3] : m[2];
   return { j, date: m[1], domicile, adv, club: clubPoule(adv) };
@@ -190,7 +190,7 @@ function classementTrie(p) {
 }
 const rangRioz = p => classementTrie(p).findIndex(c => c.id === 'rioz') + 1;
 function simulerAutresMatchs(p, j) {
-  POULE_HON.calendrier.filter(x => x[0] === j && x[2] !== 'rioz' && x[3] !== 'rioz').forEach((x, k) => {
+  p.poule.calendrier.filter(x => x[0] === j && x[2] !== 'rioz' && x[3] !== 'rioz').forEach((x, k) => {
     const dom = equipeClub(x[2]), ext = equipeClub(x[3]), m = simulerMatch(dom, ext, (p.graine + p.saison * 7919 + j * 101 + k) >>> 0);
     enregistrerResultat(p, j, x[2], x[3], m.score[0], m.score[1]);
     for (const [i, eq] of [[0, dom], [1, ext]]) for (const jo of eq.joueurs) {
@@ -202,7 +202,7 @@ function simulerAutresMatchs(p, j) {
 }
 // Chances de finir premier : la fin de saison simulée 300 fois avec les niveaux et la forme du moment
 function chancesTitre(p) {
-  const restants = POULE_HON.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau + renfortPoule(p.journee) * 0.5; // calé sur les victoires simulées par le moteur de match
+  const restants = p.poule.calendrier.filter(x => x[0] >= Math.max(1, p.journee)), niv = id => id === 'rioz' ? 60 + bonusEquipe(p) : clubPoule(id).niveau + renfortPoule(p.journee) * 0.5; // calé sur les victoires simulées par le moteur de match
   const alea = smAlea(p.graine + p.journee * 13); let premier = 0;
   for (let n = 0; n < 300; n++) {
     const pts = {}; for (const id in p.classement) pts[id] = p.classement[id].Pts + (p.classement[id].BP - p.classement[id].BC) / 1000;
@@ -296,7 +296,7 @@ function jourSuivant(p) {
   p.jour = 0; p.derniereSeance = null;
   if (p.coupe && p.coupe.semaine) p.coupe.semaine = false; else p.journee++;
   if (p.coupe && coupeAvant(p)) { p.coupe.semaine = true; reglerSemaine(p); } // un week-end de Coupe de France avant la prochaine journée
-  else if (p.journee > NB_JOURNEES) { p.finie = true; p.bilanClub = bilanSaisonClub(p); }
+  else if (p.journee > NB_JOURNEES) { p.finie = true; p.bilanClub = bilanSaisonClub(p); p.finSaison = finDeSaison(p); }
   else reglerSemaine(p);
   compoParDefautSiAbsent(p);
 }
@@ -314,7 +314,7 @@ function rapportAdverse(p, id) {
 
 // ---------- Sauvegarde ----------
 const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
+const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); if (!p.poule) { p.division = 'hon'; p.poule = pouleInitiale(); p.palmares = []; } if (p.finie && !p.finSaison) p.finSaison = finDeSaison(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
 // Une partie commencée avant la coupe : Rioz est exempté des tours déjà passés
 function migrerCoupe(p) {
   nouvelleCoupe(p); const mj = p.journee <= NB_JOURNEES ? matchDeLaJournee(p) : null, ref = mj ? mj.date : '2099-01-01';

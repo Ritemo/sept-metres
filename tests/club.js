@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src'), ordre = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
 const store = {}, ctx = { console, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; } } }; vm.createContext(ctx);
-vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={penalitePoste,jouePoste,POULE_HON,nouvellePartie,matchDeLaJournee,preparerMatch,simulerMatchRioz,appliquerMatch,faireSeance,jourSuivant,classementTrie,rangRioz,chancesTitre,noteGardien,gagnerXpMoi,repartirPoint,choisirTalent,TALENTS,SEANCES,etatJoueur,sauverPartie,chargerPartie,equipeRiozMatch,changerTitulaire,rapportAdverse,attrMoi};', ctx);
+vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={penalitePoste,jouePoste,POULE_HON,nouvellePartie,matchDeLaJournee,preparerMatch,simulerMatchRioz,appliquerMatch,faireSeance,jourSuivant,classementTrie,rangRioz,chancesTitre,noteGardien,gagnerXpMoi,repartirPoint,choisirTalent,TALENTS,SEANCES,etatJoueur,sauverPartie,chargerPartie,equipeRiozMatch,changerTitulaire,rapportAdverse,attrMoi,finDeSaison,nouvelleSaison,salleConforme,calendrierAllerRetour,DIVISIONS_REELLES,classementTrie,clubDonnees,matchDuWeekend,smAlea};', ctx);
 const A = ctx.A;
 let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if (!c) ko++; };
 
@@ -69,5 +69,28 @@ ok(Object.keys(store).every(k => k.startsWith('sept-metres-')), 'clés de stocka
   }
   ok(v / n > 0.38 && v / n < 0.62, `sans rien faire, Rioz gagne ${Math.round(v / n * 100)} % de ses matchs (38 à 62)`);
   ok(titres <= 3, `titres sur 6 saisons sans rien faire : ${titres}`);
+}
+// Carrière : fin de saison, montée, barrage, refus pour salle, descente, saison suivante jouable
+{
+  const finir = q => { while (!q.finie) { for (let k = 0; k < 4; k++) A.jourSuivant(q); A.appliquerMatch(q, A.simulerMatchRioz(q)); A.jourSuivant(q); } return q; };
+  const placer = (q, rang) => { const ids = A.classementTrie(q).map(c => c.id).filter(id => id !== 'rioz'); ids.splice(rang - 1, 0, 'rioz'); ids.forEach((id, k) => { q.classement[id].Pts = 200 - k; }); };
+  const q = finir(A.nouvellePartie(31));
+  ok(!!q.finSaison && q.finSaison.div === 'hon', `fin de saison calculée (${q.finSaison.issue}, ${q.finSaison.rang}e)`);
+  placer(q, 1); q.club.installations.tribune = 1;
+  let f = A.finDeSaison(q); ok(f.issue === 'monte' && f.divSuivante === 'exc', 'le 1er monte en Excellence');
+  q.club.installations.tribune = 0; f = A.finDeSaison(q); ok(f.issue === 'refus' && f.divSuivante === 'hon' && f.salle.manque.length === 1, 'salle pas aux normes : montée refusée');
+  q.club.installations.tribune = 1; placer(q, 2); f = A.finDeSaison(q);
+  ok(f.barrage && /barrage/.test(f.issue) && f.barrage.aller.length === 2 && A.clubDonnees(f.barrage.adv), `le 2e joue un barrage contre ${A.clubDonnees(f.barrage.adv).court} : ${f.barrage.aller.join('-')} puis ${f.barrage.retour.join('-')}`);
+  placer(q, 1); q.finSaison = A.finDeSaison(q); A.nouvelleSaison(q);
+  const cal = q.poule.calendrier, ids = q.poule.clubs;
+  const parClub = id => cal.filter(x => x[2] === id || x[3] === id), dom = id => cal.filter(x => x[2] === id).length;
+  ok(q.division === 'exc' && q.saison === 2 && ids.length === 12 && ids.includes('rioz') && ids.every(id => A.clubDonnees(id)), `saison 2 en Excellence avec 12 vrais clubs (${ids.filter(i => i !== 'rioz').map(i => A.clubDonnees(i).court).slice(0, 4).join(', ')}…)`);
+  ok(ids.every(id => parClub(id).length === 22 && dom(id) === 11) && new Set(cal.map(x => x[0])).size === 22, 'calendrier aller-retour : 22 journées, 11 matchs à domicile par club');
+  ok(q.journee === -1 && !q.finie && q.palmares.length === 1 && q.classement.rioz.J === 0, 'nouvelle saison : présaison, classement remis à zéro, palmarès gardé');
+  finir(q); ok(q.finie && q.classement.rioz.J === 22, `saison 2 jouée jusqu’au bout : Rioz ${A.rangRioz(q)}e en Excellence`);
+  placer(q, 12); f = A.finDeSaison(q); ok(f.issue === 'descend' && f.divSuivante === 'hon', 'le dernier d’Excellence redescend en Honneur');
+  placer(q, 11); f = A.finDeSaison(q); ok(f.barrage && !f.barrage.monte && /barrage/.test(f.issue), `l’avant-dernier joue un barrage de maintien (${f.issue})`);
+  const r = A.nouvellePartie(32); r.division = 'n3'; placer(r, 1); f = A.finDeSaison(r); ok(f.issue === 'reste', 'en Nationale 3, pas de montée');
+  A.sauverPartie(q); const rel = A.chargerPartie(); ok(rel.division === 'exc' && rel.poule.calendrier.length === 132, 'la carrière se sauvegarde et se relit');
 }
 process.exit(ko ? 1 : 0);

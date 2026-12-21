@@ -16,7 +16,7 @@ function afficherAvantMatch() {
   const lect = lectureAdverse(d), danger = champ(ext).slice().sort((x, y) => y.att - x.att)[0];
   const fr = forces(d.dom), fe = forces(ext), barre = v => `<i style="width:${Math.round(Math.min(100, v))}%"></i>`;
   app().innerHTML = `
-    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">Honneur · Samedi 20 h 30</span></header>
+    <header class="bandeau"><span class="club">PAYS RIOLAIS HB</span><span class="saison">${(() => { const q = chargerPartie(); return q ? nomDivision(q) : 'Honneur'; })()} · Samedi 20 h 30</span></header>
     <div class="liseré"></div>
     <main class="ecran-m am">
       <div class="am-affiche"><div><b>RIOZ</b><span>à domicile</span></div><em>contre</em><div><b>${esc(a.court)}</b><span>${esc(a.nom)}</span></div></div>

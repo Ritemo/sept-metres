@@ -1,5 +1,5 @@
 // Changer la version à chaque mise en ligne, sinon les téléphones gardent l'ancien jeu
-const VERSION = 'sept-metres-v22';
+const VERSION = 'sept-metres-v23';
 const FICHIERS = ['./', './index.html', './manifest.json', './icone.svg', ...['rioz', 'doubs', 'gy', 'franois', 'ponta', 'beex', 'gilley', 'danj', 'maiche', 'lure', 'vesoul', 'palente'].map(c => `./logos/${c}.png`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS))); self.skipWaiting(); });
 // Ne supprime que les anciens caches de Sept Mètres : ceux de Carton Plein restent intacts

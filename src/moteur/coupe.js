@@ -38,7 +38,7 @@ const CLUBS_NAT = [
 const tourCoupe = p => p.coupe && TOURS_COUPE[p.coupe.tour];
 // Un club, qu'il soit de la poule ou rencontré en coupe (niveau propre à la partie, fixé au tirage)
 function clubParId(id, p) {
-  const c = POULE_HON.clubs.find(x => x.id === id); if (c) return c;
+  const c = clubDonnees(id); if (c) return c;
   const x = CLUBS_BFC.concat(CLUBS_NAT).find(k => k.id === id); if (!x) return null;
   const niv = p && p.coupe && p.coupe.niveaux ? p.coupe.niveaux[id] : null;
   return Object.assign({}, x, { niveau: niv || 56, joueurs: null });
@@ -56,7 +56,7 @@ function tirerAdversaire(p) {
 }
 // L'équipe du club adverse : les vrais joueurs pour un club de la poule, un effectif fictif sinon
 function equipeCoupe(p, id) {
-  if (POULE_HON.clubs.some(x => x.id === id)) return equipeClub(id);
+  if (clubDonnees(id)) return equipeClub(id);
   const c = clubParId(id, p), eq = genererEquipe(c.ville, c.court, c.niveau, smAlea(p.graine + id.length * 7919 + c.niveau));
   return Object.assign(eq, { id, nom: c.ville });
 }
