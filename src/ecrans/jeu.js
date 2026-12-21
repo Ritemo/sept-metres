@@ -23,8 +23,15 @@ function legendeClassement() {
   return l.join(' · ');
 }
 // Logos des clubs (repris de l'appli de stats de Mathieu, logos/<club>.png)
-const blason = (id, taille) => POULE_HON.clubs.some(c => c.id === id) ? `<img class="logo-club" src="logos/${id}.png" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async">`
-  : `<span class="logo-club logo-mono" style="width:${taille}px;height:${taille}px;font-size:${Math.round(taille * 0.36)}px" aria-hidden="true">${esc(((clubParId(id, P) || {}).court || '?').replace(/[^A-ZÀ-Ý]/g, '').slice(0, 2))}</span>`;
+const LOGOS_FFHB = 'https://media-logos-clubs.ffhandball.fr/64/'; // logos officiels des clubs des autres divisions, mis en cache par le service worker
+const initialesClub = id => ((clubParId(id, P) || {}).court || '?').replace(/[^A-ZÀ-Ý]/g, '').slice(0, 2);
+const monoClub = (id, taille) => `<span class="logo-club logo-mono" style="width:${taille}px;height:${taille}px;font-size:${Math.round(taille * 0.36)}px" aria-hidden="true">${esc(initialesClub(id))}</span>`;
+const blason = (id, taille) => {
+  if (POULE_HON.clubs.some(c => c.id === id)) return `<img class="logo-club" src="logos/${id}.png" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async">`;
+  const c = clubDonnees(id);
+  if (c && c.logo) return `<img class="logo-club" src="${LOGOS_FFHB}${encodeURIComponent(c.logo)}" width="${taille}" height="${taille}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.outerHTML=monoClub('${id}', ${taille})">`;
+  return monoClub(id, taille);
+};
 const nomTour = t => t.nom.charAt(0).toUpperCase() + t.nom.slice(1);
 const lieuMatch = mj => mj.neutre ? 'terrain neutre' : mj.domicile ? 'à Rioz' : 'à ' + mj.club.ville;
 // Radar des 6 attributs de ton gardien

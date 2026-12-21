@@ -34,6 +34,7 @@ def nom_joli(brut, nb_prenoms=1):
     return p, f
 PRENOMS_COMPOSES = {'JEAN', 'PIERRE', 'PAUL'}
 GB_NUMS = {'1', '12', '16', '99', '20', '30', '32', '33', '34', '37', '61', '76', '77', '88', '91', '95', '97', '22'}
+LOGOS = dict(l.split('=', 1) for l in open('outils/ffhb/logos.txt', encoding='utf-8').read().strip().split('\n'))  # fichiers sur media-logos-clubs.ffhandball.fr/64/
 sortie = {}
 for cle, nom_div, libelle, decal in DIVS:
     clubs = []
@@ -59,7 +60,7 @@ for cle, nom_div, libelle, decal in DIVS:
             else: out.append({'prenom': p, 'nom': f, 'm': x['m'], 'att': borne(niveau - 6 + x['b'] / mj * 2.0 + bruit(x['brut'] + 'a', 2), 36 + decal, 80 + decal),
                               'def': borne(niveau + bruit(x['brut'] + 'd', 7), 36 + decal, 80 + decal), 'buts': x['b']})
         if len(gb) == 0: print('pas de gardien repéré :', nomc)
-        clubs.append({'id': cid, 'nom': nomc.title(), 'court': court, 'ville': ville, 'niveau': niveau, 'joueurs': out})
+        clubs.append({'id': cid, 'nom': nomc.title(), 'court': court, 'ville': ville, 'niveau': niveau, 'logo': LOGOS.get(nomc), 'joueurs': out})
     sortie[cle] = {'cle': cle, 'nom': nom_div, 'libelle': libelle, 'saison': '2026-2027', 'clubs': clubs}
     print(nom_div, [(c['court'], c['niveau'], len(c['joueurs'])) for c in clubs])
 js = ('// Poules réelles au-dessus de l\'Honneur, saison 2026-2027 (pages de match FFHandball, relevées le 21 décembre 2026).\n'
