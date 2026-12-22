@@ -689,13 +689,13 @@ h1, h2, .score .pts, .led b { letter-spacing: -0.01em; }
 .affiche { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 6px 12px; border-radius: 18px; background: radial-gradient(90% 120% at 50% 0%, rgba(255,138,42,0.28), transparent 70%); }
 .aff-eq { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; animation: aff-g 520ms var(--ease-out) both; }
 .aff-eq:last-of-type { animation-name: aff-d; }
-.aff-eq b { font: 700 22px var(--titre); letter-spacing: 0.04em; text-align: center; overflow-wrap: anywhere; }
+.aff-eq b { font: 700 20px var(--titre); letter-spacing: 0.04em; text-align: center; overflow-wrap: anywhere; }
 .aff-eq .logo-club { background: #fff; border-radius: 16px; padding: 4px; box-shadow: 0 8px 20px -6px rgba(0,0,0,0.6); }
 .aff-mono { width: 64px; height: 64px; border-radius: 16px; background: #fff; color: var(--noir); display: flex; align-items: center; justify-content: center; font: 700 26px var(--titre); }
 .aff-vs { font: 700 30px var(--titre); color: var(--led); text-shadow: 0 0 16px rgba(255,138,42,0.7); padding: 0 10px; animation: aff-vs 520ms 200ms var(--ease-out) both; }
 .aff-tags { grid-column: 1 / -1; text-align: center; margin: 10px 0 0; }
-@keyframes aff-g { from { opacity: 0; transform: translateX(-24px); } }
-@keyframes aff-d { from { opacity: 0; transform: translateX(24px); } }
+@keyframes aff-g { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes aff-d { from { opacity: 0; transform: translateX(12px); } }
 @keyframes aff-vs { from { opacity: 0; transform: scale(0.95); } }
 .presentation .pres-eqs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .presentation ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
@@ -712,3 +712,25 @@ h1, h2, .score .pts, .led b { letter-spacing: -0.01em; }
 .bandeau-tv p { margin: 0; padding: 10px 12px; font-size: 15px; font-weight: 600; line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .led-eq b.flash, .aff-eq, .aff-vs, .presentation li, .bandeau-tv { animation: none; } .nav-bas button::before { transition: none; } }
 .presentation + .actions { background: #1C3B63; padding-top: 4px; }
+
+/* Corrections de mise en page v28 */
+.cl-tete, .cl-ligne { grid-template-columns: 22px minmax(0, 1fr) 88px 28px 34px; gap: 5px; }
+.cl-club em { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-ligne > span.cl-club { display: flex; align-items: center; gap: 6px; overflow: hidden; }
+.cl-club .logo-club { flex-shrink: 0; }
+.forme { display: flex; gap: 2px; justify-content: flex-start; }
+.coupe-l { grid-template-columns: 5.6em minmax(0, 1fr) auto; }
+.coupe-l .cadv { overflow: hidden; } .coupe-l .cadv > :last-child { min-width: 0; }
+.ell { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coupe-l > b { white-space: nowrap; text-align: right; }
+.surtitre .tag-coupe { margin-right: 4px; vertical-align: 1px; line-height: 1.4; }
+.salle-mini { aspect-ratio: 360 / 112; }
+.affiche-match { padding-bottom: 34px; }
+.cl-club em { white-space: normal; overflow-wrap: normal; text-overflow: clip; line-height: 1.2; }
+@media (max-width: 350px) {
+  .cl-tete, .cl-ligne { grid-template-columns: 20px minmax(0, 1fr) 52px 26px 30px; padding: 7px 8px; }
+  .forme i:nth-last-child(n+4) { display: none; }
+  .cl-ligne { font-size: 13px; }
+}
+.cl-club em, .ell { overflow: visible; white-space: normal; text-overflow: clip; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: normal; line-height: 1.2; }
+.cl-ligne > span.cl-club, .coupe-l .cadv { overflow: visible; }

@@ -84,7 +84,7 @@ function ecranSemaine() {
   }[jour.etape];
   coquille('semaine', `
     <ol class="jours">${jours}</ol>
-    <button type="button" class="salle-mini" id="salle-mini" aria-label="Ouvrir le club">${sceneSalle(P, 150)}</button>
+    <button type="button" class="salle-mini" id="salle-mini" aria-label="Ouvrir le club">${sceneSalle(P, 112)}</button>
     <section class="affiche-match">
       <svg class="am-sol" viewBox="0 0 358 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M104 170 A75 30 0 0 1 254 170" fill="#F07F2E"/><path d="M58 170 A121 46 0 0 1 300 170" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" opacity="0.55"/><path d="M104 170 A75 30 0 0 1 254 170" fill="none" stroke="#fff" stroke-width="2"/><path d="M161 170 H197" stroke="#fff" stroke-width="6"/><path d="M161 170 H197" stroke="#D7262E" stroke-width="6" stroke-dasharray="6 6"/></svg>
       <p class="surtitre">${mj.coupe ? `<span class="tag-coupe">COUPE DE FRANCE</span> ${esc(mj.tour.nom.toUpperCase())}` : mj.amical ? '<span class="tag-coupe amical">MATCH AMICAL</span>' : `J${mj.j}`} · ${esc(JOURS[4].nom.toUpperCase())} ${esc(dateCourte(mj.date).toUpperCase())} · ${esc(lieuMatch(mj).toUpperCase())}</p>
@@ -302,7 +302,7 @@ function ecranClassement(vue) {
   const cl = classementTrie(P), j = P.classement.rioz.J;
   let corps = '';
   if (vue === 'classement') corps = `<div class="tab-cl"><div class="cl-tete"><span></span><span>CLUB</span><span>FORME</span><span>PTS</span><span>DIFF</span></div>${cl.map((c, i) => `
-    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${zoneClassement(i, cl.length)}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 24)}${esc(c.club.ville)}</span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
+    <div class="cl-ligne${c.id === 'rioz' ? ' rioz' : ''}${zoneClassement(i, cl.length)}"><b>${i + 1}</b><span class="cl-club">${blason(c.id, 24)}<em>${esc(c.club.ville)}</em></span><span class="forme">${c.forme.map(f => `<i class="f-${f}">${f}</i>`).join('')}</span><b>${c.Pts}</b><span>${c.BP - c.BC > 0 ? '+' : ''}${c.BP - c.BC}</span></div>`).join('')}</div>
     <p class="aide-compo">${legendeClassement()}</p>
     ${P.finie ? '' : `<section class="carte"><p class="chances"><b>${chancesTitre(P)} %</b> de chances de finir premier</p><p class="texte">Le bureau suit ce chiffre de près : la montée est l’objectif du club.</p></section>`}`;
   if (vue === 'resultats') {
@@ -318,9 +318,9 @@ function ecranClassement(vue) {
     const c = P.coupe, faits = c.parcours.map(x => {
       const t = TOURS_COUPE.find(k => k.id === x.tour);
       if (x.exempt) return `<div class="res coupe-l"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">exempté</span><b></b></div>`;
-      return `<div class="res coupe-l ${x.gagne ? 'gagne' : 'perdu'}"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">${blason(x.adv, 20)}${esc(clubParId(x.adv, P).ville)}</span><b>${x.score[0]} - ${x.score[1]}${x.tab ? `<small> tab ${x.tab[0]}-${x.tab[1]}</small>` : ''}</b></div>`;
+      return `<div class="res coupe-l ${x.gagne ? 'gagne' : 'perdu'}"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">${blason(x.adv, 20)}<em class="ell">${esc(clubParId(x.adv, P).ville)}</em></span><b>${x.score[0]} - ${x.score[1]}${x.tab ? `<small> tab ${x.tab[0]}-${x.tab[1]}</small>` : ''}</b></div>`;
     }).join('');
-    const prochain = !c.elimine && !c.gagnee && tourCoupe(P) ? `<div class="res coupe-l prochain"><span class="ct">${esc(nomTour(tourCoupe(P)))}</span><span class="cadv">${blason(c.adv, 20)}${esc(clubParId(c.adv, P).ville)}</span><b>${esc(dateCourte(tourCoupe(P).date))}</b></div>` : '';
+    const prochain = !c.elimine && !c.gagnee && tourCoupe(P) ? `<div class="res coupe-l prochain"><span class="ct">${esc(nomTour(tourCoupe(P)))}</span><span class="cadv">${blason(c.adv, 20)}<em class="ell">${esc(clubParId(c.adv, P).ville)}</em></span><b>${esc(dateCourte(tourCoupe(P).date))}</b></div>` : '';
     const reste = !c.elimine && !c.gagnee ? TOURS_COUPE.slice(c.tour + 1).map(t => `<div class="res coupe-l avenir"><span class="ct">${esc(nomTour(t))}</span><span class="cadv">${t.etape ? esc(t.etape) : 'tirage à venir'}</span><b>${esc(dateCourte(t.date))}</b></div>`).join('') : '';
     corps = `<p class="texte">${c.gagnee ? '<b>Rioz a gagné la Coupe de France régionale.</b>' : c.elimine ? 'Rioz est éliminé.' : 'Matchs secs : en cas d’égalité, tirs au but. Aux finales de secteur et de zone, deux matchs le même jour.'}</p>${faits}${prochain}${reste}`;
   }
