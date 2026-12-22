@@ -80,9 +80,10 @@ function ajusterDirect(m, p, iAtt, j, placee) {
   p.tir += signe * (m.dyn / 100) * 0.05 + signe * (m.bonusDom ?? 0.01) * (m.domicile === false ? -1 : 1); // avantage du terrain (une salle pleine pousse plus)
   const a = nbExclus(m, iAtt), b = nbExclus(m, 1 - iAtt);
   p.tir += (b - a) * 0.07; p.pertes += (a - b) * 0.02;
-  if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir; }
+  const mt = iAtt === 0 && m.maitrise && m.maitrise[m.consigne] != null ? 0.6 + 0.8 * m.maitrise[m.consigne] / 100 : 1; // un système bien installé à l'entraînement rend la consigne plus efficace
+  if (iAtt === 0) { const c = CONSIGNES[m.consigne]; p.pertes += c.pertes; p.tir += c.tir * (c.tir > 0 ? mt : 1); }
   // en direct, attaquer le point faible (ou buter sur le point fort) de la défense compte davantage : la tactique se voit au score
-  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += 0.06 + (iAtt === 0 ? m.bonusVideo || 0 : 0); if (s.fort.includes(z)) { p.tir -= 0.04; p.pertes += 0.04; } } // zone fermée : ballons perdus et tirs forcés plutôt que des arrêts en série
+  if (placee) { const z = zonePlan(m.choix[iAtt].plan), s = SYSTEMES[m.choix[1 - iAtt].systeme]; if (s.faible.includes(z)) p.tir += (0.06 + (iAtt === 0 ? m.bonusVideo || 0 : 0)) * (iAtt === 0 ? mt : 1); if (s.fort.includes(z)) { p.tir -= 0.04; p.pertes += 0.04; } } // zone fermée : ballons perdus et tirs forcés plutôt que des arrêts en série
   for (const e of effetsActifs(m)) {
     if (e.att !== iAtt) continue;
     if (e.servir && m.parId[e.servir].titulaire && m.alea() < e.part) j = m.parId[e.servir];
@@ -118,6 +119,7 @@ const profilJ = j => j.att >= j.def + 6 ? 'attaquant' : j.def >= j.att + 6 ? 'd�
 const faceA = (systeme, zone) => SYSTEMES[systeme].fort.includes(zone) ? 1 : SYSTEMES[systeme].faible.includes(zone) ? -1 : 0;
 // Le point du staff toutes les 10 minutes : bilan, nouveau plan adverse, conseil
 function pointStaff(m, lignes, ancienSys) {
+  if (m.bancReduit && Math.floor(m.t / 600) % 2) { m.blocButs = [0, 0]; m.blocZones = {}; lignes.push(ligne(m, 'staff', 'neutre', 'Tu es dans le but : sans adjoint sur le banc, pas de point du staff cette fois.', false)); return; }
   const [a, b] = m.blocButs, z = Object.entries(m.blocZones).sort((x, y) => y[1] - x[1])[0];
   let txt = `Le staff, 10 dernières minutes : Rioz ${a}, ${m.ext.nom} ${b}.`;
   if (z && z[1] >= 2) txt += ` Ils ont marqué ${z[1]} fois${ZONE_BUT[z[0]]}.`;

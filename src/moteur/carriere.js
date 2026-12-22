@@ -94,6 +94,7 @@ const TEXTES_ISSUE = {
 function nouvelleSaison(p) {
   const f = p.finSaison || finDeSaison(p);
   (p.palmares = p.palmares || []).push({ saison: p.saison, div: f.div, rang: f.rang, issue: f.issue, coupe: !!(p.coupe && p.coupe.gagnee) });
+  p.bilanVie = finSaisonVie(p, f);
   p.saison++; p.division = f.divSuivante;
   p.poule = composerPoule(p.division, p.saison, p.graine);
   p.classement = {}; for (const id of p.poule.clubs) p.classement[id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
@@ -105,6 +106,6 @@ function nouvelleSaison(p) {
     j.fatigue = 0; j.forme = 60; j.saison = { m: 0, buts: 0, tirs: 0, excl: 0, arrets: 0, notes: [] };
   }
   p.club.objectif = Object.assign({}, OBJECTIFS_DIV[p.division]);
-  nouvelleCoupe(p); compoParDefaut(p); reglerSemaine(p);
+  nouvelleCoupe(p); compoParDefaut(p); reglerSemaine(p); semaineVie(p);
   return p;
 }

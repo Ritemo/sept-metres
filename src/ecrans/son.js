@@ -48,6 +48,7 @@ const SONS = {
   arret: t => { osc('sine', 140, t, 0.12, 0.25); const f = bruitFiltre(t + 0.08, 1.4, 'bandpass', 600, 0.8, 0.3, 0.25); f.frequency.linearRampToValueAtTime(1100, t + 0.9); },
   filet: t => { bruitFiltre(t, 0.3, 'highpass', 2500, 0.6, 0.25, 0.005); osc('sine', 110, t, 0.1, 0.2); },
   tir: t => osc('sine', 90, t, 0.1, 0.3),
+  foule: t => { const f = bruitFiltre(t, 2.4, 'bandpass', 800, 0.6, 0.3, 0.6); f.frequency.linearRampToValueAtTime(1200, t + 1.8); },
   fete: t => [523, 659, 784, 1047].forEach((f, i) => osc('triangle', f, t + i * 0.11, 0.25, 0.08))
 };
 function son(nom, opt) {

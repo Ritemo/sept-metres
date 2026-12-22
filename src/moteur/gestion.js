@@ -8,7 +8,7 @@ const INSTALLATIONS = {
   buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense à la buvette ; plus elle est grande, plus il dépense.', niveaux: [{ panier: 0 }, { cout: 300, panier: 1.2 }, { cout: 900, panier: 2 }, { cout: 2000, panier: 3 }] },
   sono: { nom: 'Sono et animation', effet: 'La salle pousse : avantage du terrain, plus de monde.', niveaux: [{}, { cout: 600 }, { cout: 1600 }] },
   ecole: { nom: 'École de hand', effet: 'Plus de licenciés et une subvention ; des jeunes à faire monter.', niveaux: [{}, { cout: 1000 }, { cout: 2600 }] },
-  tableau: { nom: 'Tableau d’affichage', effet: 'La réputation monte une fois et demie plus vite.', niveaux: [{}, { cout: 2200 }] }
+  tableau: { nom: 'Tableau d’affichage', effet: 'La réputation monte une fois et demie plus vite.', niveaux: [{}, { cout: 2200 }, { cout: 5200 }] }
 };
 const STAFF = {
   adjoint: { nom: 'Entraîneur adjoint', salaire: 60, effet: '+15 % de progrès à chaque séance.' },
@@ -47,7 +47,7 @@ function affluence(p, adv) {
   const c = p.club, rangAdv = adv ? classementTrie(p).findIndex(x => x.id === adv) + 1 : 6, rangR = rangRioz(p);
   const serie = (p.classement.rioz.forme || []).slice(-3).filter(f => f === 'V').length;
   let n = 70 + c.reputation * 2.2 + serie * 12 + (p.classement.rioz.J && rangAdv <= 3 ? 35 : 0) + (p.classement.rioz.J && rangR <= 2 ? 25 : 0);
-  n *= PRIX_PLACES[c.prix].affluence * (1 + 0.06 * niv(p, 'sono')) * (1 + c.licencies / 1000);
+  n *= PRIX_PLACES[c.prix].affluence * (1 + 0.06 * niv(p, 'sono')) * (1 + c.licencies / 1000) * (1 + 0.35 * DIV_ORDRE.indexOf(divisionDe(p))) * (c.supporters ? 1.1 : 1) * (adv && estDerby(adv) ? 1.4 : 1);
   return Math.max(40, Math.min(capacite(p), Math.round(n)));
 }
 // Avantage du terrain : une salle pleine et bruyante pèse sur le match (0,8 à 4 % au tir)
@@ -83,7 +83,10 @@ function reglerSemaine(p) {
   }
   c.sponsors = c.sponsors.filter(s => s.fin > j);
   for (const k in c.staff) if (c.staff[k]) add(`Salaire : ${STAFF[k].nom.toLowerCase()}`, -STAFF[k].salaire);
-  if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -150);
+  const idx = DIV_ORDRE.indexOf(divisionDe(p));
+  if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -Math.round(150 * (1 + 0.5 * idx)));
+  const recrues = p.joueurs.filter(x => x.recrue).length;
+  if (j >= 1 && idx >= 2 && recrues) add(`Défraiements des recrues (${recrues})`, -25 * recrues); // en Prénationale et en N3, les recrues sont défrayées
   const entretien = Object.keys(INSTALLATIONS).reduce((s, k) => s + niv(p, k) * 12, 0);
   if (entretien) add('Entretien des installations', -entretien);
   if (j === 1) { add('Cotisations des licenciés (part du club)', c.licencies * 12); add('Subvention de la mairie', 600 + 300 * niv(p, 'ecole')); }
@@ -109,9 +112,11 @@ function offresSponsors(p) {
 }
 
 // ---------- Décisions du club ----------
+// Le niveau des installations est plafonné par la division : on construit au fil des montées
+const niveauMaxDiv = (p, k) => Math.min(INSTALLATIONS[k].niveaux.length - 1, DIV_ORDRE.indexOf(divisionDe(p)) + 2);
 function ameliorer(p, k) {
   const inst = INSTALLATIONS[k], n = niv(p, k), suiv = inst && inst.niveaux[n + 1];
-  if (!suiv || p.club.budget < suiv.cout) return false;
+  if (!suiv || p.club.budget < suiv.cout || n + 1 > niveauMaxDiv(p, k)) return false;
   p.club.budget -= suiv.cout; p.club.installations[k] = n + 1;
   p.club.evenements.push({ j: p.journee, txt: `${inst.nom} niveau ${n + 1}` });
   if (k === 'tribune' || k === 'tableau') p.club.reputation = Math.min(100, p.club.reputation + 3);

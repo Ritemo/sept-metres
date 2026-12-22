@@ -91,7 +91,7 @@ function ecranSemaine() {
       <div class="am-face"><div>${blason('rioz', 46)}<b>RIOZ</b>${joue && !mj.coupe ? `<span>${rr}${rr === 1 ? 'er' : 'e'}</span>` : ''}</div><em>${mj.neutre ? 'contre' : mj.domicile ? 'reçoit' : 'chez'}</em><div>${blason(mj.adv, 46)}<b>${esc(c.court)}</b>${mj.coupe ? `<span>${esc(r.region === 'Bourgogne-Franche-Comté' || !r.region ? (r.rang ? nomDivision(P) : 'BFC') : r.region)}</span>` : joue ? `<span>${r.rang}${r.rang === 1 ? 'er' : 'e'}</span>` : ''}</div></div>
       <p class="am-danger">Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match</p>
       ${mj.amical ? '<p class="am-danger">Match de préparation : il ne compte pas au classement.</p>' : mj.coupe ? `<p class="am-danger">${P.coupe.enchainer ? 'Deuxième match de la journée. ' : ''}Match sec : en cas d’égalité, tirs au but.</p>` : `<p class="chances"><b>${chances} %</b> de chances de finir premier</p>`}</section>
-    ${club}${seance}
+    ${club}${seance}${cartesVie()}
     <button type="button" class="carte moi-mini" id="vers-moi"><span class="maillot-mini"><b>1</b></span><span class="mm-corps"><span class="surtitre">MON GARDIEN · NIV. ${moi.niveau}${moi.points ? ` · ${pluriel(moi.points, 'point')} à répartir` : ''}${moi.talentAChoisir ? ' · talent à choisir' : ''}</span>
       <span class="ligne-moi"><b>M. Cognard</b><span>note ${noteGardien(P)}</span></span><i class="barre-xp"><i style="width:${Math.round(moi.xp / xpNiveau(moi.niveau) * 100)}%"></i></i><small>${moi.xp} / ${xpNiveau(moi.niveau)} XP</small></span></button>`,
     `<button class="btn principal" type="button" id="cta">${esc(cta[0])}</button>${jour.etape === 'match' && !enPresaison(P) ? '<button class="btn lien" type="button" id="simuler">Simuler le match sans le jouer</button>' : ''}`);
@@ -100,6 +100,7 @@ function ecranSemaine() {
   document.getElementById('salle-mini').onclick = () => ecranClub();
   const vc = document.getElementById('vers-club'); if (vc) vc.onclick = () => ecranClub();
   const sim = document.getElementById('simuler'); if (sim) sim.onclick = () => { appliquerMatch(P, simulerMatchRioz(P)); sauver(); ecranBilan(); };
+  lierCartesVie();
   guider('semaine');
 }
 function messageCoupe(mj) {
@@ -163,11 +164,14 @@ function ecranPrepa() {
     <div class="demi-terrain" aria-label="Composition ${vueCompo === 'attaque' ? 'en attaque' : 'en défense'}">${terrainCompo(vueCompo)}${pions}</div>
     <p class="aide-compo">Touche un joueur pour le changer. Tout le monde peut jouer partout, avec une pénalité hors de son poste. Cercle : en feu, en confiance, fatigué ou en doute.</p>
     <section class="carte"><p class="surtitre">CE QU’ON SAIT D’EUX</p><p class="texte">${r.coupe ? `Club ${r.region === 'Bourgogne-Franche-Comté' ? 'de la région' : 'de la ligue ' + esc(r.region)}, ${r.niveau >= 62 ? 'un cran au-dessus de Rioz sur le papier' : r.niveau >= 58 ? 'du niveau de Rioz' : 'à la portée de Rioz'}. ` : r.rang ? `${r.rang}${r.rang === 1 ? 'er' : 'e'} de la poule. ` : ''}Leur danger : <b>${esc((r.danger.prenom + ' ' + r.danger.nom).trim())}</b>, ${r.parMatch} buts par match${r.coupe ? ' environ' : ' la saison passée'}. Leur gardien, ${esc(r.gardien ? r.gardien.nom : 'inconnu')}, ${r.gardien && r.gardien.def >= 62 ? 'arrête beaucoup' : 'est prenable'}.</p></section>
+    ${histoireAdversaire(mj)}
     <h3>Défense de départ</h3>
     <div class="seg" id="pr-def">${['6-0', '5-1', '3-2-1', '4-2'].map(s => `<button type="button" data-v="${s}" class="${s === P.compo.systeme ? 'on' : ''}">${s}</button>`).join('')}</div>
     <p class="aide-compo">${esc(sys.nom)} : ferme ${esc(sys.fort.map(z => LECTURE_ZONE[z]).join(', '))}, laisse ${esc(sys.faible.map(z => LECTURE_ZONE[z]).join(', '))}.</p>
     <h3>Consigne d’avant-match</h3>
-    <div class="seg" id="pr-cons">${['equilibre', 'vite', 'placee'].map(c => `<button type="button" data-v="${c}" class="${c === P.compo.consigne ? 'on' : ''}">${esc(CONSIGNES[c].nom)}</button>`).join('')}</div>`,
+    <div class="seg" id="pr-cons">${['equilibre', 'vite', 'placee'].map(c => `<button type="button" data-v="${c}" class="${c === P.compo.consigne ? 'on' : ''}">${esc(CONSIGNES[c].nom)}</button>`).join('')}</div>
+    <p class="aide-compo">Maîtrise des systèmes : ${Object.entries(SYSTEMES_ATT).map(([k, n]) => `${esc(n.toLowerCase())} ${P.systemes[k]} %`).join(', ')}.</p>
+    ${causerieHtml(mj)}`,
     '<button class="btn principal" type="button" id="valider">Valider la compo</button>');
   document.querySelectorAll('#pr-def button').forEach(b => b.onclick = () => { P.compo.systeme = b.dataset.v; sauver(); ecranPrepa(); });
   document.querySelectorAll('#pr-cons button').forEach(b => b.onclick = () => { P.compo.consigne = b.dataset.v; sauver(); ecranPrepa(); });
@@ -175,6 +179,7 @@ function ecranPrepa() {
   document.querySelectorAll('#vue-compo button').forEach(b => b.onclick = () => { vueCompo = b.dataset.v; ecranPrepa(); });
   document.getElementById('valider').onclick = () => { jourSuivant(P); sauver(); ecranSemaine(); };
   if (!ouvert('tactique')) document.querySelectorAll('#pr-def button, #pr-cons button').forEach(b => { b.disabled = true; });
+  lierCauserie();
   guider('prepa');
 }
 function ficheChoixPoste(poste) {
@@ -198,7 +203,7 @@ function jouerMatchSaison() {
   M.d = d; M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
   M.fin = dd => { appliquerMatch(P, dd); sauver(); M.fin = null; ecranBilan(); };
   d.fil.push(ligne(d, 'tm', 'neutre', `${mj.coupe ? `Coupe de France, ${mj.tour.nom}, ${lieuMatch(mj)}` : mj.domicile ? 'À Rioz' : 'À ' + mj.club.ville} : coup d’envoi. Touche le fil pour mettre en pause.`));
-  rendreMatch(); boucleMatch();
+  presentationEquipes(d, () => { rendreMatch(); boucleMatch(); });
 }
 
 // ---------- Dimanche : le bilan ----------
@@ -215,6 +220,7 @@ function ecranBilan() {
         <div class="gz-note${n.moi ? ' moi' : ''}"><b class="num">${n.num}</b><span class="qui"><strong>${esc(n.nom)}</strong> <em>${n.poste}</em><small>${esc(n.ligne)}</small></span><b class="val">${virgule(n.note)}</b></div>`).join('')}</section>
       <section class="gz-xp"><div><small>MON GARDIEN</small><b>+${m.xp} XP</b></div><p>Niveau ${P.moi.niveau}, ${P.moi.xp} / ${xpNiveau(P.moi.niveau)} XP</p></section>
       ${montee}
+      ${bilanVieHtml(m)}
       ${m.caisse ? `<section class="gz-notes"><h2>LA CAISSE DU CLUB</h2>${m.caisse.map(l => `<div class="res caisse"><span>${esc(l.libelle)}</span><b class="${l.montant < 0 ? 'rouge' : 'vert'}">${l.montant > 0 ? '+' : ''}${euros(l.montant)}</b></div>`).join('')}</section>` : ''}
       ${m.coupe ? bilanCoupe(m) : m.amical ? '<p class="chapeau">Un match amical : il ne compte pas au classement, mais les joueurs ont pris de l’XP.</p>' : `<section class="gz-notes"><h2>LES AUTRES RÉSULTATS · J${m.j}</h2>${autres.map(r => `<div class="res"><span>${esc(clubPoule(r.dom).ville)}</span><b>${r.sd} - ${r.se}</b><span>${esc(clubPoule(r.ext).ville)}</span></div>`).join('')}</section>
       <p class="chapeau">Rioz est ${rangRioz(P)}${rangRioz(P) === 1 ? 'er' : 'e'} avec ${P.classement.rioz.Pts} points.</p>`}
@@ -222,6 +228,7 @@ function ecranBilan() {
     <div class="actions"><button class="btn principal" type="button" id="suite">${enchaine ? `Enchaîner : ${esc(tourCoupe(P).nom)}` : P.journee >= NB_JOURNEES && !(P.coupe && P.coupe.semaine) ? 'Fin de la saison' : P.journee === 0 ? 'Vers la première journée' : 'Semaine suivante'}</button></div>`;
   if ((m.coupe ? m.gagne : m.score[0] > m.score[1]) && !m.fete) { m.fete = true; sauver(); confettis(); }
   document.getElementById('suite').onclick = () => { if (P.jour === 5) jourSuivant(P); sauver(); (m.montees && m.montees.length ? ecranMoi : ecranSemaine)(); };
+  lierBilanVie();
   guider('bilan');
 }
 
@@ -237,16 +244,26 @@ function bilanCoupe(m) {
 }
 
 // ---------- Effectif : forme, stats, progression ----------
-function ecranEffectif() {
+let vueEff = 'joueurs';
+function ecranEffectif(vue) {
+  if (typeof vue === 'string') vueEff = vue;
   const champ = P.joueurs.filter(j => !j.gb), moi = joueurParId(P, 'moi'), jo = P.classement.rioz;
   const chauds = P.joueurs.filter(j => etatJoueur(j).cle !== 'normal').sort((a, b) => b.forme - a.forme).slice(0, 4);
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.age} ans · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small><small>${puceMoral(j)} ${puceBlesse(j)}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
-  coquille('effectif', `
+  const seg = `<div class="seg" id="eff-vue">${[['joueurs', 'Joueurs'], ['jeunes', 'Jeunes'], ['mercato', fenetreMercato(P) ? 'Mercato ●' : 'Mercato']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vueEff ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  if (vueEff !== 'joueurs') {
+    coquille('effectif', `<p class="surtitre">EFFECTIF · ${P.joueurs.length} JOUEURS</p>${seg}${vueEff === 'jeunes' ? jeunesHtml() : mercatoHtml()}`);
+    document.querySelectorAll('#eff-vue button').forEach(b => b.onclick = () => ecranEffectif(b.dataset.v));
+    document.querySelectorAll('[data-lancer]').forEach(b => b.onclick = () => { lancerJeune(P, b.dataset.lancer); debloquer(P, 'jeune'); sauver(); ecranEffectif('jeunes'); });
+    document.querySelectorAll('[data-cible]').forEach(b => b.onclick = () => ficheApproche(b.dataset.cible));
+    return;
+  }
+  coquille('effectif', `${seg}
     <p class="surtitre">EFFECTIF · ${jo.J ? `APRÈS ${pluriel(jo.J, 'JOURNÉE')}` : 'AVANT LA SAISON'}</p>
     <div class="chiffres"><div><b>${jo.J ? virgule(jo.BP / jo.J) : '0'}</b><span>buts marqués / match</span></div><div><b>${jo.J ? virgule(jo.BC / jo.J) : '0'}</b><span>buts encaissés / match</span></div><div><b>${pct} %</b><span>arrêts de Cognard</span></div></div>
     ${chauds.length ? `<h3>Qui est chaud cette semaine</h3>${chauds.map(j => { const e = etatJoueur(j); return `<div class="chaud ${e.cle}"><b class="num">${j.num}</b><span class="qui"><strong>${esc(j.nom)}</strong> <em>${j.poste}</em><small>${esc(e.effet)}</small></span><i class="puce etat ${e.cle}">${e.nom}</i></div>`; }).join('')}` : ''}
@@ -254,6 +271,7 @@ function ecranEffectif() {
     ${['GB', ...POSTES_CHAMP].map(poste => P.joueurs.filter(j => j.postes[0] === poste).map(ligneJ).join('')).join('')}
     <p class="aide-compo">Un joueur peut dépanner à son 2e poste, avec 3 points de moins.</p>`);
   document.querySelectorAll('.eff').forEach(b => b.onclick = () => ficheJoueur(b.dataset.id));
+  document.querySelectorAll('#eff-vue button').forEach(b => b.onclick = () => ecranEffectif(b.dataset.v));
   guider('effectif');
 }
 function ficheJoueur(id) {
@@ -263,14 +281,18 @@ function ficheJoueur(id) {
   const voile = document.createElement('div'); voile.className = 'voile';
   voile.innerHTML = `<div class="fiche">
     <div class="haut-fiche"><b>${j.num}</b><div><strong>${esc(j.prenom + ' ' + j.nom)}</strong><span>${esc(j.postes.map(x => POSTES[x]).join(', puis '))} · potentiel ${j.pot}</span></div></div>
+    ${vieJoueurHtml(j)}
     <p class="notes"><i class="puce etat ${e.cle}">${e.nom}</i> ${esc(e.effet)} · forme ${Math.round(j.forme)} · fatigue ${Math.round(j.fatigue)} %</p>
     ${j.gb ? barre('Gardien', 'def') : barre('Attaque', 'att') + barre('Défense', 'def') + barre('Physique', 'phy')}
     <p class="aide-compo">Le trait marque son potentiel. L’entraînement et les matchs remplissent la jauge d’XP : à 100 %, +1.</p>
     <ul><li>Matchs<em>${s.m}</em></li>${j.gb ? `<li>Arrêts<em>${s.arrets}</em></li>` : `<li>Buts<em>${s.buts} sur ${s.tirs}${s.tirs ? ` (${Math.round(s.buts / s.tirs * 100)} %)` : ''}</em></li><li>Exclusions<em>${s.excl}</em></li>`}<li>Note moyenne<em>${moyenne}</em></li></ul>
+    ${P.joueurs.length > 11 ? '<button class="btn lien petit" type="button" id="liberer">Libérer ce joueur</button>' : ''}
     <button class="btn second" type="button" id="fermer">Fermer</button></div>`;
   app().appendChild(voile);
   voile.onclick = ev => { if (ev.target === voile) voile.remove(); };
   document.getElementById('fermer').onclick = () => voile.remove();
+  const lib = document.getElementById('liberer');
+  if (lib) lib.onclick = () => { if (lib.dataset.ok) { libererJoueur(P, j.id); sauver(); voile.remove(); ecranEffectif(); } else { lib.dataset.ok = '1'; lib.textContent = `Confirmer : ${j.prenom} quitte le club`; } };
   guider('fiche', false);
 }
 
@@ -322,9 +344,11 @@ function ecranMoi() {
     ${choix}
     <h3>Mes attributs${m.points ? ` <span class="a-repartir">${pluriel(m.points, 'point')} à répartir</span>` : ''}</h3>${attrs}
     <h3>Mes talents</h3>${tal.length ? tal.map(t => `<div class="talent"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></div>`).join('') : '<p class="texte">Aucun pour l’instant.</p>'}<p class="aide-compo">${esc(prochains)}</p>
-    <h3>Ma saison</h3><ul class="liste-st"><li>Matchs<em>${s.m}</em></li><li>Arrêts<em>${s.arrets}</em></li><li>Pourcentage d’arrêts<em>${tirs ? Math.round(s.arrets / tirs * 100) : 0} %</em></li><li>Note moyenne<em>${s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-'}</em></li></ul>`);
+    <h3>Ma saison</h3><ul class="liste-st"><li>Matchs<em>${s.m}</em></li><li>Arrêts<em>${s.arrets}</em></li><li>Pourcentage d’arrêts<em>${tirs ? Math.round(s.arrets / tirs * 100) : 0} %</em></li><li>Note moyenne<em>${s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-'}</em></li></ul>
+    ${moiVieHtml()}`);
   document.querySelectorAll('.plus').forEach(b => b.onclick = () => { repartirPoint(P, b.dataset.a); sauver(); ecranMoi(); });
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { choisirTalent(P, b.dataset.t); sauver(); ecranMoi(); });
+  lierMoiVie();
   guider('moi');
 }
 
@@ -338,7 +362,7 @@ function ecranFinSaison() {
     <p class="texte">${r}${r === 1 ? 'er' : 'e'} sur 12 : ${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points.</p>
     ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget : ${euros(P.club.budget)}.</p>` : ''}
     <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p></section>
-    ${barrage}${salle}
+    ${barrage}${salle}${retrospectiveHtml()}
     <section class="carte"><p class="surtitre">LA SAISON PROCHAINE</p><p class="texte">Rioz jouera en <b>${NOMS_DIV[f.divSuivante]}</b>. ${f.divSuivante !== 'hon' ? 'Nouvelle poule, nouveaux adversaires : les vrais clubs de la division.' : ''} L’effectif et le club te suivent.</p></section>`,
     `<button class="btn principal" type="button" id="saison-suivante">Saison ${P.saison + 1}</button><button class="btn lien petit" type="button" id="recommencer">Recommencer une carrière</button>`);
   if (bonne) confettis();

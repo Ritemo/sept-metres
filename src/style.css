@@ -598,3 +598,61 @@ body { background: radial-gradient(130% 45% at 0% 0%, #FFE7CF 0, transparent 55%
 /* Bouton du son : dans la barre du match (même forme que pause et vitesse) et sur l'accueil */
 .bt-son { cursor: pointer; }
 .bt-son.bandeau-son { background: none; border: 0; color: inherit; font-size: 18px; min-width: 44px; min-height: 36px; line-height: 1; padding: 0; }
+
+/* Vie du club : messages, journal, moral, cartes joueurs, trophées, mercato */
+.messages-carte, .mercato-carte { display: grid; gap: 4px; text-align: left; width: 100%; border: 0; cursor: pointer; font: inherit; color: inherit; }
+.messages-carte.a-lire { box-shadow: inset 4px 0 0 var(--orange, #FF7A1A); }
+.messages-carte small, .mercato-carte small { color: var(--gris, #6B7686); font-size: 12px; }
+.mercato-carte { box-shadow: inset 4px 0 0 #2FA35E; }
+.journal .texte { margin: 2px 0; font-size: 14px; }
+.fiche-messages { max-height: 86vh; overflow-y: auto; }
+.message { border-top: 1px solid rgba(0,0,0,0.08); padding: 10px 0; }
+.message.traite { opacity: 0.85; }
+.choix-msg { display: grid; gap: 6px; margin-top: 6px; }
+.choix-msg .opt { text-align: left; }
+.reponse { font-size: 14px; background: #EEF5EC; border-radius: 10px; padding: 8px 10px; }
+.puce.moral { font-size: 11px; } .puce.m-top { background: #DDF3E2; color: #1E6B34; } .puce.m-ok { background: #E8F1FB; color: #2D6BB5; } .puce.m-moyen { background: #FFF2D6; color: #8A5A00; } .puce.m-bas { background: #FCE1DE; color: #B8261E; }
+.puce.blesse { background: #FCE1DE; color: #B8261E; font-size: 11px; } .puce.pepite { background: #FFE9A8; color: #7A5300; font-size: 11px; } .puce.promesse, .puce.capitaine { background: #E8F1FB; color: #2D6BB5; font-size: 11px; }
+.vie-joueur { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; margin: 6px 0; }
+.vie-joueur .texte { margin: 2px 0; font-size: 13px; }
+.avatar { flex-shrink: 0; border-radius: 14px; }
+table.carriere { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.carriere th, table.carriere td { text-align: left; padding: 3px 4px; border-bottom: 1px solid rgba(0,0,0,0.07); }
+.eff.jeune, .eff.cible { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: center; }
+.eff.cible .qui small, .eff.jeune .qui small { display: block; }
+.tag-histoire { display: inline-block; padding: 1px 6px; border-radius: 6px; font-size: 11px; margin-left: 4px; color: #fff; }
+.tag-histoire.derby { background: #D7262E; } .tag-histoire.revanche { background: #7A3FB0; }
+.causeries .opt.on { box-shadow: 0 0 0 3px var(--orange, #FF7A1A); }
+.trophees { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.trophee { background: #fff; border-radius: 10px; padding: 8px; font-size: 12px; opacity: 0.55; display: grid; gap: 2px; }
+.trophee.eu { opacity: 1; box-shadow: inset 0 0 0 2px #F2C230; }
+.trophee b { font-size: 13px; }
+.trophee-neuf { box-shadow: inset 4px 0 0 #F2C230; }
+.opt.evenement { text-align: left; display: grid; gap: 2px; }
+.seance.du-plan::after { content: '+15 %'; position: absolute; top: 6px; right: 8px; font-size: 11px; font-weight: 700; color: #1E6B34; }
+.seance { position: relative; }
+.plan .seg button { font-size: 13px; }
+.carte .attr .chip { font-size: 11px; padding: 4px 8px; min-height: 30px; }
+.retro .texte { margin: 4px 0; }
+/* Nouveaux mini-jeux */
+.mj-terrain { position: relative; height: 220px; background: #F07F2E; border-radius: 14px; }
+.mj-att { position: absolute; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #FF7A1A; color: #fff; font-weight: 700; box-shadow: 0 0 0 3px #fff; transform: translate(-50%, -50%); }
+.mj-att.bon { background: #2FA35E; } .mj-att.rate { background: #B8261E; }
+.mj-def { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #14365F; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #fff; }
+.mj-couloir { position: relative; height: 70px; background: #1B2433; border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.mj-couloir .vert { position: absolute; top: 0; bottom: 0; background: rgba(47,163,94,0.55); }
+.mj-couloir.bon { box-shadow: 0 0 0 3px #2FA35E; } .mj-couloir.rate { box-shadow: 0 0 0 3px #B8261E; }
+.mj-ailier { position: absolute; top: 50%; width: 26px; height: 26px; border-radius: 50%; background: #FF7A1A; transform: translateY(-50%); box-shadow: 0 0 0 3px #fff; }
+.mj-rythme { position: relative; height: 200px; margin-bottom: 12px; }
+.mj-rythme .anneau { position: absolute; left: 50%; top: 50%; width: 70px; height: 70px; border-radius: 50%; border: 4px solid #1B2433; transform: translate(-50%, -50%); }
+.mj-rythme .balle-r { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFD36A, #F2A30F); transform: translate(-50%, -50%) scale(2.4); }
+.mj-rythme .balle-r.bon { background: #2FA35E; } .mj-rythme .balle-r.rate { background: #B8261E; }
+
+.presentation .pres-eqs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.presentation h3 { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+.presentation ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.presentation li { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 13px; align-items: center; }
+.presentation li b { font-family: var(--titre); color: var(--orange, #FF7A1A); }
+.presentation li em { font-style: normal; font-size: 11px; color: var(--gris, #6B7686); }
+.tag-histoire.causerie { background: #2D6BB5; }
+.presentation li span { overflow-wrap: anywhere; min-width: 0; }

@@ -11,22 +11,34 @@ let MJ_AUTO = false; // les robots de test terminent les mini-jeux tout seuls
 function ecranSeances() {
   const jour = JOURS[P.jour], deja = P.seances.filter(s => s.j === P.journee).map(s => s.theme);
   const fatigue = Math.round(P.joueurs.filter(j => !j.gb).reduce((s, j) => s + j.fatigue, 0) / 11);
+  const plan = PLANS[P.plan.theme];
   coquille('semaine', `<p class="surtitre">${jour.nom.toUpperCase()} · ENTRAÎNEMENT</p><h2 class="titre-ecran">Quelle séance ?</h2>
+    ${planHtml()}
     <p class="aide-compo">Fatigue moyenne de l’équipe : ${fatigue} %. Les joueurs progressent selon ton score au mini-jeu, jusqu’à leur potentiel.</p>
     <div class="choix-liste">${Object.entries(SEANCES).map(([k, s]) => `<button type="button" class="opt seance s-${k}" data-k="${k}"><svg class="ic-seance" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_SEANCE[k]}</svg><b>${esc(s.nom)}</b><span>${esc(s.aide)}${deja.includes(k) ? '<i class="puce cout">déjà faite cette semaine</i>' : ''}${s.fatigue > 0 ? `<i class="puce">fatigue +${s.fatigue}</i>` : '<i class="puce gain">fatigue −25</i>'}</span></button>`).join('')}</div>`);
-  document.querySelectorAll('.seance').forEach(b => b.onclick = () => lancerSeance(b.dataset.k));
+  document.querySelectorAll('.seance').forEach(b => { if (plan.seances.includes(b.dataset.k)) b.classList.add('du-plan'); b.onclick = () => lancerSeance(b.dataset.k); });
+  lierPlan();
   guider('seances');
 }
-function lancerSeance(k) {
+// Une séance propose un exercice parmi plusieurs : on peut en changer avant de commencer
+function exerciceDuJour(s, decal) { const l = s.jeux || [s.jeu]; return l[(Math.max(0, P.journee) * 2 + P.jour + (decal || 0)) % l.length]; }
+function miniJeu(id) {
+  if (!id.startsWith('tf:')) return MINI_JEUX[id];
+  const g = id.slice(3);
+  return { titre: GENRES_TF[g].court, regle: INTRO_TF[g].join(' '), tf: g,
+    jouer: (z, fin) => lancerTempsFort(g, { fin: r => fin(r ? 0.85 : 0.4), libelle: 'Terminer la séance', score: [0, 0], adv: 'ENT', minute: 1 }) };
+}
+function lancerSeance(k, decal) {
   const s = SEANCES[k];
   if (!s.jeu) return finSeance(k, 0.5);
-  const mj = MINI_JEUX[s.jeu];
+  const idJeu = exerciceDuJour(s, decal), mj = miniJeu(idJeu), nb = (s.jeux || [s.jeu]).length;
   app().innerHTML = `<header class="bandeau"><span class="club">${esc(s.nom.toUpperCase())}</span><span class="saison">${esc(mj.titre)}</span></header><div class="liseré"></div>
     <main class="ecran-m mj"><h2 class="titre-ecran">${esc(mj.titre)}</h2><p class="texte">${esc(mj.regle)}</p><div class="mj-zone" id="mj-zone"></div></main>
-    <div class="actions"><button class="btn principal" type="button" id="mj-go">Commencer</button><button class="btn lien" type="button" id="mj-sans">Faire la séance sans jouer</button></div>`;
+    <div class="actions"><button class="btn principal" type="button" id="mj-go">Commencer</button>${nb > 1 ? '<button class="btn lien" type="button" id="mj-autre">Un autre exercice</button>' : ''}<button class="btn lien" type="button" id="mj-sans">Faire la séance sans jouer</button></div>`;
   mj.apercu && mj.apercu(document.getElementById('mj-zone'));
   setTimeout(() => guider('minijeu'), 0);
   document.getElementById('mj-sans').onclick = () => finSeance(k, 0.5);
+  const autre = document.getElementById('mj-autre'); if (autre) autre.onclick = () => lancerSeance(k, (decal || 0) + 1);
   document.getElementById('mj-go').onclick = () => {
     document.querySelector('.actions').innerHTML = '<p class="mj-info" id="mj-info"></p>';
     let fini = false; const fin = sc => { if (!fini) { fini = true; finSeance(k, sc); } };
@@ -50,6 +62,56 @@ function finSeance(k, score) {
 const attendreMs = ms => new Promise(r => setTimeout(r, ms / TFX));
 const GRILLE_BUT = (n, balle) => `<div class="but-mj g${n}"><i class="poteau gauche"></i><i class="poteau droit"></i><i class="transversale"></i>${Array.from({ length: n }, (_, i) => `<button type="button" class="case-but" data-i="${i}"></button>`).join('')}${balle ? '<i class="balle-mj" id="balle"></i>' : ''}</div>`;
 const MINI_JEUX = {
+  septcontresix: {
+    titre: '7 contre 6', regle: 'Ton gardien est sorti, tu attaques à 7 contre 6 : un de tes joueurs est toujours libre. Touche-le avant que la défense ne glisse.',
+    apercu: z => { z.innerHTML = '<div class="mj-terrain">' + Array.from({ length: 7 }, (_, i) => `<button type="button" class="mj-att" style="left:${8 + i * 14}%;top:${i % 2 ? 30 : 62}%">${i + 2}</button>`).join('') + '</div>'; },
+    async jouer(z, fin, info) {
+      let ok = 0;
+      for (let r = 0; r < 8; r++) {
+        info(`Attaque ${r + 1} sur 8 · ${ok} réussies`);
+        const libre = Math.floor(Math.random() * 7), pos = Array.from({ length: 7 }, (_, i) => [8 + i * 13 + Math.random() * 4, 22 + Math.random() * 46]);
+        z.innerHTML = '<div class="mj-terrain">' + pos.map(([x, y], i) => `<button type="button" class="mj-att" data-i="${i}" style="left:${x}%;top:${y}%">${i + 2}</button>${i === libre ? '' : `<i class="mj-def" style="left:${x + 3}%;top:${y - 9}%"></i>`}`).join('') + '</div>';
+        const res = await new Promise(res => { const t = setTimeout(() => res(false), (2200 - r * 120) / TFX); z.querySelectorAll('.mj-att').forEach(b => b.onpointerdown = () => { clearTimeout(t); res(+b.dataset.i === libre); }); });
+        if (res) ok++; z.querySelector(`[data-i="${libre}"]`).classList.add(res ? 'bon' : 'rate'); await attendreMs(320);
+      }
+      fin(ok / 8);
+    }
+  },
+  relance: {
+    titre: 'Relance longue', regle: 'Ton ailier file vers le but adverse : lâche la relance quand il entre dans la zone verte, ni trop tôt ni trop tard.',
+    apercu: z => { z.innerHTML = '<div class="mj-couloir"><span class="vert" style="left:60%;width:20%"></span><i class="mj-ailier" style="left:10%"></i></div>'; },
+    async jouer(z, fin, info) {
+      let ok = 0;
+      for (let r = 0; r < 8; r++) {
+        info(`Relance ${r + 1} sur 8 · ${ok} réussies`);
+        const debut = 0.5 + Math.random() * 0.25, larg = 0.2 - r * 0.012;
+        z.innerHTML = `<div class="mj-couloir"><span class="vert" style="left:${debut * 100}%;width:${larg * 100}%"></span><i class="mj-ailier" id="ailier"></i></div><button type="button" class="btn principal" id="lacher">Relancer</button>`;
+        const a = document.getElementById('ailier'), duree = (1800 - r * 90) / TFX, t0 = performance.now(); let fini = false;
+        const x = () => Math.min(1, (performance.now() - t0) / duree);
+        const boucle = () => { if (fini || !a.isConnected) return; a.style.left = (x() * 92) + '%'; requestAnimationFrame(boucle); }; boucle();
+        const res = await new Promise(res => { const t = setTimeout(() => res(false), duree + 200); document.getElementById('lacher').onpointerdown = () => { clearTimeout(t); const v = x(); res(v >= debut && v <= debut + larg); }; });
+        fini = true; if (res) ok++; z.querySelector('.mj-couloir').classList.add(res ? 'bon' : 'rate'); await attendreMs(300);
+      }
+      fin(ok / 8);
+    }
+  },
+  montee: {
+    titre: 'Montée de balle', regle: 'Les passes s’enchaînent en rythme : touche « Passe » à chaque fois que le ballon arrive dans le cercle.',
+    apercu: z => { z.innerHTML = '<div class="mj-rythme"><i class="anneau"></i><i class="balle-r"></i></div>'; },
+    async jouer(z, fin, info) {
+      z.innerHTML = '<div class="mj-rythme"><i class="anneau"></i><i class="balle-r" id="br"></i></div><button type="button" class="btn principal" id="passe">Passe</button>';
+      const br = document.getElementById('br'); let score = 0, n = 12;
+      for (let r = 0; r < n; r++) {
+        info(`Passe ${r + 1} sur ${n}`);
+        const periode = (900 - r * 25) / TFX, t0 = performance.now(); let fini = false;
+        const boucle = () => { if (fini || !br.isConnected) return; const u = Math.min(1, (performance.now() - t0) / periode); br.style.transform = `translate(-50%,-50%) scale(${2.4 - 1.4 * u})`; br.style.opacity = String(0.4 + 0.6 * u); requestAnimationFrame(boucle); }; boucle();
+        const ecart = await new Promise(res => { const t = setTimeout(() => res(1), periode * 1.35); document.getElementById('passe').onpointerdown = () => { clearTimeout(t); res(Math.abs((performance.now() - t0) / periode - 1)); }; });
+        fini = true; const pts = ecart < 0.12 ? 1 : ecart < 0.25 ? 0.6 : 0; score += pts;
+        br.classList.add(pts ? 'bon' : 'rate'); await attendreMs(180); br.classList.remove('bon', 'rate');
+      }
+      fin(score / n);
+    }
+  },
   lucarnes: {
     titre: 'Viser les lucarnes', regle: 'Un ballon s’allume dans le but : touche-le avant qu’il ne s’éteigne. De plus en plus vite.',
     apercu: z => { z.innerHTML = GRILLE_BUT(6); },

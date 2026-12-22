@@ -71,6 +71,10 @@ with sync_playwright() as p:
         pg.wait_for_timeout(60)
         if pg.query_selector('.gz-tete'): break
         if pg.query_selector('#cc-reprendre'): pg.click('#cc-reprendre'); continue
+        if pg.query_selector('#tf-reprendre') and not pg.query_selector('#tf-jouer'):
+            pg.wait_for_timeout(150)
+            if 'fort' not in vus: vus.add('fort'); total += regarde('moment_fort_amical')
+            pg.click('#tf-reprendre'); continue
         if pg.query_selector('#sit'):
             pg.wait_for_timeout(350)
             if 'sit' not in vus: vus.add('sit'); total += regarde('situation')
@@ -126,7 +130,7 @@ with sync_playwright() as p:
         pg.wait_for_timeout(120)
         if pg.query_selector('#tuto'): continue
         fait = False
-        for sel in ['#tf-pret', '#cc-reprendre', '#sit .sit-opt:not([disabled])', '#tf-passer', '#reprendre', '#mj-go', '#suite', '#valider', '.seance[data-k="recup"]', '#cta', '[data-nav="semaine"]']:
+        for sel in ['#presentation-go', '#tf-reprendre', '#tf-pret', '#cc-reprendre', '#sit .sit-opt:not([disabled])', '#tf-passer', '#reprendre', '#mj-go', '#suite', '#valider', '.seance[data-k="recup"]', '#cta', '[data-nav="semaine"]']:
             el = pg.query_selector(sel)
             if el and el.is_visible() and el.is_enabled():
                 try: el.click(timeout=1500)
@@ -150,7 +154,8 @@ with sync_playwright() as p:
     pg.click('#cta'); pg.wait_for_selector('.demi-terrain'); total += regarde('preparation')
     pg.click('.pion[data-poste="PIV"]'); pg.wait_for_timeout(250); total += regarde('choix_poste'); pg.click('#fermer')
     pg.click('#valider'); pg.wait_for_selector('#simuler'); total += regarde('semaine_samedi')
-    pg.click('#cta'); pg.wait_for_selector('#fil'); pg.evaluate("()=>{ TFX = 12; }")
+    pg.click('#cta'); pg.wait_for_selector('#presentation-go'); total += regarde('presentation_equipes'); pg.click('#presentation-go'); pg.wait_for_selector('#fil'); pg.evaluate("()=>{ TFX = 12; }")
+    vu_fort = False
     for _ in range(3000):
         pg.wait_for_timeout(50)
         if pg.query_selector('.gz-tete'): break
@@ -158,6 +163,7 @@ with sync_playwright() as p:
             if pg.query_selector('#cc-reprendre'): pg.click('#cc-reprendre', timeout=3000); continue
             if pg.query_selector('#sit'): pg.wait_for_timeout(300); pg.click('#sit .sit-opt:not([disabled])', timeout=3000); continue
             if pg.query_selector('#tf-passer'): pg.click('#tf-passer', timeout=3000); continue
+            if pg.query_selector('#tf-reprendre'): pg.wait_for_timeout(150); total += 0 if vu_fort else regarde('moment_fort'); vu_fort = True; pg.click('#tf-reprendre', timeout=3000); continue
         except Exception: continue
         if pg.query_selector('#reprendre'): pg.wait_for_timeout(300); pg.click('#reprendre'); continue
     ok_bilan = bool(pg.query_selector('.gz-tete') and pg.query_selector('#suite'))

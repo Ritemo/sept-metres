@@ -425,3 +425,35 @@ const JEUX_TF = {
   sept_gb: tfSeptGB, neuf_gb: tfNeufGB, duel_gb: tfDuelGB, interception: tfInterception, contre: tfContre
 };
 function lancerTempsFort(genre, o) { return (JEUX_TF[genre] || JEUX_TF.contre_attaque)(o || {}); }
+
+// ---------- Les actions à regarder : les vrais moments forts du match, en vue télé ou de derrière ----------
+async function regarderAction(type, o) {
+  const alea = Math.random, tv = alea() < 0.5, c = alea() < 0.5 ? -1 : 1;
+  const camp = type === 'arret' ? 'gb' : 'att';
+  await tfPreparer(type === 'arret' ? 'sept_gb' : 'suspension', Object.assign({}, o, { fin: null }), camp, o.texte);
+  TF.introAFaire = false; TF.titre = 'Le temps fort'; TF.rejouer = null; TF.aria = type === 'arret' ? 'Le temps fort, vu depuis les buts' : tv ? 'Le temps fort, vu comme à la télé' : 'Le temps fort, vu de derrière';
+  const h = document.querySelector('.tf-tete .temps'); if (h) h.textContent = `${o.minute}’ · Le temps fort`;
+  const gk = { gk: true, x: 0, z: 0.6, pose: 'garde', maillot: MAILLOT_GB_ADV, h: 0 };
+  if (type === 'arret') {
+    TF.camX = 0; TF.camZ = -0.6; TF.gants = { ...POS_GANTS.repos };
+    const tireur = { x: c * 3.4, z: 9.5, pose: 'course', maillot: MAILLOT_ADV, h: 0 };
+    TF.acteurs = [tireur]; TF.dessin = ctx => { sceneTF(ctx); cadreGB(ctx); gantsGB(ctx); };
+    await animer(1100, t => { tireur.z = 9.5 - 1.6 * t; tireur.x = c * (3.4 - t); });
+    tireur.pose = 'arme'; await animer(500, t => { tireur.h = 0.6 * Math.sin(t * Math.PI / 2); });
+    const cle = smPioche(alea, ['hg', 'hd', 'bg', 'bd']);
+    await tirVersGB({ x: tireur.x + 0.3, z: tireur.z - 0.3, h: 2.2 }, CIBLES_GB[cle], true, cle);
+  } else {
+    if (tv) { TF.camX = -12; TF.camZ = 6.5; } else { TF.camX = c * 4.6; TF.camZ = 15.5; }
+    const tireur = { x: c * 2.6, z: 11, pose: 'course', maillot: MAILLOT_RIOZ, h: 0 };
+    const d1 = { x: c * 1.8, z: 7, pose: 'bloc', maillot: MAILLOT_ADV, h: 0 }, d2 = { x: -c * 0.6, z: 6.8, pose: 'garde', maillot: MAILLOT_ADV, h: 0 };
+    TF.acteurs = [tireur, d1, d2, gk]; TF.dessin = sceneTF;
+    await animer(1200, t => { tireur.z = 11 - 2.3 * t; tireur.x = c * (2.6 - 0.8 * t); if (!tv) TF.camZ = 15.5 - 1.5 * t; });
+    tireur.pose = 'arme'; await animer(450, t => { tireur.h = 0.7 * Math.sin(t * Math.PI / 2); d1.h = 0.3 * t; });
+    TF.score[0] = Math.max(0, TF.score[0] - 1); majScoreTF();
+    await tirAuBut({ x: tireur.x, z: tireur.z - 0.4, h: 2.3 }, CIBLES_TF[smPioche(alea, ['hg', 'hd', 'bg', 'bd'])], true, 620);
+  }
+  return new Promise(res => {
+    tfBas(`<p class="tf-q">${esc(o.legende)}</p><button class="btn principal" type="button" id="tf-reprendre">Reprendre le match</button>`);
+    document.getElementById('tf-reprendre').onclick = () => { res(); if (o.fin) o.fin(); };
+  });
+}

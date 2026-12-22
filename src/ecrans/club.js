@@ -53,7 +53,7 @@ function ecranClub(vue) {
       <h3>Installations</h3>${Object.entries(INSTALLATIONS).map(([k, inst]) => {
         const n = niv(P, k), max = inst.niveaux.length - 1, suiv = inst.niveaux[n + 1];
         return `<div class="inst"><div class="inst-tete"><b>${esc(inst.nom)}</b><span class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span></div><p class="aide-compo">${esc(inst.effet)}${k === 'tribune' ? ` Aujourd’hui ${cap} places.` : ''}</p>
-          ${suiv ? `<button type="button" class="chip ${c.budget < suiv.cout ? 'clair' : ''}" data-ameliorer="${k}" ${c.budget < suiv.cout ? 'disabled' : ''}>${n ? 'Améliorer' : 'Construire'} · ${euros(suiv.cout)}</button>` : '<span class="puce gain">au maximum</span>'}</div>`;
+          ${suiv && n + 1 > niveauMaxDiv(P, k) ? `<span class="puce">niveau suivant en ${esc(NOMS_DIV[DIV_ORDRE[Math.min(3, n - 1)]] || 'division supérieure')}</span>` : suiv ? `<button type="button" class="chip ${c.budget < suiv.cout ? 'clair' : ''}" data-ameliorer="${k}" ${c.budget < suiv.cout ? 'disabled' : ''}>${n ? 'Améliorer' : 'Construire'} · ${euros(suiv.cout)}</button>` : '<span class="puce gain">au maximum</span>'}</div>`;
       }).join('')}`;
   }
   if (vue === 'finances') {
@@ -73,8 +73,9 @@ function ecranClub(vue) {
       <h3>Le staff</h3>${Object.entries(STAFF).map(([k, s]) => `<div class="inst"><div class="inst-tete"><b>${esc(s.nom)}</b><span>${euros(s.salaire)} / sem.</span></div><p class="aide-compo">${esc(s.effet)}</p>
         ${c.staff[k] ? `<button type="button" class="chip clair" data-conge="${k}">Se séparer (${euros(s.salaire * 2)})</button>` : `<button type="button" class="chip" data-embauche="${k}" ${c.budget < s.salaire * 4 ? 'disabled' : ''}>Embaucher</button>`}</div>`).join('')}`;
   }
+  if (vue === 'vie') corps = vieClubHtml();
   coquille('club', `<div class="salle-cadre">${sceneSalle(P)}</div>
-    <div class="seg" id="club-vue">${[['salle', 'La salle'], ['finances', 'Finances'], ['partenaires', 'Sponsors et staff']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
+    <div class="seg" id="club-vue">${[['salle', 'La salle'], ['finances', 'Finances'], ['partenaires', 'Sponsors et staff'], ['vie', 'Vie du club']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vue ? 'on' : ''}">${n}</button>`).join('')}</div>${corps}`);
   document.querySelectorAll('#club-vue button').forEach(b => b.onclick = () => ecranClub(b.dataset.v));
   const agir = (sel, f) => document.querySelectorAll(sel).forEach(b => b.onclick = () => { if (f(b)) { sauver(); ecranClub(vue); } });
   agir('[data-ameliorer]', b => ameliorer(P, b.dataset.ameliorer));
@@ -82,6 +83,7 @@ function ecranClub(vue) {
   agir('[data-signer]', b => signerSponsor(P, b.dataset.signer));
   agir('[data-embauche]', b => embaucher(P, b.dataset.embauche));
   agir('[data-conge]', b => congedier(P, b.dataset.conge));
+  if (vue === 'vie') lierVieClub();
   if (!ouvert('installations')) document.querySelectorAll('[data-ameliorer]').forEach(b => { b.disabled = true; b.textContent = 'Bientôt'; });
   if (!ouvert('sponsors')) document.querySelectorAll('#club-vue [data-v="finances"], #club-vue [data-v="partenaires"]').forEach(b => { b.disabled = true; b.classList.add('verrou'); });
   guider('club');

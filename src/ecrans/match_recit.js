@@ -150,15 +150,46 @@ function carteConseil(lignes, conseil) {
   if (M.fin) guider('staff', false);
 }
 
+// ---------- Les moments forts à regarder : 0 à 2 par match, seulement quand ça compte ----------
+function momentFort(d, lignes) {
+  if ((d.animations || 0) >= 2 || d.attente) return null;
+  const serre = Math.abs(d.score[0] - d.score[1]) <= 2, fin = d.t >= 3300;
+  for (const l of lignes) {
+    if (l.ic === 'but' && l.eq === 0 && fin && serre) return { type: 'but', l, legende: `${l.txt} Le but qui peut tout changer.` };
+    if (l.ic === 'but' && l.eq === 0 && nbExclus(d, 0) > 0 && !d.vuInfer) { d.vuInfer = true; return { type: 'but', l, legende: `${l.txt} Et en infériorité numérique !` }; }
+    if (l.ic === 'but' && l.eq === 0 && d.serie === 3 && !d.vuSerie) { d.vuSerie = true; return { type: 'but', l, legende: `${l.txt} Troisième but de suite, la salle se lève.` }; }
+    if (l.ic === 'arret' && l.ton === 'pour' && fin && serre) return { type: 'arret', l, legende: `${l.txt} Un arrêt qui vaut un but.` };
+  }
+  return null;
+}
+function montrerMomentFort(d, f) {
+  d.animations = (d.animations || 0) + 1; M.anim = true;
+  return regarderAction(f.type, { score: d.score.slice(), adv: d.ext.court, minute: Math.floor(d.t / 60) + 1, texte: 'Le moment fort du match, au ralenti.', legende: f.legende,
+    fin: () => { M.anim = false; rendreMatch(); } });
+}
+// La présentation des équipes avant le coup d'envoi
+function presentationEquipes(d, suite) {
+  const ligneEq = eq => eq.joueurs.filter(j => j.titulaire).sort((a, b) => ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'].indexOf(a.poste) - ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'].indexOf(b.poste)).map(j => `<li><b>${j.num}</b><span>${esc(j.nom)}</span><em>${j.poste}</em></li>`).join('');
+  const tags = [d.derby ? '<span class="tag-histoire derby">DERBY</span>' : '', d.revanche ? '<span class="tag-histoire revanche">REVANCHE</span>' : '', d.causerie ? `<span class="tag-histoire causerie">${esc(CAUSERIES[d.causerie].nom.toUpperCase())}</span>` : ''].join(' ');
+  app().innerHTML = `<header class="bandeau"><span class="club">PRÉSENTATION DES ÉQUIPES</span>${boutonSon('bandeau-son')}</header><div class="liseré"></div>
+    <main class="ecran-m presentation"><p class="surtitre">${tags}</p>
+      <div class="pres-eqs"><section><h3>${blason('rioz', 30)} RIOZ</h3><ul>${ligneEq(d.dom)}</ul></section><section><h3>${d.ext.id ? blason(d.ext.id, 30) : ''} ${esc(d.ext.court)}</h3><ul>${ligneEq(d.ext)}</ul></section></div>
+      <p class="aide-compo">Les sept de départ. La salle est debout, l’arbitre siffle bientôt.</p></main>
+    <div class="actions"><button class="btn principal" type="button" id="presentation-go">Coup d’envoi</button></div>`;
+  son('foule');
+  document.getElementById('presentation-go').onclick = suite;
+}
+
 // ---------- Boucle du direct ----------
 async function boucleMatch() {
   if (M.boucle) return; M.boucle = true;
   const d = M.d;
   if (d.t === 0) son('sifflet'); ambianceSalle(true);
   while (!d.fini) {
-    if (M.pause || M.arret || M.tutoPause || d.attente) { await dormir(80); continue; }
+    if (M.pause || M.arret || M.tutoPause || M.anim || d.attente) { await dormir(80); continue; }
     const t0 = d.t, lignes = avancerDirect(d);
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
+    const fort = momentFort(d, lignes); if (fort) { await montrerMomentFort(d, fort); continue; }
     const delai = (lignes.some(l => l.conseil) ? 2600 : lignes.some(l => l.fort) ? 1600 : lignes.length ? 1000 : 260) / (M.vitesse * TFX);
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
