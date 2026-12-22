@@ -252,7 +252,7 @@ function ecranEffectif(vue) {
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.age} ans · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small><small>${puceMoral(j)} ${puceBlesse(j)}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}"><span class="av-note">${avatarJoueur(j, 44)}${pastilleNote(noteGlobale(j))}</span><span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.age} ans · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small><small>${puceMoral(j)} ${puceBlesse(j)}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
   const seg = `<div class="seg" id="eff-vue">${[['joueurs', 'Joueurs'], ['jeunes', 'Jeunes'], ['mercato', fenetreMercato(P) ? 'Mercato ●' : 'Mercato']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vueEff ? 'on' : ''}">${n}</button>`).join('')}</div>`;

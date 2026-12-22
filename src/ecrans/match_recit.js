@@ -87,7 +87,7 @@ function majJoueurs() {
 }
 function majTableau() {
   const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
-  el('sc0').textContent = d.score[0]; el('sc1').textContent = d.score[1];
+  [0, 1].forEach(i => { const e = el('sc' + i), v = String(d.score[i]); if (e.textContent !== v) { e.textContent = v; e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); e.closest('.led-eq').classList.toggle('rioz-marque', i === 0); } });
   const ex = [0, 1].map(i => d.excl[i].filter(f => f > d.t).sort((a, b) => a - b)[0]);
   el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
   el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
@@ -151,14 +151,15 @@ function carteConseil(lignes, conseil) {
 }
 
 // ---------- Les moments forts à regarder : 0 à 2 par match, seulement quand ça compte ----------
+const fin_ = t => /[.!?]$/.test(t.trim()) ? t.trim() : t.trim() + '.';
 function momentFort(d, lignes) {
   if ((d.animations || 0) >= 2 || d.attente) return null;
   const serre = Math.abs(d.score[0] - d.score[1]) <= 2, fin = d.t >= 3300;
   for (const l of lignes) {
-    if (l.ic === 'but' && l.eq === 0 && fin && serre) return { type: 'but', l, legende: `${l.txt} Le but qui peut tout changer.` };
-    if (l.ic === 'but' && l.eq === 0 && nbExclus(d, 0) > 0 && !d.vuInfer) { d.vuInfer = true; return { type: 'but', l, legende: `${l.txt} Et en infériorité numérique !` }; }
-    if (l.ic === 'but' && l.eq === 0 && d.serie === 3 && !d.vuSerie) { d.vuSerie = true; return { type: 'but', l, legende: `${l.txt} Troisième but de suite, la salle se lève.` }; }
-    if (l.ic === 'arret' && l.ton === 'pour' && fin && serre) return { type: 'arret', l, legende: `${l.txt} Un arrêt qui vaut un but.` };
+    if (l.ic === 'but' && l.eq === 0 && fin && serre) return { type: 'but', l, legende: `${fin_(l.txt)} Le but qui peut tout changer.` };
+    if (l.ic === 'but' && l.eq === 0 && nbExclus(d, 0) > 0 && !d.vuInfer) { d.vuInfer = true; return { type: 'but', l, legende: `${fin_(l.txt)} Et en infériorité numérique !` }; }
+    if (l.ic === 'but' && l.eq === 0 && d.serie === 3 && !d.vuSerie) { d.vuSerie = true; return { type: 'but', l, legende: `${fin_(l.txt)} Troisième but de suite, la salle se lève.` }; }
+    if (l.ic === 'arret' && l.ton === 'pour' && fin && serre) return { type: 'arret', l, legende: `${fin_(l.txt)} Un arrêt qui vaut un but.` };
   }
   return null;
 }
@@ -169,11 +170,13 @@ function montrerMomentFort(d, f) {
 }
 // La présentation des équipes avant le coup d'envoi
 function presentationEquipes(d, suite) {
-  const ligneEq = eq => eq.joueurs.filter(j => j.titulaire).sort((a, b) => ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'].indexOf(a.poste) - ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'].indexOf(b.poste)).map(j => `<li><b>${j.num}</b><span>${esc(j.nom)}</span><em>${j.poste}</em></li>`).join('');
+  const ORD = ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
+  const ligneEq = eq => eq.joueurs.filter(j => j.titulaire).sort((a, b) => ORD.indexOf(a.poste) - ORD.indexOf(b.poste)).map((j, k) => `<li style="--k:${k}">${avatarJoueur({ prenom: j.prenom, nom: j.nom, num: j.num, gb: j.poste === 'GB', age: j.age }, 30)}<span>${esc(j.nom)}</span><em>${j.poste}</em></li>`).join('');
   const tags = [d.derby ? '<span class="tag-histoire derby">DERBY</span>' : '', d.revanche ? '<span class="tag-histoire revanche">REVANCHE</span>' : '', d.causerie ? `<span class="tag-histoire causerie">${esc(CAUSERIES[d.causerie].nom.toUpperCase())}</span>` : ''].join(' ');
   app().innerHTML = `<header class="bandeau"><span class="club">PRÉSENTATION DES ÉQUIPES</span>${boutonSon('bandeau-son')}</header><div class="liseré"></div>
-    <main class="ecran-m presentation"><p class="surtitre">${tags}</p>
-      <div class="pres-eqs"><section><h3>${blason('rioz', 30)} RIOZ</h3><ul>${ligneEq(d.dom)}</ul></section><section><h3>${d.ext.id ? blason(d.ext.id, 30) : ''} ${esc(d.ext.court)}</h3><ul>${ligneEq(d.ext)}</ul></section></div>
+    <main class="ecran-m presentation">
+      <div class="affiche"><div class="aff-eq">${blason('rioz', 64)}<b>RIOZ</b></div><span class="aff-vs">VS</span><div class="aff-eq">${d.ext.id ? blason(d.ext.id, 64) : `<span class="aff-mono">${esc(d.ext.court.slice(0, 2))}</span>`}<b>${esc(d.ext.court)}</b></div>${tags.trim() ? `<p class="aff-tags">${tags}</p>` : ''}</div>
+      <div class="pres-eqs"><ul class="dom">${ligneEq(d.dom)}</ul><ul class="ext">${ligneEq(d.ext)}</ul></div>
       <p class="aide-compo">Les sept de départ. La salle est debout, l’arbitre siffle bientôt.</p></main>
     <div class="actions"><button class="btn principal" type="button" id="presentation-go">Coup d’envoi</button></div>`;
   son('foule');

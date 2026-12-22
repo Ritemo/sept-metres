@@ -169,7 +169,7 @@ function planHtml() {
   return `<section class="carte plan"><p class="surtitre">PLAN DE 4 SEMAINES · ${esc(d.nom.toUpperCase())}${echu ? ' · À RENOUVELER' : ` · JUSQU’À LA J${pl.jusqua}`}</p>
     <p class="aide-compo">Les séances du plan donnent 15 % d’XP en plus. ${echu ? 'Choisis le prochain thème :' : ''}</p>
     ${echu ? `<div class="seg">${Object.entries(PLANS).map(([k, x]) => `<button type="button" data-plan="${k}" class="${k === pl.theme ? 'on' : ''}">${esc(x.nom.replace(/^L[ea’] ?/, ''))}</button>`).join('')}</div>` : ''}</section>
-    <section class="carte"><p class="surtitre">SYSTÈMES D’ATTAQUE INSTALLÉS</p>${Object.entries(SYSTEMES_ATT).map(([k, n]) => `<div class="attr"><span>${esc(n)}</span><i class="jauge-attr"><i style="width:${P.systemes[k]}%"></i></i><b>${P.systemes[k]}</b><button type="button" class="chip${(P.systemeTravaille || 'placee') === k ? ' on' : ''}" data-sys="${k}">${(P.systemeTravaille || 'placee') === k ? 'travaillé' : 'travailler'}</button></div>`).join('')}
+    <section class="carte"><p class="surtitre">SYSTÈMES D’ATTAQUE INSTALLÉS</p>${Object.entries(SYSTEMES_ATT).map(([k, n]) => `<div class="attr"><span>${esc(n)}</span><i class="jauge-attr"><i style="width:${P.systemes[k]}%"></i></i><b>${P.systemes[k]}</b><button type="button" class="chip sys${(P.systemeTravaille || 'placee') === k ? ' on' : ''}" data-sys="${k}" aria-label="${(P.systemeTravaille || 'placee') === k ? 'Système travaillé' : 'Travailler ce système'}">${(P.systemeTravaille || 'placee') === k ? '✓' : '+'}</button></div>`).join('')}
     <p class="aide-compo">La séance Tactique installe le système choisi. Plus il est maîtrisé, plus la consigne correspondante marche en match.</p></section>`;
 }
 function lierPlan() {

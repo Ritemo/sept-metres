@@ -453,7 +453,7 @@ async function regarderAction(type, o) {
     await tirAuBut({ x: tireur.x, z: tireur.z - 0.4, h: 2.3 }, CIBLES_TF[smPioche(alea, ['hg', 'hd', 'bg', 'bd'])], true, 620);
   }
   return new Promise(res => {
-    tfBas(`<p class="tf-q">${esc(o.legende)}</p><button class="btn principal" type="button" id="tf-reprendre">Reprendre le match</button>`);
+    tfBas(`<div class="bandeau-tv"><span class="ralenti">RALENTI</span><p>${esc(o.legende)}</p></div><button class="btn principal" type="button" id="tf-reprendre">Reprendre le match</button>`);
     document.getElementById('tf-reprendre').onclick = () => { res(); if (o.fin) o.fin(); };
   });
 }

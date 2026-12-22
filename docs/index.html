@@ -659,7 +659,7 @@ table.carriere th, table.carriere td { text-align: left; padding: 3px 4px; borde
 .mj-rythme .balle-r { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFD36A, #F2A30F); transform: translate(-50%, -50%) scale(2.4); }
 .mj-rythme .balle-r.bon { background: #2FA35E; } .mj-rythme .balle-r.rate { background: #B8261E; }
 
-.presentation .pres-eqs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
 .presentation h3 { display: flex; align-items: center; gap: 6px; font-size: 16px; }
 .presentation ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .presentation li { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px; background: #fff; border-radius: 8px; padding: 6px 8px; font-size: 13px; align-items: center; }
@@ -667,6 +667,62 @@ table.carriere th, table.carriere td { text-align: left; padding: 3px 4px; borde
 .presentation li em { font-style: normal; font-size: 11px; color: var(--gris, #6B7686); }
 .tag-histoire.causerie { background: #2D6BB5; }
 .presentation li span { overflow-wrap: anywhere; min-width: 0; }
+
+/* ---------- Passe graphique v27 ---------- */
+body { background: radial-gradient(120% 60% at 50% 0%, #F4F7FB 0%, var(--fond) 55%, #DCE4EE 100%) fixed; }
+.carte { box-shadow: 0 1px 2px rgba(20,32,46,0.06), 0 6px 18px -8px rgba(20,32,46,0.18); }
+h1, h2, .score .pts, .led b { letter-spacing: -0.01em; }
+/* Barre du bas : pastille sous l'onglet actif */
+.nav-bas button::before { content: ''; position: absolute; top: 4px; left: 50%; width: 46px; height: 30px; margin-left: -23px; border-radius: 999px; background: rgba(255,138,42,0.14); opacity: 0; transform: scale(0.9); transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.nav-bas button.on::before { opacity: 1; transform: none; }
+.nav-bas button > svg { position: relative; }
+/* Tableau lumineux : le chiffre s'allume quand un but tombe */
+.led-eq b.flash { animation: led-but 620ms var(--ease-out); }
+.led-eq.rioz-marque b.flash { animation-name: led-but-rioz; }
+@keyframes led-but { 0% { transform: scale(1.28); color: #fff; text-shadow: 0 0 22px rgba(255,255,255,0.9); } 100% { transform: none; } }
+@keyframes led-but-rioz { 0% { transform: scale(1.35); color: #FFE2B8; text-shadow: 0 0 28px rgba(255,138,42,1), 0 0 6px #fff; } 100% { transform: none; } }
+.led { background: radial-gradient(140% 100% at 50% 0%, #0E1622 0%, #05080D 70%); box-shadow: inset 0 0 0 1px #1F2B3B, 0 8px 22px -10px rgba(0,0,0,0.6); border: none; }
+#chrono { font-size: 26px; }
+/* Fil : les buts de Rioz ressortent */
+.ev.rioz.ic-but { background: linear-gradient(90deg, #FFE9D6 0%, #FFF6EC 70%); }
+.ev.rioz.ic-but .txt { font-weight: 700; }
+.ev.adv.ic-but { background: #EDF1F6; }
+/* Effectif : avatar avec la note en médaillon */
+.eff { grid-template-columns: 50px 1fr auto; }
+.av-note { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
+.av-note .avatar { display: block; border-radius: 12px; }
+.av-note .note-ronde { position: absolute; right: -6px; bottom: -6px; width: 24px; height: 24px; font-size: 11px; box-shadow: 0 0 0 2px #fff; }
+/* Systèmes : puce ronde compacte */
+.chip.sys { width: 44px; padding: 0; font-size: 18px; background: #E3EAF3; color: var(--noir); }
+.chip.sys.on { background: var(--zone); color: #fff; }
+/* Présentation des équipes : affiche de match */
+.presentation { background: linear-gradient(180deg, #0B1119 0%, #14202E 55%, #1C3B63 100%); color: #fff; gap: 14px; }
+.affiche { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 6px 12px; border-radius: 18px; background: radial-gradient(90% 120% at 50% 0%, rgba(255,138,42,0.28), transparent 70%); }
+.aff-eq { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; animation: aff-g 520ms var(--ease-out) both; }
+.aff-eq:last-of-type { animation-name: aff-d; }
+.aff-eq b { font: 700 22px var(--titre); letter-spacing: 0.04em; text-align: center; overflow-wrap: anywhere; }
+.aff-eq .logo-club { background: #fff; border-radius: 16px; padding: 4px; box-shadow: 0 8px 20px -6px rgba(0,0,0,0.6); }
+.aff-mono { width: 64px; height: 64px; border-radius: 16px; background: #fff; color: var(--noir); display: flex; align-items: center; justify-content: center; font: 700 26px var(--titre); }
+.aff-vs { font: 700 30px var(--titre); color: var(--led); text-shadow: 0 0 16px rgba(255,138,42,0.7); padding: 0 10px; animation: aff-vs 520ms 200ms var(--ease-out) both; }
+.aff-tags { grid-column: 1 / -1; text-align: center; margin: 10px 0 0; }
+@keyframes aff-g { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes aff-d { from { opacity: 0; transform: translateX(24px); } }
+@keyframes aff-vs { from { opacity: 0; transform: scale(0.95); } }
+.presentation .pres-eqs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.presentation ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
+.presentation li { display: grid; grid-template-columns: 30px 1fr auto; gap: 7px; align-items: center; background: rgba(255,255,255,0.07); border-radius: 10px; padding: 4px 6px; font-size: 13px; font-weight: 600; animation: entre 300ms calc(300ms + var(--k) * 45ms) var(--ease-out) both; }
+.presentation ul.dom li { box-shadow: inset 3px 0 0 var(--orange); }
+.presentation ul.ext li { box-shadow: inset 3px 0 0 #8EA4BF; }
+.presentation li .avatar { border-radius: 8px; display: block; }
+.presentation li span { min-width: 0; overflow-wrap: anywhere; }
+.presentation li em { font-style: normal; font-size: 10px; color: #9FB0C4; }
+.presentation .aide-compo { color: #9FB0C4; text-align: center; }
+/* Moment fort : bandeau façon télé */
+.bandeau-tv { display: flex; align-items: stretch; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px -8px rgba(20,32,46,0.4); animation: monte 260ms var(--ease-out); }
+.bandeau-tv .ralenti { background: var(--but); color: #fff; font: 700 12px var(--titre); letter-spacing: 0.12em; writing-mode: vertical-rl; transform: rotate(180deg); padding: 8px 5px; text-align: center; }
+.bandeau-tv p { margin: 0; padding: 10px 12px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .led-eq b.flash, .aff-eq, .aff-vs, .presentation li, .bandeau-tv { animation: none; } .nav-bas button::before { transition: none; } }
+.presentation + .actions { background: #1C3B63; padding-top: 4px; }
 
 </style>
 </head>
@@ -2709,7 +2765,7 @@ document.addEventListener('click', e => {
 });
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v26';
+const VERSION_SM = 'v27';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -3463,7 +3519,7 @@ async function regarderAction(type, o) {
     await tirAuBut({ x: tireur.x, z: tireur.z - 0.4, h: 2.3 }, CIBLES_TF[smPioche(alea, ['hg', 'hd', 'bg', 'bd'])], true, 620);
   }
   return new Promise(res => {
-    tfBas(`<p class="tf-q">${esc(o.legende)}</p><button class="btn principal" type="button" id="tf-reprendre">Reprendre le match</button>`);
+    tfBas(`<div class="bandeau-tv"><span class="ralenti">RALENTI</span><p>${esc(o.legende)}</p></div><button class="btn principal" type="button" id="tf-reprendre">Reprendre le match</button>`);
     document.getElementById('tf-reprendre').onclick = () => { res(); if (o.fin) o.fin(); };
   });
 }
@@ -3557,7 +3613,7 @@ function majJoueurs() {
 }
 function majTableau() {
   const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
-  el('sc0').textContent = d.score[0]; el('sc1').textContent = d.score[1];
+  [0, 1].forEach(i => { const e = el('sc' + i), v = String(d.score[i]); if (e.textContent !== v) { e.textContent = v; e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); e.closest('.led-eq').classList.toggle('rioz-marque', i === 0); } });
   const ex = [0, 1].map(i => d.excl[i].filter(f => f > d.t).sort((a, b) => a - b)[0]);
   el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
   el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
@@ -3621,14 +3677,15 @@ function carteConseil(lignes, conseil) {
 }
 
 // ---------- Les moments forts à regarder : 0 à 2 par match, seulement quand ça compte ----------
+const fin_ = t => /[.!?]$/.test(t.trim()) ? t.trim() : t.trim() + '.';
 function momentFort(d, lignes) {
   if ((d.animations || 0) >= 2 || d.attente) return null;
   const serre = Math.abs(d.score[0] - d.score[1]) <= 2, fin = d.t >= 3300;
   for (const l of lignes) {
-    if (l.ic === 'but' && l.eq === 0 && fin && serre) return { type: 'but', l, legende: `${l.txt} Le but qui peut tout changer.` };
-    if (l.ic === 'but' && l.eq === 0 && nbExclus(d, 0) > 0 && !d.vuInfer) { d.vuInfer = true; return { type: 'but', l, legende: `${l.txt} Et en infériorité numérique !` }; }
-    if (l.ic === 'but' && l.eq === 0 && d.serie === 3 && !d.vuSerie) { d.vuSerie = true; return { type: 'but', l, legende: `${l.txt} Troisième but de suite, la salle se lève.` }; }
-    if (l.ic === 'arret' && l.ton === 'pour' && fin && serre) return { type: 'arret', l, legende: `${l.txt} Un arrêt qui vaut un but.` };
+    if (l.ic === 'but' && l.eq === 0 && fin && serre) return { type: 'but', l, legende: `${fin_(l.txt)} Le but qui peut tout changer.` };
+    if (l.ic === 'but' && l.eq === 0 && nbExclus(d, 0) > 0 && !d.vuInfer) { d.vuInfer = true; return { type: 'but', l, legende: `${fin_(l.txt)} Et en infériorité numérique !` }; }
+    if (l.ic === 'but' && l.eq === 0 && d.serie === 3 && !d.vuSerie) { d.vuSerie = true; return { type: 'but', l, legende: `${fin_(l.txt)} Troisième but de suite, la salle se lève.` }; }
+    if (l.ic === 'arret' && l.ton === 'pour' && fin && serre) return { type: 'arret', l, legende: `${fin_(l.txt)} Un arrêt qui vaut un but.` };
   }
   return null;
 }
@@ -3639,11 +3696,13 @@ function montrerMomentFort(d, f) {
 }
 // La présentation des équipes avant le coup d'envoi
 function presentationEquipes(d, suite) {
-  const ligneEq = eq => eq.joueurs.filter(j => j.titulaire).sort((a, b) => ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'].indexOf(a.poste) - ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'].indexOf(b.poste)).map(j => `<li><b>${j.num}</b><span>${esc(j.nom)}</span><em>${j.poste}</em></li>`).join('');
+  const ORD = ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
+  const ligneEq = eq => eq.joueurs.filter(j => j.titulaire).sort((a, b) => ORD.indexOf(a.poste) - ORD.indexOf(b.poste)).map((j, k) => `<li style="--k:${k}">${avatarJoueur({ prenom: j.prenom, nom: j.nom, num: j.num, gb: j.poste === 'GB', age: j.age }, 30)}<span>${esc(j.nom)}</span><em>${j.poste}</em></li>`).join('');
   const tags = [d.derby ? '<span class="tag-histoire derby">DERBY</span>' : '', d.revanche ? '<span class="tag-histoire revanche">REVANCHE</span>' : '', d.causerie ? `<span class="tag-histoire causerie">${esc(CAUSERIES[d.causerie].nom.toUpperCase())}</span>` : ''].join(' ');
   app().innerHTML = `<header class="bandeau"><span class="club">PRÉSENTATION DES ÉQUIPES</span>${boutonSon('bandeau-son')}</header><div class="liseré"></div>
-    <main class="ecran-m presentation"><p class="surtitre">${tags}</p>
-      <div class="pres-eqs"><section><h3>${blason('rioz', 30)} RIOZ</h3><ul>${ligneEq(d.dom)}</ul></section><section><h3>${d.ext.id ? blason(d.ext.id, 30) : ''} ${esc(d.ext.court)}</h3><ul>${ligneEq(d.ext)}</ul></section></div>
+    <main class="ecran-m presentation">
+      <div class="affiche"><div class="aff-eq">${blason('rioz', 64)}<b>RIOZ</b></div><span class="aff-vs">VS</span><div class="aff-eq">${d.ext.id ? blason(d.ext.id, 64) : `<span class="aff-mono">${esc(d.ext.court.slice(0, 2))}</span>`}<b>${esc(d.ext.court)}</b></div>${tags.trim() ? `<p class="aff-tags">${tags}</p>` : ''}</div>
+      <div class="pres-eqs"><ul class="dom">${ligneEq(d.dom)}</ul><ul class="ext">${ligneEq(d.ext)}</ul></div>
       <p class="aide-compo">Les sept de départ. La salle est debout, l’arbitre siffle bientôt.</p></main>
     <div class="actions"><button class="btn principal" type="button" id="presentation-go">Coup d’envoi</button></div>`;
   son('foule');
@@ -4083,7 +4142,7 @@ function ecranEffectif(vue) {
   const pct = moi.saison.arrets + (moi.saison.enc || 0) ? Math.round(moi.saison.arrets / (moi.saison.arrets + moi.saison.enc) * 100) : 0;
   const ligneJ = j => {
     const e = etatJoueur(j);
-    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}">${pastilleNote(noteGlobale(j))}<span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.age} ans · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small><small>${puceMoral(j)} ${puceBlesse(j)}</small></span>
+    return `<button type="button" class="eff${Object.values(P.compo.titulaires).includes(j.id) ? ' titulaire' : ''}" data-id="${j.id}"><span class="av-note">${avatarJoueur(j, 44)}${pastilleNote(noteGlobale(j))}</span><span class="qui"><strong><i class="num-mini">${j.num}</i> ${esc(j.prenom.charAt(0) + '. ' + j.nom)}</strong><small>${j.postes.join('/')} · ${j.age} ans · ${j.gb ? `note ${j.moi ? noteGardien(P) : j.def}` : `ATT ${j.att} · DEF ${j.def} · PHY ${j.phy}`}</small><small>${puceMoral(j)} ${puceBlesse(j)}</small></span>
       <span class="eff-st"><i class="puce etat ${e.cle}">${e.nom}</i><small>${j.gb ? `${j.saison.arrets} arr.` : `${j.saison.buts} buts`}</small></span></button>`;
   };
   const seg = `<div class="seg" id="eff-vue">${[['joueurs', 'Joueurs'], ['jeunes', 'Jeunes'], ['mercato', fenetreMercato(P) ? 'Mercato ●' : 'Mercato']].map(([k, n]) => `<button type="button" data-v="${k}" class="${k === vueEff ? 'on' : ''}">${n}</button>`).join('')}</div>`;
@@ -4472,7 +4531,7 @@ function planHtml() {
   return `<section class="carte plan"><p class="surtitre">PLAN DE 4 SEMAINES · ${esc(d.nom.toUpperCase())}${echu ? ' · À RENOUVELER' : ` · JUSQU’À LA J${pl.jusqua}`}</p>
     <p class="aide-compo">Les séances du plan donnent 15 % d’XP en plus. ${echu ? 'Choisis le prochain thème :' : ''}</p>
     ${echu ? `<div class="seg">${Object.entries(PLANS).map(([k, x]) => `<button type="button" data-plan="${k}" class="${k === pl.theme ? 'on' : ''}">${esc(x.nom.replace(/^L[ea’] ?/, ''))}</button>`).join('')}</div>` : ''}</section>
-    <section class="carte"><p class="surtitre">SYSTÈMES D’ATTAQUE INSTALLÉS</p>${Object.entries(SYSTEMES_ATT).map(([k, n]) => `<div class="attr"><span>${esc(n)}</span><i class="jauge-attr"><i style="width:${P.systemes[k]}%"></i></i><b>${P.systemes[k]}</b><button type="button" class="chip${(P.systemeTravaille || 'placee') === k ? ' on' : ''}" data-sys="${k}">${(P.systemeTravaille || 'placee') === k ? 'travaillé' : 'travailler'}</button></div>`).join('')}
+    <section class="carte"><p class="surtitre">SYSTÈMES D’ATTAQUE INSTALLÉS</p>${Object.entries(SYSTEMES_ATT).map(([k, n]) => `<div class="attr"><span>${esc(n)}</span><i class="jauge-attr"><i style="width:${P.systemes[k]}%"></i></i><b>${P.systemes[k]}</b><button type="button" class="chip sys${(P.systemeTravaille || 'placee') === k ? ' on' : ''}" data-sys="${k}" aria-label="${(P.systemeTravaille || 'placee') === k ? 'Système travaillé' : 'Travailler ce système'}">${(P.systemeTravaille || 'placee') === k ? '✓' : '+'}</button></div>`).join('')}
     <p class="aide-compo">La séance Tactique installe le système choisi. Plus il est maîtrisé, plus la consigne correspondante marche en match.</p></section>`;
 }
 function lierPlan() {
