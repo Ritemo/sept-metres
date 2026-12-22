@@ -5,7 +5,7 @@ const INSTALLATIONS = {
   tribune: { nom: 'Tribune', effet: 'Plus de places : recettes et avantage du terrain.', niveaux: [{ cap: 80, nom: 'deux rangées de bancs' }, { cout: 900, cap: 160 }, { cout: 2200, cap: 260 }, { cout: 4800, cap: 420 }, { cout: 9000, cap: 650 }] },
   vestiaires: { nom: 'Vestiaires', effet: 'Récupération : −2 de fatigue par jour et par niveau.', niveaux: [{}, { cout: 1200 }, { cout: 3000 }] },
   muscu: { nom: 'Salle de musculation', effet: '+20 % d’XP en physique par niveau, séances moins usantes.', niveaux: [{}, { cout: 1500 }, { cout: 3600 }] },
-  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense à la buvette ; plus elle est grande, plus il dépense.', niveaux: [{ panier: 0 }, { cout: 300, panier: 1.2 }, { cout: 900, panier: 2 }, { cout: 2000, panier: 3 }] },
+  buvette: { nom: 'Buvette', effet: 'Chaque spectateur dépense à la buvette ; plus elle est grande, plus il dépense.', niveaux: [{ panier: 0 }, { cout: 300, panier: 0.7 }, { cout: 900, panier: 1.1 }, { cout: 2000, panier: 1.5 }] },
   sono: { nom: 'Sono et animation', effet: 'La salle pousse : avantage du terrain, plus de monde.', niveaux: [{}, { cout: 600 }, { cout: 1600 }] },
   ecole: { nom: 'École de hand', effet: 'Plus de licenciés et une subvention ; des jeunes à faire monter.', niveaux: [{}, { cout: 1000 }, { cout: 2600 }] },
   tableau: { nom: 'Tableau d’affichage', effet: 'La réputation monte une fois et demie plus vite.', niveaux: [{}, { cout: 2200 }, { cout: 5200 }] }
@@ -47,7 +47,7 @@ function affluence(p, adv) {
   const c = p.club, rangAdv = adv ? classementTrie(p).findIndex(x => x.id === adv) + 1 : 6, rangR = rangRioz(p);
   const serie = (p.classement.rioz.forme || []).slice(-3).filter(f => f === 'V').length;
   let n = 70 + c.reputation * 2.2 + serie * 12 + (p.classement.rioz.J && rangAdv <= 3 ? 35 : 0) + (p.classement.rioz.J && rangR <= 2 ? 25 : 0);
-  n *= PRIX_PLACES[c.prix].affluence * (1 + 0.06 * niv(p, 'sono')) * (1 + c.licencies / 1000) * (1 + 0.35 * DIV_ORDRE.indexOf(divisionDe(p))) * (c.supporters ? 1.1 : 1) * (adv && estDerby(adv) ? 1.4 : 1);
+  n *= PRIX_PLACES[c.prix].affluence * (1 + 0.06 * niv(p, 'sono')) * (1 + c.licencies / 1000) * (1 + 0.1 * DIV_ORDRE.indexOf(divisionDe(p))) * (c.supporters ? 1.1 : 1) * (adv && estDerby(adv) ? 1.4 : 1);
   return Math.max(40, Math.min(capacite(p), Math.round(n)));
 }
 // Avantage du terrain : une salle pleine et bruyante pèse sur le match (0,8 à 4 % au tir)
@@ -61,8 +61,8 @@ function reglerMatchClub(p, mj, r, a) {
     c.spectateurs = n; c.frequentation.push(n);
     lignes.push({ libelle: `Billetterie${mj.amical ? ' du match amical' : ''} (${n} spectateurs)`, montant: Math.round(n * prix * (mj.amical ? 0.5 : 1)) });
     if (panier) lignes.push({ libelle: 'Buvette', montant: Math.round(n * panier) });
-    if (!mj.amical) lignes.push({ libelle: 'Arbitres et table de marque', montant: -120 });
-  } else lignes.push({ libelle: 'Déplacement en minibus', montant: -150 });
+    if (!mj.amical) lignes.push({ libelle: 'Arbitres et table de marque', montant: -Math.round(120 * (1 + 0.6 * DIV_ORDRE.indexOf(divisionDe(p)))) });
+  } else { const i = DIV_ORDRE.indexOf(divisionDe(p)); lignes.push({ libelle: i >= 2 ? 'Déplacement en car' : 'Déplacement en minibus', montant: -Math.round(150 * (1 + 0.8 * i)) }); }
   if (mj.amical) { for (const l of lignes) c.budget += l.montant; c.semaine.push(...lignes); return lignes; } // un amical ne change ni la réputation ni la confiance
   const d = r - a, gain = (d > 0 ? 1.2 : d === 0 ? 0.4 : -1.2) * (niv(p, 'tableau') ? 1.5 : 1) + (d >= 8 ? 1 : 0);
   c.reputation = Math.max(5, Math.min(100, c.reputation + gain));
@@ -84,9 +84,10 @@ function reglerSemaine(p) {
   c.sponsors = c.sponsors.filter(s => s.fin > j);
   for (const k in c.staff) if (c.staff[k]) add(`Salaire : ${STAFF[k].nom.toLowerCase()}`, -STAFF[k].salaire);
   const idx = DIV_ORDRE.indexOf(divisionDe(p));
-  if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -Math.round(150 * (1 + 0.5 * idx)));
+  if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -Math.round(150 * (1 + 0.9 * idx)));
   const recrues = p.joueurs.filter(x => x.recrue).length;
   if (j >= 1 && idx >= 2 && recrues) add(`Défraiements des recrues (${recrues})`, -25 * recrues); // en Prénationale et en N3, les recrues sont défrayées
+  if (j >= 1 && idx >= 1) add(`Frais kilométriques des joueurs (${p.joueurs.length})`, -Math.round(p.joueurs.length * 18 * idx)); // dès l'Excellence, les déplacements des joueurs sont remboursés
   const entretien = Object.keys(INSTALLATIONS).reduce((s, k) => s + niv(p, k) * 12, 0);
   if (entretien) add('Entretien des installations', -entretien);
   if (j === 1) { add('Cotisations des licenciés (part du club)', c.licencies * 12); add('Subvention de la mairie', 600 + 300 * niv(p, 'ecole')); }

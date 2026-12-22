@@ -164,8 +164,11 @@ function equipeRiozMatch(p) {
 // Un adversaire de la poule : les vrais joueurs, postes déduits (meilleurs attaquants aux postes clés)
 // Les adversaires ont aussi bossé l'été et progressent pendant la saison : Rioz n'est pas favori d'office
 const renfortPoule = j => 4 + 3 * Math.max(0, Math.min(NB_JOURNEES, j || 0)) / NB_JOURNEES;
+// Plus on monte, plus les adversaires ont de banc et de vécu : un renfort par division au-dessus de l'Honneur
+const RENFORT_DIV = 2;
+const divisionDuClub = id => Object.keys(DIVISIONS_REELLES).find(k => DIVISIONS_REELLES[k].clubs.some(c => c.id === id)) || 'hon';
 function equipeClub(id, j) {
-  const r = Math.round(renfortPoule(j)), c = clubDonnees(id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+  const r = Math.round(renfortPoule(j) + RENFORT_DIV * DIV_ORDRE.indexOf(divisionDuClub(id))), c = clubDonnees(id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
   const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
   tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att + r, def: s.def + r, titulaire: i < 6 }));
   gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def + r, titulaire: i === 0 }));

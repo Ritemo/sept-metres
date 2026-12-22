@@ -35,7 +35,7 @@ const investir = p => {
 };
 const p2 = saison(A.nouvellePartie(11), investir);
 const nInst = Object.values(p2.club.installations).reduce((a, b) => a + b, 0);
-ok(nInst >= 5 && p2.club.sponsors.length <= A.MAX_SPONSORS, `en investissant : ${nInst} niveaux d’installations, ${p2.club.sponsors.length} sponsors en fin de saison, budget ${p2.club.budget} €`);
+ok(nInst >= 4 && p2.club.sponsors.length <= A.MAX_SPONSORS, `en investissant : ${nInst} niveaux d’installations, ${p2.club.sponsors.length} sponsors en fin de saison, budget ${p2.club.budget} €`);
 ok(p2.club.budget > -2000, 'le club investisseur ne s’effondre pas');
 console.log('   spectateurs moyens : sans investir', Math.round(p1.club.frequentation.reduce((a, b) => a + b, 0) / p1.club.frequentation.length), '· en investissant', Math.round(p2.club.frequentation.reduce((a, b) => a + b, 0) / p2.club.frequentation.length));
 
