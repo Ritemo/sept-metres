@@ -339,8 +339,15 @@ function rapportAdverse(p, id) {
 }
 
 // ---------- Sauvegarde ----------
-const sauverPartie = p => smEcrire('partie', p);
-const chargerPartie = () => { const p = smLire('partie'); if (!p || p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); if (!p.poule) { p.division = 'hon'; p.poule = pouleInitiale(); p.palmares = []; } if (p.finie && !p.finSaison) p.finSaison = finDeSaison(p); initVie(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
+// Sauvegarde : la partie, plus une copie de secours prise à chaque nouvelle journée
+const sauverPartie = p => {
+  smEcrire('partie', p);
+  const sec = smLire('secours');
+  if (!sec || sec.cle !== `${p.saison}-${p.journee}`) smEcrire('secours', { cle: `${p.saison}-${p.journee}`, date: new Date().toISOString(), p });
+};
+const partieValide = p => !!(p && p.v === 2 && p.joueurs && p.club && p.moi);
+const secoursDispo = () => { const s = smLire('secours'); return s && partieValide(s.p) ? s : null; };
+const chargerPartie = () => { let p = smLire('partie'); if (!partieValide(p)) { const s = secoursDispo(); if (!s) return null; p = s.p; } if (p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); if (!p.poule) { p.division = 'hon'; p.poule = pouleInitiale(); p.palmares = []; } if (p.finie && !p.finSaison) p.finSaison = finDeSaison(p); initVie(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
 // Une partie commencée avant la coupe : Rioz est exempté des tours déjà passés
 function migrerCoupe(p) {
   nouvelleCoupe(p); const mj = p.journee <= NB_JOURNEES ? matchDeLaJournee(p) : null, ref = mj ? mj.date : '2099-01-01';

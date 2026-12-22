@@ -13,11 +13,12 @@ function afficherAccueil() {
     <div class="actions">
       <button class="btn principal" type="button" id="continuer">${partie ? `Continuer · J${Math.min(partie.journee, 22)}` : 'Commencer la saison'}</button>
       ${partie ? '<button class="btn second" type="button" id="nouvelle">Nouvelle partie</button>' : ''}
-      <div class="liens"><button class="btn lien" type="button" id="jouer">Match amical</button><button class="btn lien" type="button" id="tf">Temps fort</button></div>
+      <div class="liens"><button class="btn lien" type="button" id="jouer">Match amical</button><button class="btn lien" type="button" id="tf">Temps fort</button><button class="btn lien" type="button" id="importer">Importer</button></div>
     </div>
     <div class="version">Sept Mètres ${VERSION_SM}</div>`;
   document.getElementById('tf').onclick = lancerContreAttaque;
   document.getElementById('jouer').onclick = afficherAvantMatch;
+  document.getElementById('importer').onclick = e => importerDepuisAccueil(e.currentTarget);
   document.getElementById('continuer').onclick = () => demarrerPartie(false);
   const n = document.getElementById('nouvelle');
   if (n) n.onclick = () => { if (n.dataset.ok) return demarrerPartie(true); n.dataset.ok = 1; n.textContent = 'Toucher encore pour tout effacer'; };

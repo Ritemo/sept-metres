@@ -345,10 +345,10 @@ function ecranMoi() {
     <h3>Mes attributs${m.points ? ` <span class="a-repartir">${pluriel(m.points, 'point')} à répartir</span>` : ''}</h3>${attrs}
     <h3>Mes talents</h3>${tal.length ? tal.map(t => `<div class="talent"><b>${esc(t.nom)}</b><span>${esc(t.aide)}</span></div>`).join('') : '<p class="texte">Aucun pour l’instant.</p>'}<p class="aide-compo">${esc(prochains)}</p>
     <h3>Ma saison</h3><ul class="liste-st"><li>Matchs<em>${s.m}</em></li><li>Arrêts<em>${s.arrets}</em></li><li>Pourcentage d’arrêts<em>${tirs ? Math.round(s.arrets / tirs * 100) : 0} %</em></li><li>Note moyenne<em>${s.notes.length ? virgule(s.notes.reduce((a, b) => a + b, 0) / s.notes.length) : '-'}</em></li></ul>
-    ${moiVieHtml()}`);
+    ${moiVieHtml()}${sauvegardeHtml()}`);
   document.querySelectorAll('.plus').forEach(b => b.onclick = () => { repartirPoint(P, b.dataset.a); sauver(); ecranMoi(); });
   document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { choisirTalent(P, b.dataset.t); sauver(); ecranMoi(); });
-  lierMoiVie();
+  lierMoiVie(); lierSauvegarde();
   guider('moi');
 }
 

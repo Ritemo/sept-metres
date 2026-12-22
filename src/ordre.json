@@ -23,6 +23,7 @@
     "ecrans/jeu.js",
     "ecrans/club.js",
     "ecrans/vie_club.js",
+    "ecrans/sauvegarde.js",
     "ecrans/entrainement.js",
     "ecrans/tuto.js"
   ]
