@@ -2,13 +2,14 @@
 // montée du 1er, descente du dernier, barrage aller-retour pour le 2e contre l'avant-dernier de la division au-dessus,
 // salle à mettre aux normes pour monter. Les clubs et leurs joueurs sont les vrais (poules 2026-2027).
 
-const DIV_ORDRE = ['hon', 'exc', 'pn', 'n3'];
-const NOMS_DIV = { hon: 'Honneur', exc: 'Excellence', pn: 'Prénationale', n3: 'Nationale 3' };
+// N2 et N1 s'ajoutent d'elles-mêmes dès que leurs vrais effectifs sont importés dans divisions.js
+const DIV_ORDRE = ['hon', 'exc', 'pn', 'n3', 'n2', 'n1'].filter(k => k === 'hon' || DIVISIONS_REELLES[k]);
+const NOMS_DIV = { hon: 'Honneur', exc: 'Excellence', pn: 'Prénationale', n3: 'Nationale 3', n2: 'Nationale 2', n1: 'Nationale 1' };
 // Ce que la fédération exige de la salle pour jouer dans la division (niveaux d'installations)
-const EXIGENCES_SALLE = { hon: {}, exc: { tribune: 1 }, pn: { tribune: 2, tableau: 1 }, n3: { tribune: 3, tableau: 2, vestiaires: 1 } };
-const NOMS_EXIGENCES = { tribune: 'la tribune', tableau: 'le tableau d’affichage', vestiaires: 'les vestiaires' };
+const EXIGENCES_SALLE = { hon: {}, exc: { tribune: 1 }, pn: { tribune: 2, tableau: 1 }, n3: { tribune: 3, tableau: 2, vestiaires: 1 }, n2: { tribune: 4, tableau: 2, vestiaires: 2 }, n1: { tribune: 4, tableau: 2, vestiaires: 2, sono: 2 } };
+const NOMS_EXIGENCES = { tribune: 'la tribune', tableau: 'le tableau d’affichage', vestiaires: 'les vestiaires', sono: 'la sono' };
 // Objectif du bureau selon la division : on vise la montée en bas, le maintien en haut
-const OBJECTIFS_DIV = { hon: { rang: 3, texte: 'Finir dans les 3 premiers' }, exc: { rang: 6, texte: 'Finir dans la première moitié' }, pn: { rang: 9, texte: 'Se maintenir sans barrage' }, n3: { rang: 10, texte: 'Se maintenir' } };
+const OBJECTIFS_DIV = { hon: { rang: 3, texte: 'Finir dans les 3 premiers' }, exc: { rang: 6, texte: 'Finir dans la première moitié' }, pn: { rang: 9, texte: 'Se maintenir sans barrage' }, n3: { rang: 10, texte: 'Se maintenir' }, n2: { rang: 10, texte: 'Se maintenir' }, n1: { rang: 10, texte: 'Se maintenir' } };
 
 const tousClubsReels = () => POULE_HON.clubs.concat(...Object.values(DIVISIONS_REELLES).map(d => d.clubs));
 const clubDonnees = id => tousClubsReels().find(c => c.id === id) || null;
