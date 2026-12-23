@@ -353,19 +353,47 @@ function ecranMoi() {
 }
 
 // ---------- Fin de saison ----------
+// Le barrage : la carte qui raconte l'aller, le retour et le cumul
+function barrageHtml(f) {
+  const b = f.barrage, adv = clubPoule(b.adv), lieu = dom => dom ? 'à Rioz' : `à ${esc(adv.ville)}`;
+  const l = [];
+  if (b.aller) l.push(`Aller ${lieu(b.allerDomicile)} : <b>${b.aller[0]}-${b.aller[1]}</b>`);
+  if (b.retour) l.push(`Retour ${lieu(!b.allerDomicile)} : <b>${b.retour[0]}-${b.retour[1]}</b>`);
+  const enjeu = b.monte ? `Le vainqueur des deux matchs jouera en ${NOMS_DIV[b.divCible]}.` : `Le perdant des deux matchs jouera en ${NOMS_DIV[b.divCible]}.`;
+  const suite = !b.aller ? `Aller ${lieu(b.allerDomicile)}, retour ${lieu(!b.allerDomicile)}. On additionne les buts des deux matchs ; en cas d’égalité, séance de jets de 7 mètres.`
+    : !b.retour ? `Au retour ${lieu(!b.allerDomicile)}, Rioz ${b.aller[0] > b.aller[1] ? `défend ${b.aller[0] - b.aller[1]} but${b.aller[0] - b.aller[1] > 1 ? 's' : ''} d’avance` : b.aller[0] < b.aller[1] ? `doit remonter ${b.aller[1] - b.aller[0]} but${b.aller[1] - b.aller[0] > 1 ? 's' : ''}` : 'repart à zéro'}.`
+    : `Cumul ${b.pour}-${b.contre}${b.tab ? `, jets de 7 m ${b.tab[0]}-${b.tab[1]}` : ''} : ${b.gagne ? 'Rioz passe' : 'Rioz s’incline'}.`;
+  return `<section class="carte barrage-carte"><p class="surtitre">BARRAGE ${b.monte ? 'D’ACCESSION' : 'DE MAINTIEN'}</p>
+    <div class="bar-eqs"><div class="bar-eq">${blason('rioz', 40)}<span>RIOZ</span></div><b class="bar-cumul">${b.aller ? `${b.aller[0] + (b.retour ? b.retour[0] : 0)}-${b.aller[1] + (b.retour ? b.retour[1] : 0)}` : 'VS'}</b><div class="bar-eq">${blason(b.adv, 40)}<span>${esc(adv.court)}</span></div></div>
+    <p class="texte">${enjeu}</p>${l.length ? `<p class="texte">${l.join('<br>')}</p>` : ''}<p class="texte">${suite}</p></section>`;
+}
+function jouerBarrageEnDirect() {
+  const d = preparerBarrage(P), b = barrageEnAttente(P), adv = clubPoule(b.adv);
+  M.d = d; M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
+  M.fin = dd => { enregistrerManche(P, dd.score, dd); sauver(); M.fin = null; ecranFinSaison(); };
+  d.fil.push(ligne(d, 'tm', 'neutre', `Barrage ${d.barrage.manche}, ${d.domicile ? 'à Rioz' : 'à ' + adv.ville}${d.barrage.aller ? ` (aller : ${d.barrage.aller[0]}-${d.barrage.aller[1]})` : ''} : coup d’envoi.`));
+  presentationEquipes(d, () => { rendreMatch(); boucleMatch(); });
+}
 function ecranFinSaison() {
   const f = P.finSaison || (P.finSaison = finDeSaison(P)), c = P.classement.rioz, r = f.rang, monte = /^monte/.test(f.issue), bonne = monte || f.issue === 'maintien-barrage';
-  const barrage = f.barrage ? `<section class="carte"><p class="surtitre">BARRAGE ${f.barrage.monte ? 'D’ACCESSION' : 'DE MAINTIEN'} · ${esc(clubPoule(f.barrage.adv).court)}</p>
-      <p class="texte">Aller à Rioz : <b>${f.barrage.aller[0]}-${f.barrage.aller[1]}</b>. Retour : <b>${f.barrage.retour[0]}-${f.barrage.retour[1]}</b>. Total ${f.barrage.pour}-${f.barrage.contre}, ${f.barrage.gagne ? 'Rioz passe' : 'Rioz s’incline'}.</p></section>` : '';
+  const barrage = f.barrage ? barrageHtml(f) : '';
   const salle = f.issue === 'refus' ? `<section class="carte"><p class="surtitre">LA FÉDÉRATION</p><p class="texte">Pour jouer en ${NOMS_DIV[DIV_ORDRE[DIV_ORDRE.indexOf(f.div) + 1]]}, il manque : ${f.salle.manque.map(m => `${m.nom} niveau ${m.requis} (tu es au niveau ${m.actuel})`).join(', ')}. La place revient au suivant du classement.</p></section>` : '';
   coquille('semaine', `<section class="carte fin-saison ${bonne ? 'fete' : ''}"><p class="surtitre">FIN DE LA SAISON ${P.saison} · ${NOMS_DIV[f.div].toUpperCase()}</p><h2 class="titre-ecran">${esc(TEXTES_ISSUE[f.issue](f))}</h2>
     <p class="texte">${r}${r === 1 ? 'er' : 'e'} sur 12 : ${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points.</p>
     ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget : ${euros(P.club.budget)}.</p>` : ''}
     <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p></section>
     ${barrage}${salle}${retrospectiveHtml()}
-    <section class="carte"><p class="surtitre">LA SAISON PROCHAINE</p><p class="texte">Rioz jouera en <b>${NOMS_DIV[f.divSuivante]}</b>. ${f.divSuivante !== 'hon' ? 'Nouvelle poule, nouveaux adversaires : les vrais clubs de la division.' : ''} L’effectif et le club te suivent.</p></section>`,
-    `<button class="btn principal" type="button" id="saison-suivante">Saison ${P.saison + 1}</button><button class="btn lien petit" type="button" id="recommencer">Recommencer une carrière</button>`);
+    ${barrageEnAttente(P) ? '' : `<section class="carte"><p class="surtitre">LA SAISON PROCHAINE</p><p class="texte">Rioz jouera en <b>${NOMS_DIV[f.divSuivante]}</b>. ${f.divSuivante !== 'hon' ? 'Nouvelle poule, nouveaux adversaires : les vrais clubs de la division.' : ''} L’effectif et le club te suivent.</p></section>`}`,
+    barrageEnAttente(P) ? `<button class="btn principal" type="button" id="barrage-jouer">Jouer le barrage ${mancheBarrage(f.barrage)}</button><button class="btn lien petit" type="button" id="barrage-simuler">Simuler la manche</button>`
+      : `<button class="btn principal" type="button" id="saison-suivante">Saison ${P.saison + 1}</button><button class="btn lien petit" type="button" id="recommencer">Recommencer une carrière</button>`);
   if (bonne) confettis();
+  if (barrageEnAttente(P)) {
+    document.getElementById('barrage-jouer').onclick = jouerBarrageEnDirect;
+    document.getElementById('barrage-simuler').onclick = () => { const b = barrageEnAttente(P), dom = barrageADomicile(b), g = (P.graine + P.saison * 911 + (b.aller ? 1 : 0)) >>> 0;
+      const m = dom ? simulerMatch(equipeRiozMatch(P), equipeClub(b.adv, NB_JOURNEES), g) : simulerMatch(equipeClub(b.adv, NB_JOURNEES), equipeRiozMatch(P), g);
+      enregistrerManche(P, dom ? m.score.slice() : [m.score[1], m.score[0]]); sauver(); ecranFinSaison(); };
+    return;
+  }
   document.getElementById('saison-suivante').onclick = () => { nouvelleSaison(P); sauver(); ecranSemaine(); };
   document.getElementById('recommencer').onclick = () => demarrerPartie(true);
 }

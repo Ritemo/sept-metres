@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src'), ordre = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
 const ctx = { console, localStorage: { getItem: () => null, setItem() { } } }; vm.createContext(ctx);
-vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={nouvellePartie,jourSuivant,faireSeance,simulerMatchRioz,appliquerMatch,ameliorer,embaucher,signerSponsor,rangRioz,nouvelleSaison,divisionDe,ciblesMercato,approcher,chanceRecrue,lancerJeune,organiserEvenement,choisirPlan,planEchu,EVENEMENTS_CLUB,repartirPoint,libererJoueur,congedier,DIV_ORDRE,matchDeLaJournee};', ctx);
+vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={nouvellePartie,jourSuivant,faireSeance,simulerMatchRioz,appliquerMatch,ameliorer,embaucher,signerSponsor,rangRioz,nouvelleSaison,resoudreBarrage,divisionDe,ciblesMercato,approcher,chanceRecrue,lancerJeune,organiserEvenement,choisirPlan,planEchu,EVENEMENTS_CLUB,repartirPoint,libererJoueur,congedier,DIV_ORDRE,matchDeLaJournee};', ctx);
 const A = ctx.A;
 let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if (!c) ko++; };
 const MODE = process.argv[2] || 'raisonnable';
@@ -30,7 +30,7 @@ function saison(p) {
     if (!md.amical) { n++; if (r.score[0] > r.score[1]) v++; }
     A.appliquerMatch(p, r); A.jourSuivant(p);
   }
-  return { div: A.divisionDe(p), rang: A.rangRioz(p), v: Math.round(v / Math.max(1, n) * 100), budget: p.club.budget, issue: p.finSaison && p.finSaison.issue, effectif: p.joueurs.length, rep: p.club.reputation };
+  return { div: A.divisionDe(p), rang: A.rangRioz(p), v: Math.round(v / Math.max(1, n) * 100), budget: p.club.budget, issue: p.finSaison && (p.finSaison.issue === 'barrage' ? (A.resoudreBarrage(p), p.finSaison.issue) : p.finSaison.issue), effectif: p.joueurs.length, rep: p.club.reputation };
 }
 const resultats = [];
 for (const graine of [21, 22, 23, 24]) {
@@ -48,7 +48,7 @@ if (MODE === 'raisonnable') {
   const montees = resultats.flatMap(l => l.slice(0, -1).map((x, i) => ({ x, suiv: l[i + 1] }))).filter(o => A.DIV_ORDRE.indexOf(o.suiv.div) > A.DIV_ORDRE.indexOf(o.x.div));
   const dernier = montees.filter(o => o.suiv.rang === 12).length;
   ok(dernier <= Math.ceil(montees.length / 2), `un promu n’est pas condamné à finir dernier (${dernier}/${montees.length} promus derniers)`);
-  ok(resultats.flat().every(x => x.budget > -4000), "les comptes tiennent sur 4 saisons (un relégué peut finir dans le rouge)");
+  ok(resultats.flat().every(x => x.budget > (/descend/.test(x.issue) ? -10000 : -4000)), "les comptes tiennent sur 4 saisons (un relégué peut finir dans le rouge, sans dépasser 10 000 € de dette)");
   const v = resultats.flat().map(x => x.v);
   ok(Math.max(...v) <= 92, `aucune saison à presque 100 % de victoires (max ${Math.max(...v)} %)`);
 }

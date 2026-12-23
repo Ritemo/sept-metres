@@ -54,15 +54,6 @@ function salleConforme(p, div) {
   return { ok: !manque.length, manque };
 }
 
-// Un barrage aller-retour : Rioz contre un vrai club, simulé avec le moteur de match
-function jouerBarrage(p, adv, monte) {
-  const g = (p.graine + p.saison * 911) >>> 0;
-  const aller = simulerMatch(equipeRiozMatch(p), equipeClub(adv, NB_JOURNEES), g), retour = simulerMatch(equipeClub(adv, NB_JOURNEES), equipeRiozMatch(p), g + 1);
-  const pour = aller.score[0] + retour.score[1], contre = aller.score[1] + retour.score[0];
-  const gagne = pour > contre || (pour === contre && retour.score[1] > aller.score[1]) || (pour === contre && retour.score[1] === aller.score[1] && smAlea(g + 7)() < 0.5);
-  return { adv, monte, aller: aller.score.slice(), retour: [retour.score[1], retour.score[0]], pour, contre, gagne };
-}
-
 // Fin de saison : le rang décide, la salle peut bloquer une montée
 function finDeSaison(p) {
   const div = divisionDe(p), i = DIV_ORDRE.indexOf(div), r = rangRioz(p), n = p.poule ? p.poule.clubs.length : 12;
@@ -73,17 +64,66 @@ function finDeSaison(p) {
     if (!f.salle.ok) { f.issue = 'refus'; return f; }
     if (r === 1) { f.issue = 'monte'; f.divSuivante = haut; return f; }
     const adv = clubsDeDivision(haut).slice().sort((a, b) => a.niveau - b.niveau)[1].id; // l'avant-dernier de la division au-dessus
-    f.barrage = jouerBarrage(p, adv, true); f.issue = f.barrage.gagne ? 'monte-barrage' : 'barrage-perdu'; if (f.barrage.gagne) f.divSuivante = haut;
+    f.barrage = { adv, monte: true, allerDomicile: true, aller: null, retour: null, divCible: haut }; f.issue = 'barrage'; // le barrage se joue : aller à Rioz, retour chez le club du dessus
     return f;
   }
   if (bas && r === n) { f.issue = 'descend'; f.divSuivante = bas; return f; }
   if (bas && r === n - 1) {
     const adv = clubsDeDivision(bas).filter(c => c.id !== 'rioz').sort((a, b) => b.niveau - a.niveau)[1].id; // le 2e de la division du dessous
-    f.barrage = jouerBarrage(p, adv, false); f.issue = f.barrage.gagne ? 'maintien-barrage' : 'descend-barrage'; if (!f.barrage.gagne) f.divSuivante = bas;
+    f.barrage = { adv, monte: false, allerDomicile: false, aller: null, retour: null, divCible: bas }; f.issue = 'barrage'; // aller chez le club du dessous, retour à Rioz
   }
   return f;
 }
+// ---------- Les barrages, joués en aller-retour ----------
+const barrageEnAttente = p => { const f = p.finSaison; return f && f.issue === 'barrage' ? f.barrage : null; };
+const mancheBarrage = b => b.aller ? 'retour' : 'aller';
+const barrageADomicile = b => b.aller ? !b.allerDomicile : b.allerDomicile;
+function preparerBarrage(p) {
+  activerMonde(p);
+  const b = barrageEnAttente(p), dom = barrageADomicile(b);
+  const d = nouveauDirect(equipeRiozMatch(p), equipeClub(b.adv, NB_JOURNEES), (p.graine + p.saison * 911 + (b.aller ? 1 : 0)) >>> 0);
+  d.domicile = dom; d.coupe = false; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
+  d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
+  d.bonusDom = dom ? avantageDomicile(p, b.adv) + 0.006 : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine'); d.indices = aStaff(p, 'video');
+  d.maitrise = p.systemes; d.bancReduit = moiJoue(p) && !aStaff(p, 'adjoint');
+  d.barrage = { manche: mancheBarrage(b), aller: b.aller ? b.aller.slice() : null, monte: b.monte };
+  for (const j of d.dom.joueurs) j.energie = j.energieDepart;
+  return d;
+}
+// Une manche jouée (en direct ou simulée) : score vu de Rioz [Rioz, adversaire]
+function enregistrerManche(p, score, d) {
+  const b = barrageEnAttente(p); if (!b) return null;
+  if (!b.aller) b.aller = score.slice(); else b.retour = score.slice();
+  if (d) suiteMatchJoueurs(p, d, score[0] > score[1], false);
+  if (b.retour) cloreBarrage(p);
+  return b;
+}
+function cloreBarrage(p) {
+  const f = p.finSaison, b = f.barrage;
+  b.pour = b.aller[0] + b.retour[0]; b.contre = b.aller[1] + b.retour[1];
+  if (b.pour === b.contre) { // égalité sur les deux matchs : séance de jets de 7 mètres
+    const a = smAlea(p.graine + p.saison * 37), gb = noteGardien(p) / 100;
+    let r = 0, x = 0; for (let k = 0; k < 5; k++) { if (a() < 0.74) r++; if (a() < 0.78 - gb * 0.12) x++; }
+    while (r === x) { if (a() < 0.74) r++; if (a() < 0.78 - gb * 0.12) x++; }
+    b.tab = [r, x];
+  }
+  b.gagne = b.pour > b.contre || (b.tab && b.tab[0] > b.tab[1]);
+  if (b.monte) { f.issue = b.gagne ? 'monte-barrage' : 'barrage-perdu'; if (b.gagne) f.divSuivante = b.divCible; }
+  else { f.issue = b.gagne ? 'maintien-barrage' : 'descend-barrage'; if (!b.gagne) f.divSuivante = b.divCible; }
+  return b;
+}
+// Sans passer par le direct (bouton Simuler, tests) : les manches restantes sont simulées
+function resoudreBarrage(p) {
+  activerMonde(p);
+  let b; while ((b = barrageEnAttente(p))) {
+    const g = (p.graine + p.saison * 911 + (b.aller ? 1 : 0)) >>> 0, dom = barrageADomicile(b);
+    const m = dom ? simulerMatch(equipeRiozMatch(p), equipeClub(b.adv, NB_JOURNEES), g) : simulerMatch(equipeClub(b.adv, NB_JOURNEES), equipeRiozMatch(p), g);
+    enregistrerManche(p, dom ? m.score.slice() : [m.score[1], m.score[0]]);
+  }
+  return p.finSaison;
+}
 const TEXTES_ISSUE = {
+  barrage: f => `Barrage ${f.barrage.monte ? 'd’accession' : 'de maintien'} à jouer`,
   monte: f => `Champion ! Rioz monte en ${NOMS_DIV[f.divSuivante]}`, 'monte-barrage': f => `Barrage gagné : Rioz monte en ${NOMS_DIV[f.divSuivante]}`,
   'barrage-perdu': f => `Barrage perdu : Rioz reste en ${NOMS_DIV[f.div]}`, refus: f => `Montée refusée : la salle n’est pas aux normes`,
   descend: f => `Rioz descend en ${NOMS_DIV[f.divSuivante]}`, 'descend-barrage': f => `Barrage perdu : Rioz descend en ${NOMS_DIV[f.divSuivante]}`,
@@ -92,10 +132,14 @@ const TEXTES_ISSUE = {
 
 // La saison suivante : même club, même effectif, nouvelle poule
 function nouvelleSaison(p) {
-  const f = p.finSaison || finDeSaison(p);
+  if (!p.finSaison) p.finSaison = finDeSaison(p);
+  if (barrageEnAttente(p)) resoudreBarrage(p);
+  const f = p.finSaison;
   (p.palmares = p.palmares || []).push({ saison: p.saison, div: f.div, rang: f.rang, issue: f.issue, coupe: !!(p.coupe && p.coupe.gagnee) });
   p.bilanVie = finSaisonVie(p, f);
   p.saison++; p.division = f.divSuivante;
+  if (!initHeritage(p).projet) p.heritage.projet = nouveauProjet(p); // un nouveau cycle de 5 saisons
+  evoluerMonde(p); activerMonde(p);
   p.poule = composerPoule(p.division, p.saison, p.graine);
   p.classement = {}; for (const id of p.poule.clubs) p.classement[id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
   p.resultats = []; p.buteurs = {}; p.seances = []; p.derniereSeance = null; p.dernierMatch = null;

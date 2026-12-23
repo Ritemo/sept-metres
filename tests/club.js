@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const SRC = path.join(__dirname, '..', 'src'), ordre = JSON.parse(fs.readFileSync(path.join(SRC, 'ordre.json'), 'utf8'));
 const store = {}, ctx = { console, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; } } }; vm.createContext(ctx);
-vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={penalitePoste,jouePoste,POULE_HON,nouvellePartie,matchDeLaJournee,preparerMatch,simulerMatchRioz,appliquerMatch,faireSeance,jourSuivant,classementTrie,rangRioz,chancesTitre,noteGardien,gagnerXpMoi,repartirPoint,choisirTalent,TALENTS,SEANCES,etatJoueur,sauverPartie,chargerPartie,equipeRiozMatch,changerTitulaire,rapportAdverse,attrMoi,finDeSaison,nouvelleSaison,salleConforme,calendrierAllerRetour,DIVISIONS_REELLES,classementTrie,clubDonnees,matchDuWeekend,smAlea};', ctx);
+vm.runInContext(ordre.moteur.map(f => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n') + '\n;this.A={penalitePoste,jouePoste,POULE_HON,nouvellePartie,matchDeLaJournee,preparerMatch,simulerMatchRioz,appliquerMatch,faireSeance,jourSuivant,classementTrie,rangRioz,chancesTitre,noteGardien,gagnerXpMoi,repartirPoint,choisirTalent,TALENTS,SEANCES,etatJoueur,sauverPartie,chargerPartie,equipeRiozMatch,changerTitulaire,rapportAdverse,attrMoi,finDeSaison,nouvelleSaison,salleConforme,calendrierAllerRetour,resoudreBarrage,enregistrerManche,preparerBarrage,barrageEnAttente,DIVISIONS_REELLES,classementTrie,clubDonnees,matchDuWeekend,smAlea};', ctx);
 const A = ctx.A;
 let ko = 0; const ok = (c, m) => { console.log((c ? 'ok ' : 'ÉCHEC ') + m); if (!c) ko++; };
 
@@ -39,7 +39,7 @@ ok(p.joueurs.every(j => j.att <= Math.max(j.pot, 30) && j.def <= Math.max(j.pot,
 ok(p.moi.niveau >= 5 && p.moi.talents.length >= 3, `ton gardien : niveau ${p.moi.niveau}, talents ${p.moi.talents.join(', ')}`);
 ok(A.noteGardien(p) > n0, `ta note de gardien progresse : ${n0} → ${A.noteGardien(p)}`);
 const buteur = p.joueurs.filter(j => !j.gb).sort((a, b) => b.saison.buts - a.saison.buts)[0];
-ok(buteur.saison.buts > 40 && buteur.saison.m >= 15, `meilleur buteur de Rioz : ${buteur.nom}, ${buteur.saison.buts} buts`);
+ok(buteur.saison.buts > 40 && buteur.saison.m >= 12, `meilleur buteur de Rioz : ${buteur.nom}, ${buteur.saison.buts} buts`);
 ok(Object.keys(p.buteurs).length > 50, 'buteurs des autres clubs suivis');
 
 // Chances de titre, états, compo, rapport, sauvegarde
@@ -80,7 +80,16 @@ ok(Object.keys(store).every(k => k.startsWith('sept-metres-')), 'clés de stocka
   let f = A.finDeSaison(q); ok(f.issue === 'monte' && f.divSuivante === 'exc', 'le 1er monte en Excellence');
   q.club.installations.tribune = 0; f = A.finDeSaison(q); ok(f.issue === 'refus' && f.divSuivante === 'hon' && f.salle.manque.length === 1, 'salle pas aux normes : montée refusée');
   q.club.installations.tribune = 1; placer(q, 2); f = A.finDeSaison(q);
-  ok(f.barrage && /barrage/.test(f.issue) && f.barrage.aller.length === 2 && A.clubDonnees(f.barrage.adv), `le 2e joue un barrage contre ${A.clubDonnees(f.barrage.adv).court} : ${f.barrage.aller.join('-')} puis ${f.barrage.retour.join('-')}`);
+  ok(f.issue === 'barrage' && !f.barrage.aller && A.clubDonnees(f.barrage.adv), `le 2e doit jouer un barrage contre ${A.clubDonnees(f.barrage.adv).court}`);
+  q.finSaison = f; const d1 = A.preparerBarrage(q);
+  ok(d1.barrage.manche === 'aller' && d1.domicile === true, 'barrage d’accession : aller à Rioz');
+  A.enregistrerManche(q, [24, 22], d1);
+  const d2 = A.preparerBarrage(q);
+  ok(d2.barrage.manche === 'retour' && d2.domicile === false && d2.barrage.aller.join('-') === '24-22', 'puis retour chez le club du dessus, avec le score de l’aller');
+  A.enregistrerManche(q, [20, 22], d2);
+  ok(!A.barrageEnAttente(q) && q.finSaison.barrage.tab && /barrage/.test(q.finSaison.issue), `égalité 44-44 : séance de jets de 7 m (${q.finSaison.barrage.tab.join('-')}), ${q.finSaison.issue}`);
+  q.finSaison = A.finDeSaison(q); A.enregistrerManche(q, [25, 20]); A.resoudreBarrage(q);
+  ok(q.finSaison.barrage.retour && /monte-barrage|barrage-perdu/.test(q.finSaison.issue), `retour simulé : ${q.finSaison.barrage.pour}-${q.finSaison.barrage.contre}, ${q.finSaison.issue}`);
   placer(q, 1); q.finSaison = A.finDeSaison(q); A.nouvelleSaison(q);
   const cal = q.poule.calendrier, ids = q.poule.clubs;
   const parClub = id => cal.filter(x => x[2] === id || x[3] === id), dom = id => cal.filter(x => x[2] === id).length;

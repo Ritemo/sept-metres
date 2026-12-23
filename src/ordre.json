@@ -10,8 +10,11 @@
     "moteur/club.js",
     "moteur/gestion.js",
     "moteur/coupe.js",
+    "moteur/monde.js",
     "moteur/carriere.js",
-    "moteur/vie.js"
+    "moteur/vie.js",
+    "moteur/histoires.js",
+    "moteur/heritage.js"
   ],
   "ecrans": [
     "ecrans/commun.js",
@@ -19,6 +22,7 @@
     "ecrans/accueil.js",
     "ecrans/tf_contre.js",
     "ecrans/tf_actions.js",
+    "ecrans/terrain.js",
     "ecrans/match_recit.js",
     "ecrans/jeu.js",
     "ecrans/club.js",

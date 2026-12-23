@@ -49,6 +49,7 @@ function rendreMatch() {
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
         <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
       <div class="dyn" aria-label="Dynamique du match"><span class="dyn-eq" id="dyn-rioz">RIOZ</span><div class="dyn-barre"><i id="dyn"></i></div><span class="dyn-eq" id="dyn-adv">${esc(d.ext.court)}</span></div>
+      ${terrainHtml()}
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
         <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button>${boutonSon('vit')}</div>
     </header>
@@ -58,7 +59,7 @@ function rendreMatch() {
   document.getElementById('vit').onclick = basculerVitesse;
   document.getElementById('pause').onclick = basculerPause;
   document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { M.onglet = b.dataset.o; majOnglet(); });
-  M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet();
+  M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet(); initTerrain();
   if (d.attente) montrerAttente();
   if (typeof guider === 'function' && typeof P !== 'undefined' && P && M.fin) guider('match');
 }
@@ -89,7 +90,7 @@ function majTableau() {
   const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
   [0, 1].forEach(i => { const e = el('sc' + i), v = String(d.score[i]); if (e.textContent !== v) { e.textContent = v; e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); e.closest('.led-eq').classList.toggle('rioz-marque', i === 0); } });
   const ex = [0, 1].map(i => d.excl[i].filter(f => f > d.t).sort((a, b) => a - b)[0]);
-  el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
+  el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.barrage && d.barrage.aller ? `CUMUL ${d.barrage.aller[0] + d.score[0]}-${d.barrage.aller[1] + d.score[1]}` : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
   el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
   const v = Math.round(d.dyn), b = el('dyn');
   b.style.left = v >= 0 ? (50 - v / 2) + '%' : '50%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre'; // Rioz est à gauche du tableau : sa dynamique part vers la gauche
@@ -175,7 +176,7 @@ function presentationEquipes(d, suite) {
   const tags = [d.derby ? '<span class="tag-histoire derby">DERBY</span>' : '', d.revanche ? '<span class="tag-histoire revanche">REVANCHE</span>' : '', d.causerie ? `<span class="tag-histoire causerie">${esc(CAUSERIES[d.causerie].nom.toUpperCase())}</span>` : ''].join(' ');
   app().innerHTML = `<header class="bandeau"><span class="club">PRÉSENTATION DES ÉQUIPES</span>${boutonSon('bandeau-son')}</header><div class="liseré"></div>
     <main class="ecran-m presentation">
-      <div class="affiche"><div class="aff-eq">${blason('rioz', 64)}<b>RIOZ</b></div><span class="aff-vs">VS</span><div class="aff-eq">${d.ext.id ? blason(d.ext.id, 64) : `<span class="aff-mono">${esc(d.ext.court.slice(0, 2))}</span>`}<b>${esc(d.ext.court)}</b></div>${tags.trim() ? `<p class="aff-tags">${tags}</p>` : ''}</div>
+      <div class="affiche"><div class="aff-eq">${blason('rioz', 64)}<b>RIOZ</b></div><span class="aff-vs">VS</span><div class="aff-eq">${d.ext.id ? blason(d.ext.id, 64) : `<span class="aff-mono">${esc(d.ext.court.slice(0, 2))}</span>`}<b>${esc(d.ext.court)}</b></div>${tags.trim() ? `<p class="aff-tags">${tags}</p>` : ''}<p class="aff-salle">${d.domicile && typeof P !== 'undefined' && P ? esc(nomSalle(P)) : d.domicile === false ? 'À l’extérieur' : ''}</p></div>
       <div class="pres-eqs"><ul class="dom">${ligneEq(d.dom)}</ul><ul class="ext">${ligneEq(d.ext)}</ul></div>
       <p class="aide-compo">Les sept de départ. La salle est debout, l’arbitre siffle bientôt.</p></main>
     <div class="actions"><button class="btn principal" type="button" id="presentation-go">Coup d’envoi</button></div>`;
@@ -194,6 +195,7 @@ async function boucleMatch() {
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
     const fort = momentFort(d, lignes); if (fort) { await montrerMomentFort(d, fort); continue; }
     const delai = (lignes.some(l => l.conseil) ? 2600 : lignes.some(l => l.fort) ? 1600 : lignes.length ? 1000 : 260) / (M.vitesse * TFX);
+    majTerrain(delai);
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }

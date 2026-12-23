@@ -17,6 +17,8 @@ assert not _doubles, 'fonctions définies deux fois : ' + ', '.join(_doubles)
 _decl = re.findall(r'^(?:const|let) ([A-Za-z_$][\w$]*)\s*=', html, re.M)
 _ddup = sorted({n for n in _decl if _decl.count(n) > 1})
 assert not _ddup, f'Déclarations const/let en double : {_ddup}'
+_croise = sorted(set(_noms) & set(_decl))
+assert not _croise, f'Nom déclaré à la fois en function et en const/let : {_croise}'
 sortie = os.path.join(ICI, 'docs'); os.makedirs(sortie, exist_ok=True)
 open(os.path.join(sortie, 'index.html'), 'w', encoding='utf-8').write(html)
 for f in ('sw.js', 'manifest.json', 'icone.svg'):

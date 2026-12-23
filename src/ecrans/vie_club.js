@@ -27,13 +27,14 @@ function cartesVie() {
   initVie(P);
   const nonLus = P.messages.filter(m => m.reponse == null).length, journal = (P.journal || []).filter(x => x.s === P.saison).slice(-3).reverse();
   const blesses = P.joueurs.filter(j => j.blesse > 0), f = fenetreMercato(P), neufs = (P.nouveauxTrophees || []);
-  return `${neufs.length ? `<section class="carte trophee-neuf"><p class="surtitre">TROPHÉE DÉBLOQUÉ</p>${neufs.map(id => `<p class="texte"><b>${esc(TROPHEES[id].nom)}</b> · ${esc(TROPHEES[id].texte)}</p>`).join('')}</section>` : ''}
+  return `${decisionsHeritageHtml()}${mercatoRegionalHtml()}${neufs.length ? `<section class="carte trophee-neuf"><p class="surtitre">TROPHÉE DÉBLOQUÉ</p>${neufs.map(id => `<p class="texte"><b>${esc(TROPHEES[id].nom)}</b> · ${esc(TROPHEES[id].texte)}</p>`).join('')}</section>` : ''}
     ${P.messages.length ? `<button type="button" class="carte messages-carte${nonLus ? ' a-lire' : ''}" id="vers-messages"><span class="surtitre">${nonLus ? `${nonLus} MESSAGE${nonLus > 1 ? 'S' : ''} À TRAITER` : 'MESSAGES TRAITÉS'}</span><span class="texte">${esc(P.messages.map(m => m.titre).join(' · '))}</span>${nonLus ? '<small>Sans réponse, le choix par défaut s’applique lundi prochain.</small>' : ''}</button>` : ''}
     ${blesses.length ? `<section class="carte"><p class="surtitre rouge">INFIRMERIE</p><p class="texte">${blesses.map(j => `<b>${esc(j.prenom.charAt(0) + '. ' + j.nom)}</b> (${esc(j.blessure || 'blessé')}, ${pluriel(j.blesse, 'semaine')})`).join(' · ')}</p></section>` : ''}
     ${f && ouvert('effectif') ? `<button type="button" class="carte mercato-carte" id="vers-mercato"><span class="surtitre">MERCATO ${f === 'ete' ? 'D’ÉTÉ' : 'DE NOËL'} OUVERT</span><span class="texte">${3 - (P.mercato.approches || 0)} approche${3 - (P.mercato.approches || 0) > 1 ? 's' : ''} possible${3 - (P.mercato.approches || 0) > 1 ? 's' : ''}, ${P.joueurs.length} joueurs sur 16.</span></button>` : ''}
     ${journal.length ? `<section class="carte journal"><p class="surtitre">AU CLUB</p>${journal.map(x => `<p class="texte">${esc(x.txt)}</p>`).join('')}</section>` : ''}`;
 }
 function lierCartesVie() {
+  lierDecisionsHeritage();
   const m = document.getElementById('vers-messages'); if (m) m.onclick = ficheMessages;
   const me = document.getElementById('vers-mercato'); if (me) me.onclick = () => ecranEffectif('mercato');
   if ((P.nouveauxTrophees || []).length) { setTimeout(() => { son('fete'); }, 300); P.nouveauxTrophees = []; sauver(); }
@@ -53,6 +54,19 @@ function ficheMessages() {
 }
 
 // ---------- Avant-match : l'histoire de l'adversaire et la causerie ----------
+// Ce que l'intersaison a changé chez l'adversaire
+function etatAdversaireHtml(id) {
+  const st = etatMonde(id); if (!st) return '';
+  const arr = st.arrivees.slice(-3).map(j => `<b>${esc(nomComplet(j))}</b>`), dep = st.departs.length;
+  const forme = st.humeur === 'ambition' ? 'Club ambitieux cette saison.' : st.humeur === 'reconstruction' ? 'Club en reconstruction cette saison.' : st.delta >= 4 ? 'Plus fort que l’an dernier.' : st.delta <= -4 ? 'Moins fort que l’an dernier.' : '';
+  const l = [forme, arr.length ? `Recrues : ${arr.join(', ')}.` : '', dep ? `${dep} départ${dep > 1 ? 's' : ''} depuis la vraie saison.` : ''].filter(Boolean);
+  return l.length ? `<p class="texte">${l.join(' ')}</p>` : '';
+}
+function mercatoRegionalHtml() {
+  if (!P.monde || P.monde.saison !== P.saison || P.journee > 0) return '';
+  const l = journalMonde(P, 6); if (!l.length) return '';
+  return `<section class="carte"><p class="surtitre">MERCATO RÉGIONAL · L’ÉTÉ DES AUTRES</p><ul class="journal-monde">${l.map(n => `<li class="jm-${n.type}">${n.id ? blason(n.id, 20) : ''}<span>${esc(n.txt)}</span></li>`).join('')}</ul></section>`;
+}
 function histoireAdversaire(mj) {
   if (mj.amical) return '';
   const bt = buteursAdverses(mj.adv), h = confrontations(P, mj.adv), tags = [];
@@ -60,6 +74,7 @@ function histoireAdversaire(mj) {
   if (estRevanche(P, mj.adv)) tags.push('<span class="tag-histoire revanche">REVANCHE</span>');
   return `<section class="carte"><p class="surtitre">LEUR HISTOIRE ${tags.join(' ')}</p>
     ${bt.length ? `<p class="texte">Leurs buteurs cette saison (vrais chiffres) : ${bt.map(b => `<b>${esc(b.nom)}</b> ${b.buts} buts${b.m ? ` en ${b.m} matchs` : ''}`).join(', ')}.</p>` : ''}
+    ${etatAdversaireHtml(mj.adv)}
     <p class="texte">${h.length ? 'Vos derniers matchs : ' + h.map(x => `${x.pour}-${x.contre}${x.dom ? ' à Rioz' : ' chez eux'} (saison ${x.s})`).join(', ') + '.' : 'Première confrontation.'}</p></section>`;
 }
 function causerieHtml(mj) {
@@ -136,7 +151,7 @@ function lierMoiVie() {
 // ---------- Club : bénévoles et événements ----------
 function vieClubHtml() {
   const c = P.club, b = c.benevoles, attente = Math.max(0, c.prochainEvenement - P.journee);
-  return `<section class="carte"><p class="surtitre">LES BÉNÉVOLES</p><p class="texte"><b>${b.n}</b> bénévoles, moral ${b.moral >= 70 ? 'au beau fixe' : b.moral >= 50 ? 'correct' : 'en berne'} (${Math.round(b.moral)}). Plus ils sont nombreux et motivés, plus les événements rapportent.</p>
+  return `${projetHtml()}${murHtml()}<section class="carte"><p class="surtitre">LES BÉNÉVOLES</p><p class="texte"><b>${b.n}</b> bénévoles, moral ${b.moral >= 70 ? 'au beau fixe' : b.moral >= 50 ? 'correct' : 'en berne'} (${Math.round(b.moral)}). Plus ils sont nombreux et motivés, plus les événements rapportent.</p>
       <button type="button" class="chip" id="repas" ${c.budget < 120 ? 'disabled' : ''}>Repas des bénévoles (120 €)</button></section>
     <h3>Organiser un événement</h3><p class="aide-compo">${attente ? `Prochain événement possible dans ${pluriel(attente, 'semaine')}.` : 'Un événement toutes les 4 semaines au plus.'}</p>
     ${Object.entries(EVENEMENTS_CLUB).map(([k, e]) => `<button type="button" class="opt evenement" data-ev="${k}" ${attente || c.budget < e.cout ? 'disabled' : ''}><b>${esc(e.nom)} · ${euros(e.cout)}</b><span>${esc(e.texte)} Recette de ${euros(e.recette[0])} à ${euros(e.recette[1])} selon les bénévoles.</span></button>`).join('')}
@@ -175,4 +190,37 @@ function planHtml() {
 function lierPlan() {
   document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { choisirPlan(P, b.dataset.plan); sauver(); ecranSeances(); });
   document.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => { P.systemeTravaille = b.dataset.sys; sauver(); ecranSeances(); });
+}
+
+// ---------- L'héritage : le projet du président, le mur du club, les décisions qui marquent ----------
+function projetHtml() {
+  const h = initHeritage(P), pr = h.projet; if (!pr) return '';
+  const fait = pr.objectifs.filter(o => o.fait).length, reste = pr.fin - P.saison + 1;
+  return `<section class="carte projet"><p class="surtitre">LE PROJET DU PRÉSIDENT · SAISONS ${pr.debut} À ${pr.fin}</p>
+    <ul class="objectifs">${pr.objectifs.map(o => `<li class="${o.fait ? 'fait' : ''}"><i>${o.fait ? '✓' : ''}</i><span>${esc(OBJECTIFS_PROJET[o.id].txt(o.v))}${o.fait ? ` <small>saison ${o.fait}</small>` : ''}</span></li>`).join('')}</ul>
+    <p class="aide-compo">${fait} sur 3 · ${reste > 1 ? `encore ${reste} saisons` : 'dernière saison du projet'}. Deux objectifs atteints : prime de 2 000 € et la confiance du bureau.</p></section>`;
+}
+function murHtml() {
+  const h = initHeritage(P), r = h.records, pal = P.palmares || [];
+  const lignesPal = pal.slice().reverse().map(x => `<li><b>Saison ${x.saison}</b><span>${esc(NOMS_DIV[x.div])} · ${x.rang}${x.rang === 1 ? 'er' : 'e'}${/monte/.test(x.issue) ? ' · montée' : /descend/.test(x.issue) ? ' · descente' : ''}${x.coupe ? ' · Coupe' : ''}</span></li>`).join('');
+  const rec = [r.buteur ? `Meilleur buteur sur une saison : <b>${esc(r.buteur.nom)}</b>, ${r.buteur.buts} buts (saison ${r.buteur.saison})` : '', r.arrets ? `Ton record d’arrêts : <b>${r.arrets.n}</b> (saison ${r.arrets.saison})` : '', r.points ? `Record de points : <b>${r.points.n}</b> (saison ${r.points.saison})` : '', r.affluenceSaison ? `Meilleure affluence moyenne : <b>${r.affluenceSaison}</b> spectateurs` : ''].filter(Boolean);
+  return `<section class="carte mur"><p class="surtitre">LE MUR DU CLUB · ${esc(nomSalle(P).toUpperCase())}</p>
+    ${h.maillots.length ? `<div class="maillots-retires">${h.maillots.map(m => `<div class="maillot-retire"><b>${m.num}</b><span>${esc(m.nom)}</span></div>`).join('')}</div>` : ''}
+    ${lignesPal ? `<ul class="palmares">${lignesPal}</ul>` : '<p class="texte">Le palmarès s’écrira saison après saison.</p>'}
+    ${rec.length ? `<p class="texte">${rec.join('<br>')}</p>` : ''}
+    ${h.legendes.length ? `<p class="texte"><b>Légendes :</b> ${h.legendes.map(l => `${esc(l.nom)} (${l.saisons} saisons, ${l.buts} buts)`).join(', ')}.</p>` : ''}</section>`;
+}
+function decisionsHeritageHtml() {
+  const h = initHeritage(P), l = [];
+  if (h.aProposer.length) { const x = h.aProposer[0]; l.push(`<section class="carte heritage-dec"><p class="surtitre">UNE LÉGENDE S’EN VA</p><p class="texte"><b>${esc(x.nom)}</b> a quitté le club après de longues années. Le bureau propose de retirer son numéro ${x.num}.</p>
+    <div class="sv-boutons"><button type="button" class="btn second" data-maillot="1">Retirer le ${x.num}</button><button type="button" class="btn second" data-maillot="0">Le garder en jeu</button></div></section>`); }
+  if (salleOfferte(P)) l.push(`<section class="carte heritage-dec"><p class="surtitre">LA MAIRIE PROPOSE DE BAPTISER LE GYMNASE</p><p class="texte">Le conseil municipal veut donner un nom à la salle. Il te laisse choisir.</p>
+    <div class="choix-salle">${NOMS_SALLE(P).map(n => `<button type="button" class="opt" data-salle="${esc(n)}">${esc(n)}</button>`).join('')}</div></section>`);
+  if (initHeritage(P).ancienProjet && !initHeritage(P).ancienProjet.vu) { const a = h.ancienProjet; l.push(`<section class="carte heritage-dec"><p class="surtitre">BILAN DU PROJET · SAISONS ${a.debut} À ${a.fin}</p><p class="texte">${a.bilan.n} objectif${a.bilan.n > 1 ? 's' : ''} sur 3. ${a.bilan.n >= 2 ? 'Le président est ravi : prime de 2 000 € versée.' : 'Le président est déçu : la confiance du bureau baisse.'} Un nouveau projet commence.</p><button type="button" class="btn second" id="projet-vu">Voir le nouveau projet</button></section>`); }
+  return l.join('');
+}
+function lierDecisionsHeritage() {
+  document.querySelectorAll('[data-maillot]').forEach(b => b.onclick = () => { retirerMaillot(P, initHeritage(P).aProposer[0].nom, b.dataset.maillot === '1'); sauver(); ecranSemaine(); });
+  document.querySelectorAll('[data-salle]').forEach(b => b.onclick = () => { nommerSalle(P, b.dataset.salle); sauver(); ecranSemaine(); });
+  const pv = document.getElementById('projet-vu'); if (pv) pv.onclick = () => { initHeritage(P).ancienProjet.vu = true; sauver(); ecranClub('vie'); };
 }

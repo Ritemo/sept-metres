@@ -192,12 +192,44 @@ with sync_playwright() as p:
         pg.wait_for_selector('.tag-coupe'); total += regarde('coupe_deuxieme_match')
         # Carrière : fin de saison avec barrage, puis saison 2 en Excellence et son classement
         pg.evaluate("()=>{ let g = 0; while (!P.finie && g++ < 400) { if (P.jour === 4) appliquerMatch(P, simulerMatchRioz(P)); jourSuivant(P); } P.club.installations.tribune = 1; const ids = classementTrie(P).map(c => c.id).filter(i => i !== 'rioz'); ids.splice(1, 0, 'rioz'); ids.forEach((id, k) => P.classement[id].Pts = 99 - k); P.finSaison = finDeSaison(P); sauver(); ecranSemaine(); }")
-        pg.wait_for_selector('#saison-suivante'); total += regarde('fin_saison_barrage')
+        pg.wait_for_selector('#barrage-jouer'); total += regarde('fin_saison_barrage')
+        pg.click('#barrage-simuler'); pg.wait_for_selector('#barrage-jouer'); total += regarde('barrage_retour')
+        pg.click('#barrage-jouer'); pg.wait_for_selector('#presentation-go'); pg.click('#presentation-go'); pg.wait_for_selector('#fil')
+        pg.evaluate("()=>{ TFX = 12; M.vitesse = 8; }"); pg.wait_for_timeout(400)
+        vu_cumul = False
+        for _ in range(4000):
+            pg.wait_for_timeout(40)
+            if pg.query_selector('#saison-suivante'): break
+            try:
+                if not vu_cumul and pg.evaluate("()=>/CUMUL/.test((document.getElementById('led-info')||{}).textContent||'')"): vu_cumul = True; total += regarde('barrage_direct_cumul')
+                pg.evaluate("()=>{ if (M.d && !M.d.fini && !M.d.attente && M.d.t < 3000) M.d.t = Math.max(M.d.t, 1500); }")
+                for sel in ['#tf-reprendre', '#tf-passer', '#tf-pret', '#tf-bas [data-c]', '#tf-bas [data-g]', '#tf-go', '#sit .sit-opt:not([disabled])', '#tuto-ok', '#reprendre', '#cc-reprendre', '#fiche-fermer']:
+                    if pg.query_selector(sel): pg.click(sel, timeout=2000); break
+            except Exception: pass
+        ok_b = pg.evaluate("()=>!!(P.finSaison && P.finSaison.barrage && P.finSaison.barrage.retour && P.finSaison.issue !== 'barrage')")
+        print('barrage joué en direct jusqu’au bout', 'ok' if ok_b and vu_cumul else 'BLOQUÉ'); total += 0 if ok_b and vu_cumul else 1
+        total += regarde('barrage_fini')
         pg.evaluate("()=>{ P.finSaison = Object.assign(finDeSaison(P), { issue: 'monte', divSuivante: 'exc', barrage: null }); ecranSemaine(); }"); pg.wait_for_selector('#saison-suivante'); total += regarde('fin_saison_montee')
         pg.click('#saison-suivante'); pg.wait_for_timeout(300)
         ok_s2 = pg.evaluate("()=>P.saison === 2 && P.division === 'exc' && document.querySelector('.bc-nom span').textContent.includes('Excellence') === false && document.body.textContent.includes('Présaison')")
         print('saison 2 en Excellence', 'ok' if ok_s2 else 'BLOQUÉ'); total += 0 if ok_s2 else 1; total += regarde('saison2_semaine')
         pg.evaluate("()=>{ while (P.journee < 2) { if (P.jour === 4) appliquerMatch(P, simulerMatchRioz(P)); jourSuivant(P); } ecranClassement(); }"); pg.wait_for_timeout(200); total += regarde('saison2_classement')
+        # La vie du club : projet du président, mur du club, messages, mercato, jeunes, décisions d'héritage
+        pg.evaluate("()=>ecranClub('vie')"); pg.wait_for_selector('.projet'); total += regarde('club_vie_projet')
+        pg.evaluate("()=>{ const m = document.querySelector('.mur'); if (m) m.scrollIntoView(); }"); total += regarde('club_vie_mur')
+        pg.evaluate("()=>{ ecranSemaine(); }"); pg.wait_for_timeout(150)
+        if pg.query_selector('#vers-messages'):
+            pg.click('#vers-messages'); pg.wait_for_selector('.fiche-messages'); total += regarde('messages')
+            if pg.query_selector('.fiche-messages [data-m]'): pg.click('.fiche-messages [data-m]'); pg.wait_for_timeout(150); total += regarde('message_repondu')
+            pg.click('.fiche-messages #fermer')
+        for v in ['mercato', 'jeunes']:
+            pg.evaluate(f"()=>ecranEffectif('{v}')"); pg.wait_for_timeout(200); total += regarde('effectif_' + v)
+        pg.evaluate("()=>{ const h = initHeritage(P); const j = P.joueurs.find(x => !x.moi); h.aProposer.push({ nom: j.prenom + ' ' + j.nom, num: 99 }); h.legendes.push({ nom: j.prenom + ' ' + j.nom, num: 99, saisons: 5, buts: 210, depart: 1 }); P.saison = Math.max(P.saison, 4); ecranSemaine(); }")
+        pg.wait_for_selector('[data-maillot]'); total += regarde('heritage_decisions')
+        pg.click('[data-maillot=\"1\"]'); pg.wait_for_selector('[data-salle]'); pg.click('[data-salle]'); pg.wait_for_timeout(200)
+        ok_h = pg.evaluate("()=>P.heritage.maillots.length === 1 && !!P.heritage.salle")
+        print('maillot retiré et salle baptisée', 'ok' if ok_h else 'BLOQUÉ'); total += 0 if ok_h else 1
+        pg.evaluate("()=>ecranClub('vie')"); pg.wait_for_selector('.maillot-retire'); pg.evaluate("()=>document.querySelector('.mur').scrollIntoView()"); total += regarde('club_vie_maillot')
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()
 print('TOTAL', total); sys.exit(1 if total else 0)

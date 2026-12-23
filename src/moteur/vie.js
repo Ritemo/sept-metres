@@ -51,7 +51,7 @@ function vieillir(p) {
     else if (j.contrat === 0) j.contrat = 1 + (j.moral >= 70 ? 1 : 0); // il prolonge
     j.titularisations = 0;
   }
-  for (const d of departs) { p.joueurs = p.joueurs.filter(x => x !== d.j); noteClub(p, `${d.j.prenom} ${d.j.nom} quitte Rioz : il ${d.raison}.`); }
+  for (const d of departs) { departLegende(p, d.j, d.raison); p.joueurs = p.joueurs.filter(x => x !== d.j); noteClub(p, `${d.j.prenom} ${d.j.nom} quitte Rioz : il ${d.raison}.`); }
   return departs;
 }
 
@@ -164,10 +164,10 @@ function nouveauxJeunes(p) {
 }
 function lancerJeune(p, id) {
   const y = p.jeunes.find(x => x.id === id); if (!y || p.joueurs.length >= 16) return false;
-  const nums = new Set(p.joueurs.map(j => j.num)); let num = 18; while (nums.has(num)) num++;
+  const nums = new Set(p.joueurs.map(j => j.num).concat([...numerosRetires(p)])); let num = 18; while (nums.has(num)) num++;
   const j = nouveauJoueur({ prenom: y.prenom, nom: y.nom, att: y.att, def: y.def, gb: y.gb }, y.id, y.poste, num);
   Object.assign(j, { pot: y.pot, age: y.age, contrat: 3, moral: 75, ambition: 'temps', jeune: true }); initVieJoueur(j);
-  p.joueurs.push(j); p.jeunes = p.jeunes.filter(x => x !== y);
+  p.joueurs.push(j); p.jeunes = p.jeunes.filter(x => x !== y); initHeritage(p).jeunesLances++;
   noteClub(p, `${y.prenom} ${y.nom} (${y.age} ans) monte en équipe première.`);
   return j;
 }
@@ -186,7 +186,8 @@ function ciblesMercato(p) {
   if (p.mercato.fenetre === cleF && p.mercato.cibles.length) return p.mercato.cibles;
   const i = DIV_ORDRE.indexOf(divisionDe(p)), divs = [DIV_ORDRE[i - 1], DIV_ORDRE[i], DIV_ORDRE[i + 1]].filter(Boolean);
   const pris = new Set(p.joueurs.map(j => j.prenom + ' ' + j.nom)), alea = smAlea(p.graine + p.saison * 613 + (f === 'noel' ? 7 : 0)), pool = [];
-  for (const div of divs) for (const c of clubsDeDivision(div)) if (c.id !== 'rioz') for (const j of c.joueurs) {
+  activerMonde(p);
+  for (const div of divs) for (const c of clubsDeDivision(div)) if (c.id !== 'rioz') for (const j of joueursClub(c.id)) {
     const nom = j.prenom + ' ' + j.nom; if (pris.has(nom) || (j.m != null && j.m < 3)) continue;
     pool.push({ cle: c.id + ':' + nom, prenom: j.prenom, nom: j.nom, club: c.id, div, gb: !!j.gb, att: j.att || 30, def: j.def, buts: j.buts, m: j.m });
   }
@@ -205,12 +206,12 @@ function approcher(p, cle, promesse) {
   c.reponse = ok ? 'oui' : 'non';
   if (!ok) return { ok, texte: `${c.prenom} ${c.nom} préfère rester à ${clubDonnees(c.club).ville}.` };
   const besoin = c.gb ? 'GB' : POSTES_CHAMP.slice().sort((a, b) => p.joueurs.filter(j => j.postes.includes(a)).length - p.joueurs.filter(j => j.postes.includes(b)).length)[0];
-  const nums = new Set(p.joueurs.map(j => j.num)); let num = 2; while (nums.has(num)) num++;
+  const nums = new Set(p.joueurs.map(j => j.num).concat([...numerosRetires(p)])); let num = 2; while (nums.has(num)) num++;
   const j = nouveauJoueur({ prenom: c.prenom, nom: c.nom, att: c.att, def: c.def, gb: c.gb }, 'm' + p.saison + '_' + Math.floor(Math.random() * 1e6), besoin, num);
   initVieJoueur(j); j.moral = 72; j.contrat = 2; j.ambition = promesse === 'titulaire' ? 'titulaire' : 'temps'; j.recrue = { saison: p.saison, club: c.club };
   j.carriere.push({ saison: p.saison - 1, club: clubDonnees(c.club).court, div: c.div, m: c.m || 0, buts: c.buts || 0, arrets: 0, note: null });
   if (promesse !== 'aucune') p.promesses[j.id] = { type: promesse, depuis: Math.max(1, p.journee) };
-  p.joueurs.push(j);
+  p.joueurs.push(j); transfererJoueur(p, { prenom: c.prenom, nom: c.nom }, c.club, null); activerMonde(p); // il quitte vraiment son club
   noteClub(p, `${c.prenom} ${c.nom} signe à Rioz (venu de ${clubDonnees(c.club).ville}).`);
   return { ok, texte: `${c.prenom} ${c.nom} signe à Rioz !`, j };
 }
@@ -335,7 +336,8 @@ const SUITES = {
 };
 function genererMessages(p) {
   const alea = smAlea(p.graine + p.saison * 2003 + p.journee * 97), vus = new Set((p.messagesVus || []).filter(x => x.s === p.saison).map(x => x.id));
-  const ok = Object.keys(MESSAGES).filter(k => !vus.has(k) && MESSAGES[k].cond(p)), n = p.journee <= 0 ? 1 : 2 + (alea() < 0.35 ? 1 : 0), l = [];
+  const l = messagesHistoires(p, alea);
+  const ok = Object.keys(MESSAGES).filter(k => !vus.has(k) && MESSAGES[k].cond(p)), n = Math.max(l.length, (p.journee <= 0 ? 1 : 2 + (alea() < 0.35 ? 1 : 0)));
   while (l.length < n && ok.length) {
     const k = ok.splice(Math.floor(alea() * ok.length), 1)[0], d = MESSAGES[k].gen(p, alea);
     if (!d) continue;
@@ -346,6 +348,7 @@ function genererMessages(p) {
 }
 function repondreMessage(p, idx, k) {
   const m = p.messages[idx]; if (!m || m.reponse != null) return null;
+  if (m.histoire) { m.reponse = k; m.suite = repondreHistoire(p, m, k); return m.suite; }
   const f = MESSAGES[m.id].f[k]; if (!f) return null;
   m.reponse = k; m.suite = f(p, m);
   return m.suite;
@@ -397,6 +400,7 @@ function verifierTrophees(p, d, mj) {
 
 // ---------- Les branchements sur la semaine, le match et la saison ----------
 function semaineVie(p) {
+  majProjet(p);
   initVie(p);
   const alea = smAlea(p.graine + p.saison * 911 + p.journee * 41);
   // les blessés guérissent, les promesses se vérifient, le moral dérive selon le temps de jeu
@@ -418,7 +422,7 @@ function semaineVie(p) {
   const echus = p.effets.filter(e => e.quand <= p.journee); p.effets = p.effets.filter(e => e.quand > p.journee);
   for (const e of echus) if (SUITES[e.type]) noteClub(p, SUITES[e.type](p));
   // les messages non lus de la semaine passée prennent le choix par défaut (le dernier)
-  for (let i = 0; i < p.messages.length; i++) if (p.messages[i].reponse == null) repondreMessage(p, i, MESSAGES[p.messages[i].id].f.length - 1);
+  for (let i = 0; i < p.messages.length; i++) if (p.messages[i].reponse == null) repondreMessage(p, i, nbChoixMessage(p.messages[i]) - 1);
   p.messages = genererMessages(p);
   p.club.benevoles.moral = Math.max(10, Math.min(100, p.club.benevoles.moral + 1));
   p.causerie = null; p.presse = null;
@@ -454,7 +458,7 @@ function finSaisonVie(p, f) {
   if (f.rang === 1) debloquer(p, 'titre');
   if (f.issue === 'monte-barrage' || f.issue === 'maintien-barrage') debloquer(p, 'barrage');
   if (p.coupe && p.coupe.gagnee) debloquer(p, 'coupe');
-  const departs = vieillir(p), jeunes = nouveauxJeunes(p);
+  const projet = heritageFinSaison(p, f), departs = vieillir(p), jeunes = nouveauxJeunes(p);
   p.club.prochainEvenement = 0; p.mercato = { fenetre: null, approches: 0, cibles: [] }; p.messagesVus = [];
-  return { departs, jeunes };
+  return { departs, jeunes, projet };
 }

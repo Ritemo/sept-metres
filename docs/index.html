@@ -750,6 +750,43 @@ h1, h2, .score .pts, .led b { letter-spacing: -0.01em; }
 .sv-msg { font-size: 13px; margin: 8px 0 0; min-height: 1em; }
 .sauvegarde .btn { background: #E3EAF3; color: var(--noir); border: none; border-radius: 12px; font-size: 16px; min-height: 46px; padding: 8px; }
 .sauvegarde .btn.principal { background: var(--orange); color: #fff; }
+.barrage-carte .bar-eqs { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.barrage-carte .bar-eqs span { font: 700 15px var(--titre); min-width: 0; overflow-wrap: normal; }
+.barrage-carte .bar-eqs span:nth-of-type(2) { text-align: right; }
+.bar-cumul { font: 700 22px var(--titre); background: #0B1119; color: var(--led); border-radius: 10px; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+/* Mini-terrain du direct */
+.terrain { margin: 0 -4px; }
+.terrain svg { display: block; width: 100%; height: auto; max-height: 92px; }
+.t-sol { fill: #1E5FA8; } .t-ligne, .t-6m { stroke: #fff; stroke-width: 1.3; fill: none; opacity: 0.85; }
+.t-6m { fill: rgba(255,255,255,0.12); } .t-9m { stroke: #fff; stroke-width: 1; fill: none; stroke-dasharray: 4 4; opacity: 0.55; }
+.t-but { fill: #fff; } .t-but.flash { animation: t-but 600ms var(--ease-out); }
+@keyframes t-but { 0% { fill: var(--led); filter: drop-shadow(0 0 6px var(--led)); } 100% { fill: #fff; } }
+.pion { transition-property: transform; transition-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+.pion circle { stroke: #0B1119; stroke-width: 1; }
+.pion.rioz circle { fill: var(--orange); } .pion.adv circle { fill: #A9BDD6; }
+.pion.gb.rioz circle { fill: #FFC93C; } .pion.gb.adv circle { fill: #8EA4BF; }
+.t-balle { transition-property: transform; transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+.t-balle circle { fill: #fff; stroke: #0B1119; stroke-width: 1.8; }
+@media (prefers-reduced-motion: reduce) { .pion, .t-balle { transition: none; } .t-but.flash { animation: none; } }
+.journal-monde { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 6px; }
+.journal-monde li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; align-items: start; font-size: 14px; line-height: 1.35; }
+.journal-monde li.jm-ambition span { font-weight: 700; } .journal-monde li.jm-crise span { color: var(--brun); }
+.journal-monde .logo-club { flex-shrink: 0; }
+.objectifs { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+.objectifs li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: center; font-size: 14px; }
+.objectifs i { width: 22px; height: 22px; border-radius: 6px; background: #E3EAF3; color: #fff; font-style: normal; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.objectifs li.fait i { background: #2FA35E; } .objectifs li.fait span { color: var(--brun); }
+.palmares { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 4px; font-size: 14px; }
+.palmares li { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; }
+.maillots-retires { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.maillot-retire { width: 76px; padding: 8px 4px; border-radius: 10px; background: var(--nuit); color: #fff; text-align: center; }
+.maillot-retire b { display: block; font: 700 26px var(--titre); color: var(--orange); }
+.maillot-retire span { font-size: 11px; line-height: 1.2; display: block; }
+.choix-salle { display: grid; gap: 6px; }
+.aff-salle { grid-column: 1 / -1; text-align: center; margin: 6px 0 0; font-size: 12px; color: #9FB0C4; letter-spacing: 0.04em; }
+.barrage-carte .bar-eqs { grid-template-columns: 1fr auto 1fr; gap: 6px; }
+.barrage-carte .bar-eq { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.barrage-carte .bar-eq span { font: 700 14px var(--titre); overflow-wrap: normal; hyphens: auto; }
 
 </style>
 </head>
@@ -1596,6 +1633,7 @@ const bonusForme = j => j.forme >= 75 ? 5 : j.forme >= 62 ? 2 : j.forme < 38 ? -
 
 // ---------- Une nouvelle partie ----------
 function nouvellePartie(graine) {
+  MONDE = {}; // une nouvelle carrière : le monde repart de la vraie saison
   const rioz = POULE_HON.clubs.find(c => c.id === 'rioz'), joueurs = [];
   let num = 2;
   for (const src of rioz.joueurs) {
@@ -1685,7 +1723,7 @@ const renfortPoule = j => 4 + 3 * Math.max(0, Math.min(NB_JOURNEES, j || 0)) / N
 const RENFORT_DIV = 2;
 const divisionDuClub = id => Object.keys(DIVISIONS_REELLES).find(k => DIVISIONS_REELLES[k].clubs.some(c => c.id === id)) || 'hon';
 function equipeClub(id, j) {
-  const r = Math.round(renfortPoule(j) + RENFORT_DIV * DIV_ORDRE.indexOf(divisionDuClub(id))), c = clubDonnees(id), champ = c.joueurs.filter(j => !j.gb).slice(0, 12), gbs = c.joueurs.filter(j => j.gb);
+  const r = Math.round(renfortPoule(j) + RENFORT_DIV * DIV_ORDRE.indexOf(divisionDuClub(id)) + deltaClub(id)), c = clubDonnees(id), effectif = joueursClub(id), champ = effectif.filter(j => !j.gb).sort((a, b) => (b.att + b.def) - (a.att + a.def)).slice(0, 12), gbs = effectif.filter(j => j.gb);
   const tri = champ.slice().sort((a, b) => b.att - a.att), joueurs = [];
   tri.forEach((s, i) => joueurs.push({ id: id + i, nom: s.nom, num: [9, 7, 10, 5, 3, 13, 11, 17, 8, 4, 6, 15][i], poste: ORDRE_POSTES[i % 6], att: s.att + r, def: s.def + r, titulaire: i < 6 }));
   gbs.slice(0, 2).forEach((s, i) => joueurs.push({ id: id + 'g' + i, nom: s.nom, num: i ? 16 : 1, poste: 'GB', att: 30, def: s.def + r, titulaire: i === 0 }));
@@ -1705,6 +1743,7 @@ function matchDeLaJournee(p, j) {
 }
 // Un match en direct de la journée, prêt à jouer
 function preparerMatch(p) {
+  activerMonde(p);
   const mj = matchDuWeekend(p), d = nouveauDirect(equipeRiozMatch(p), mj.coupe ? equipeCoupe(p, mj.adv) : equipeClub(mj.adv, p.journee), (p.graine + p.saison * 1000 + mj.j * 37) >>> 0);
   d.domicile = mj.domicile; d.coupe = !!mj.coupe; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
   d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
@@ -1733,6 +1772,7 @@ function classementTrie(p) {
 }
 const rangRioz = p => classementTrie(p).findIndex(c => c.id === 'rioz') + 1;
 function simulerAutresMatchs(p, j) {
+  activerMonde(p);
   p.poule.calendrier.filter(x => x[0] === j && x[2] !== 'rioz' && x[3] !== 'rioz').forEach((x, k) => {
     const dom = equipeClub(x[2]), ext = equipeClub(x[3]), m = simulerMatch(dom, ext, (p.graine + p.saison * 7919 + j * 101 + k) >>> 0);
     enregistrerResultat(p, j, x[2], x[3], m.score[0], m.score[1]);
@@ -1836,6 +1876,7 @@ function faireSeance(p, theme, score) {
 }
 // Passer au jour suivant : la fatigue redescend un peu chaque jour
 function jourSuivant(p) {
+  activerMonde(p);
   for (const j of p.joueurs) j.fatigue = Math.max(0, j.fatigue - recupParJour(p));
   if (p.jour < 5) { p.jour++; return; }
   if (p.coupe && p.coupe.enchainer) { p.jour = 4; return; } // finales de secteur ou de zone : le 2e match a lieu le même jour
@@ -1867,7 +1908,7 @@ const sauverPartie = p => {
 };
 const partieValide = p => !!(p && p.v === 2 && p.joueurs && p.club && p.moi);
 const secoursDispo = () => { const s = smLire('secours'); return s && partieValide(s.p) ? s : null; };
-const chargerPartie = () => { let p = smLire('partie'); if (!partieValide(p)) { const s = secoursDispo(); if (!s) return null; p = s.p; } if (p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); if (!p.poule) { p.division = 'hon'; p.poule = pouleInitiale(); p.palmares = []; } if (p.finie && !p.finSaison) p.finSaison = finDeSaison(p); initVie(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
+const chargerPartie = () => { let p = smLire('partie'); if (!partieValide(p)) { const s = secoursDispo(); if (!s) return null; p = s.p; } if (p.v !== 2) return null; if (!p.club) p.club = nouveauClub(); if (!p.coupe) migrerCoupe(p); if (!p.poule) { p.division = 'hon'; p.poule = pouleInitiale(); p.palmares = []; } if (p.finie && !p.finSaison) p.finSaison = finDeSaison(p); initVie(p); initHeritage(p); activerMonde(p); return p; }; // une partie d'avant le club ou la coupe les reçoit
 // Une partie commencée avant la coupe : Rioz est exempté des tours déjà passés
 function migrerCoupe(p) {
   nouvelleCoupe(p); const mj = p.journee <= NB_JOURNEES ? matchDeLaJournee(p) : null, ref = mj ? mj.date : '2099-01-01';
@@ -1960,12 +2001,13 @@ function reglerSemaine(p) {
     add(`Sponsor ${s.nom}${ok ? '' : ' (moitié : objectif manqué)'}`, ok ? s.parSemaine : Math.round(s.parSemaine / 2));
   }
   c.sponsors = c.sponsors.filter(s => s.fin > j);
+  c.charges = (c.charges || []).filter(x => x.jusqua >= j); for (const x of c.charges) add(x.libelle, x.montant); // les engagements pris dans les histoires
   for (const k in c.staff) if (c.staff[k]) add(`Salaire : ${STAFF[k].nom.toLowerCase()}`, -STAFF[k].salaire);
   const idx = DIV_ORDRE.indexOf(divisionDe(p));
   if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -Math.round(150 * (1 + 0.9 * idx)));
   const recrues = p.joueurs.filter(x => x.recrue).length;
   if (j >= 1 && idx >= 2 && recrues) add(`Défraiements des recrues (${recrues})`, -25 * recrues); // en Prénationale et en N3, les recrues sont défrayées
-  if (j >= 1 && idx >= 1) add(`Frais kilométriques des joueurs (${p.joueurs.length})`, -Math.round(p.joueurs.length * 18 * idx)); // dès l'Excellence, les déplacements des joueurs sont remboursés
+  if (j >= 1 && idx >= 1) add(`Frais kilométriques des joueurs (${p.joueurs.length})`, -Math.round(p.joueurs.length * 14 * idx)); // dès l'Excellence, les déplacements des joueurs sont remboursés
   const entretien = Object.keys(INSTALLATIONS).reduce((s, k) => s + niv(p, k) * 12, 0);
   if (entretien) add('Entretien des installations', -entretien);
   if (j === 1) { add('Cotisations des licenciés (part du club)', c.licencies * 12); add('Subvention de la mairie', 600 + 300 * niv(p, 'ecole')); }
@@ -1983,7 +2025,7 @@ function offresSponsors(p) {
   const libres = SPONSORS.filter(s => !pris.has(s[0]));
   for (let k = 0; k < 2 && libres.length; k++) { // un petit club démarre avec de petits contrats
     const [nom, secteur] = libres.splice(Math.floor(alea() * libres.length), 1)[0], exigeant = alea() < 0.45;
-    const base = 15 + c.reputation * 0.8 + alea() * 15, duree = 6 + Math.floor(alea() * 10);
+    const base = (15 + c.reputation * 0.8 + alea() * 15) * (1 + 0.35 * DIV_ORDRE.indexOf(divisionDe(p))), duree = 6 + Math.floor(alea() * 10);
     l.push({ id: nom, nom, secteur, parSemaine: Math.round(base * (exigeant ? 1.6 : 1) / 5) * 5, fin: Math.min(NB_JOURNEES + 1, p.journee + duree), duree,
       condition: exigeant ? { rang: Math.max(1, Math.min(6, rangRioz(p) || 3)), texte: `rester dans les ${Math.max(1, Math.min(6, rangRioz(p) || 3))} premiers, sinon moitié` } : null });
   }
@@ -2141,6 +2183,65 @@ function appliquerMatchCoupe(p, d) {
   return p.dernierMatch;
 }
 
+// Le monde autour de Rioz : à chaque intersaison, les autres clubs bougent aussi
+// Chaque club garde un écart de niveau (delta), ses départs et ses arrivées. Les transferts se font entre vrais joueurs.
+let MONDE = {};
+const activerMonde = p => { MONDE = (p && p.monde && p.monde.clubs) || {}; return p; };
+const etatMonde = id => MONDE[id] || null;
+const nomComplet = j => `${j.prenom} ${j.nom}`;
+// Les joueurs d'un club aujourd'hui : l'effectif réel, moins les départs, plus les arrivées
+function joueursClub(id) {
+  const c = clubDonnees(id); if (!c) return [];
+  const st = etatMonde(id); if (!st) return c.joueurs;
+  const partis = new Set(st.departs);
+  return c.joueurs.filter(j => !partis.has(nomComplet(j))).concat(st.arrivees);
+}
+const deltaClub = id => { const st = etatMonde(id); return st ? st.delta : 0; };
+function etatClub(p, id) {
+  const cl = (p.monde = p.monde || { clubs: {}, journal: [] }).clubs;
+  return cl[id] || (cl[id] = { delta: 0, departs: [], arrivees: [], humeur: null });
+}
+// Un joueur change de club (vrai nom) : on le retire de l'un, on l'ajoute à l'autre
+function transfererJoueur(p, j, de, vers) {
+  const a = etatClub(p, de), nom = nomComplet(j);
+  const i = a.arrivees.findIndex(x => nomComplet(x) === nom);
+  if (i >= 0) a.arrivees.splice(i, 1); else if (!a.departs.includes(nom)) a.departs.push(nom);
+  if (vers) { const b = etatClub(p, vers); b.departs = b.departs.filter(x => x !== nom); b.arrivees.push(Object.assign({}, j, { venu: de })); }
+}
+const DIVS_MONDE = () => ['hon'].concat(Object.keys(DIVISIONS_REELLES));
+function evoluerMonde(p) {
+  p.monde = p.monde || { clubs: {}, journal: [] };
+  const alea = smAlea(p.graine + p.saison * 7717), news = [], divs = DIVS_MONDE();
+  const tous = divs.flatMap((div, i) => clubsDeDivision(div).filter(c => c.id !== 'rioz').map(c => ({ c, div, i })));
+  for (const { c } of tous) {
+    const st = etatClub(p, c.id);
+    st.delta = Math.round(st.delta * 0.55 + (alea() - 0.5) * 6); st.humeur = null;
+    const r = alea();
+    if (r < 0.1) { st.delta += 5; st.humeur = 'ambition'; news.push({ id: c.id, type: 'ambition', txt: `${c.ville} affiche ses ambitions : nouveau partenaire, le club vise le haut du tableau.` }); }
+    else if (r < 0.19) { st.delta -= 4; st.humeur = 'reconstruction'; news.push({ id: c.id, type: 'crise', txt: `Saison de reconstruction à ${c.ville} : plusieurs cadres ont raccroché.` }); }
+    st.delta = Math.max(-8, Math.min(9, st.delta));
+  }
+  // Les transferts de l'été : de vrais joueurs passent d'un club à l'autre, souvent vers plus ambitieux
+  activerMonde(p);
+  for (let k = 0; k < 16; k++) {
+    const src = tous[Math.floor(alea() * tous.length)], pool = joueursClub(src.c.id).filter(j => !j.gb && (j.m == null || j.m >= 3));
+    if (pool.length < 9) continue;
+    const j = pool[Math.floor(alea() * pool.length)];
+    const cand = tous.filter(x => x.c.id !== src.c.id && Math.abs(x.i - src.i) <= 1).sort((a, b) => (b.i - a.i) * 3 + deltaClub(b.c.id) - deltaClub(a.c.id) + (alea() - 0.5) * 10);
+    const dest = cand[Math.floor(alea() * Math.min(5, cand.length))]; if (!dest) continue;
+    transfererJoueur(p, j, src.c.id, dest.c.id); activerMonde(p);
+    news.push({ id: dest.c.id, de: src.c.id, type: 'transfert', txt: `${nomComplet(j)} quitte ${src.c.ville} pour ${dest.c.ville}${dest.i > src.i ? ` (${NOMS_DIV[dest.div]})` : ''}.` });
+  }
+  p.monde.journal = news; p.monde.saison = p.saison;
+  return news;
+}
+// Les nouvelles qui concernent la poule de Rioz d'abord
+function journalMonde(p, n = 6) {
+  if (!p.monde || !p.monde.journal) return [];
+  const poule = new Set(p.poule ? p.poule.clubs : []);
+  return p.monde.journal.slice().sort((a, b) => (poule.has(b.id) || poule.has(b.de) ? 1 : 0) - (poule.has(a.id) || poule.has(a.de) ? 1 : 0) || (a.type === 'transfert') - (b.type === 'transfert')).slice(0, n);
+}
+
 // La carrière sur plusieurs saisons : quatre divisions (Honneur, Excellence, Prénationale, Nationale 3),
 // montée du 1er, descente du dernier, barrage aller-retour pour le 2e contre l'avant-dernier de la division au-dessus,
 // salle à mettre aux normes pour monter. Les clubs et leurs joueurs sont les vrais (poules 2026-2027).
@@ -2197,15 +2298,6 @@ function salleConforme(p, div) {
   return { ok: !manque.length, manque };
 }
 
-// Un barrage aller-retour : Rioz contre un vrai club, simulé avec le moteur de match
-function jouerBarrage(p, adv, monte) {
-  const g = (p.graine + p.saison * 911) >>> 0;
-  const aller = simulerMatch(equipeRiozMatch(p), equipeClub(adv, NB_JOURNEES), g), retour = simulerMatch(equipeClub(adv, NB_JOURNEES), equipeRiozMatch(p), g + 1);
-  const pour = aller.score[0] + retour.score[1], contre = aller.score[1] + retour.score[0];
-  const gagne = pour > contre || (pour === contre && retour.score[1] > aller.score[1]) || (pour === contre && retour.score[1] === aller.score[1] && smAlea(g + 7)() < 0.5);
-  return { adv, monte, aller: aller.score.slice(), retour: [retour.score[1], retour.score[0]], pour, contre, gagne };
-}
-
 // Fin de saison : le rang décide, la salle peut bloquer une montée
 function finDeSaison(p) {
   const div = divisionDe(p), i = DIV_ORDRE.indexOf(div), r = rangRioz(p), n = p.poule ? p.poule.clubs.length : 12;
@@ -2216,17 +2308,66 @@ function finDeSaison(p) {
     if (!f.salle.ok) { f.issue = 'refus'; return f; }
     if (r === 1) { f.issue = 'monte'; f.divSuivante = haut; return f; }
     const adv = clubsDeDivision(haut).slice().sort((a, b) => a.niveau - b.niveau)[1].id; // l'avant-dernier de la division au-dessus
-    f.barrage = jouerBarrage(p, adv, true); f.issue = f.barrage.gagne ? 'monte-barrage' : 'barrage-perdu'; if (f.barrage.gagne) f.divSuivante = haut;
+    f.barrage = { adv, monte: true, allerDomicile: true, aller: null, retour: null, divCible: haut }; f.issue = 'barrage'; // le barrage se joue : aller à Rioz, retour chez le club du dessus
     return f;
   }
   if (bas && r === n) { f.issue = 'descend'; f.divSuivante = bas; return f; }
   if (bas && r === n - 1) {
     const adv = clubsDeDivision(bas).filter(c => c.id !== 'rioz').sort((a, b) => b.niveau - a.niveau)[1].id; // le 2e de la division du dessous
-    f.barrage = jouerBarrage(p, adv, false); f.issue = f.barrage.gagne ? 'maintien-barrage' : 'descend-barrage'; if (!f.barrage.gagne) f.divSuivante = bas;
+    f.barrage = { adv, monte: false, allerDomicile: false, aller: null, retour: null, divCible: bas }; f.issue = 'barrage'; // aller chez le club du dessous, retour à Rioz
   }
   return f;
 }
+// ---------- Les barrages, joués en aller-retour ----------
+const barrageEnAttente = p => { const f = p.finSaison; return f && f.issue === 'barrage' ? f.barrage : null; };
+const mancheBarrage = b => b.aller ? 'retour' : 'aller';
+const barrageADomicile = b => b.aller ? !b.allerDomicile : b.allerDomicile;
+function preparerBarrage(p) {
+  activerMonde(p);
+  const b = barrageEnAttente(p), dom = barrageADomicile(b);
+  const d = nouveauDirect(equipeRiozMatch(p), equipeClub(b.adv, NB_JOURNEES), (p.graine + p.saison * 911 + (b.aller ? 1 : 0)) >>> 0);
+  d.domicile = dom; d.coupe = false; d.choix[0].systeme = p.compo.systeme; d.consigne = p.compo.consigne;
+  d.bonusTF = talentsMoi(p).reduce((s, t) => s * (t.relance || 1), 1);
+  d.bonusDom = dom ? avantageDomicile(p, b.adv) + 0.006 : 0.015; d.bonusVideo = aStaff(p, 'video') ? 0.02 : 0; d.kine = aStaff(p, 'kine'); d.indices = aStaff(p, 'video');
+  d.maitrise = p.systemes; d.bancReduit = moiJoue(p) && !aStaff(p, 'adjoint');
+  d.barrage = { manche: mancheBarrage(b), aller: b.aller ? b.aller.slice() : null, monte: b.monte };
+  for (const j of d.dom.joueurs) j.energie = j.energieDepart;
+  return d;
+}
+// Une manche jouée (en direct ou simulée) : score vu de Rioz [Rioz, adversaire]
+function enregistrerManche(p, score, d) {
+  const b = barrageEnAttente(p); if (!b) return null;
+  if (!b.aller) b.aller = score.slice(); else b.retour = score.slice();
+  if (d) suiteMatchJoueurs(p, d, score[0] > score[1], false);
+  if (b.retour) cloreBarrage(p);
+  return b;
+}
+function cloreBarrage(p) {
+  const f = p.finSaison, b = f.barrage;
+  b.pour = b.aller[0] + b.retour[0]; b.contre = b.aller[1] + b.retour[1];
+  if (b.pour === b.contre) { // égalité sur les deux matchs : séance de jets de 7 mètres
+    const a = smAlea(p.graine + p.saison * 37), gb = noteGardien(p) / 100;
+    let r = 0, x = 0; for (let k = 0; k < 5; k++) { if (a() < 0.74) r++; if (a() < 0.78 - gb * 0.12) x++; }
+    while (r === x) { if (a() < 0.74) r++; if (a() < 0.78 - gb * 0.12) x++; }
+    b.tab = [r, x];
+  }
+  b.gagne = b.pour > b.contre || (b.tab && b.tab[0] > b.tab[1]);
+  if (b.monte) { f.issue = b.gagne ? 'monte-barrage' : 'barrage-perdu'; if (b.gagne) f.divSuivante = b.divCible; }
+  else { f.issue = b.gagne ? 'maintien-barrage' : 'descend-barrage'; if (!b.gagne) f.divSuivante = b.divCible; }
+  return b;
+}
+// Sans passer par le direct (bouton Simuler, tests) : les manches restantes sont simulées
+function resoudreBarrage(p) {
+  activerMonde(p);
+  let b; while ((b = barrageEnAttente(p))) {
+    const g = (p.graine + p.saison * 911 + (b.aller ? 1 : 0)) >>> 0, dom = barrageADomicile(b);
+    const m = dom ? simulerMatch(equipeRiozMatch(p), equipeClub(b.adv, NB_JOURNEES), g) : simulerMatch(equipeClub(b.adv, NB_JOURNEES), equipeRiozMatch(p), g);
+    enregistrerManche(p, dom ? m.score.slice() : [m.score[1], m.score[0]]);
+  }
+  return p.finSaison;
+}
 const TEXTES_ISSUE = {
+  barrage: f => `Barrage ${f.barrage.monte ? 'd’accession' : 'de maintien'} à jouer`,
   monte: f => `Champion ! Rioz monte en ${NOMS_DIV[f.divSuivante]}`, 'monte-barrage': f => `Barrage gagné : Rioz monte en ${NOMS_DIV[f.divSuivante]}`,
   'barrage-perdu': f => `Barrage perdu : Rioz reste en ${NOMS_DIV[f.div]}`, refus: f => `Montée refusée : la salle n’est pas aux normes`,
   descend: f => `Rioz descend en ${NOMS_DIV[f.divSuivante]}`, 'descend-barrage': f => `Barrage perdu : Rioz descend en ${NOMS_DIV[f.divSuivante]}`,
@@ -2235,10 +2376,14 @@ const TEXTES_ISSUE = {
 
 // La saison suivante : même club, même effectif, nouvelle poule
 function nouvelleSaison(p) {
-  const f = p.finSaison || finDeSaison(p);
+  if (!p.finSaison) p.finSaison = finDeSaison(p);
+  if (barrageEnAttente(p)) resoudreBarrage(p);
+  const f = p.finSaison;
   (p.palmares = p.palmares || []).push({ saison: p.saison, div: f.div, rang: f.rang, issue: f.issue, coupe: !!(p.coupe && p.coupe.gagnee) });
   p.bilanVie = finSaisonVie(p, f);
   p.saison++; p.division = f.divSuivante;
+  if (!initHeritage(p).projet) p.heritage.projet = nouveauProjet(p); // un nouveau cycle de 5 saisons
+  evoluerMonde(p); activerMonde(p);
   p.poule = composerPoule(p.division, p.saison, p.graine);
   p.classement = {}; for (const id of p.poule.clubs) p.classement[id] = { J: 0, V: 0, N: 0, D: 0, BP: 0, BC: 0, Pts: 0, forme: [] };
   p.resultats = []; p.buteurs = {}; p.seances = []; p.derniereSeance = null; p.dernierMatch = null;
@@ -2306,7 +2451,7 @@ function vieillir(p) {
     else if (j.contrat === 0) j.contrat = 1 + (j.moral >= 70 ? 1 : 0); // il prolonge
     j.titularisations = 0;
   }
-  for (const d of departs) { p.joueurs = p.joueurs.filter(x => x !== d.j); noteClub(p, `${d.j.prenom} ${d.j.nom} quitte Rioz : il ${d.raison}.`); }
+  for (const d of departs) { departLegende(p, d.j, d.raison); p.joueurs = p.joueurs.filter(x => x !== d.j); noteClub(p, `${d.j.prenom} ${d.j.nom} quitte Rioz : il ${d.raison}.`); }
   return departs;
 }
 
@@ -2419,10 +2564,10 @@ function nouveauxJeunes(p) {
 }
 function lancerJeune(p, id) {
   const y = p.jeunes.find(x => x.id === id); if (!y || p.joueurs.length >= 16) return false;
-  const nums = new Set(p.joueurs.map(j => j.num)); let num = 18; while (nums.has(num)) num++;
+  const nums = new Set(p.joueurs.map(j => j.num).concat([...numerosRetires(p)])); let num = 18; while (nums.has(num)) num++;
   const j = nouveauJoueur({ prenom: y.prenom, nom: y.nom, att: y.att, def: y.def, gb: y.gb }, y.id, y.poste, num);
   Object.assign(j, { pot: y.pot, age: y.age, contrat: 3, moral: 75, ambition: 'temps', jeune: true }); initVieJoueur(j);
-  p.joueurs.push(j); p.jeunes = p.jeunes.filter(x => x !== y);
+  p.joueurs.push(j); p.jeunes = p.jeunes.filter(x => x !== y); initHeritage(p).jeunesLances++;
   noteClub(p, `${y.prenom} ${y.nom} (${y.age} ans) monte en équipe première.`);
   return j;
 }
@@ -2441,7 +2586,8 @@ function ciblesMercato(p) {
   if (p.mercato.fenetre === cleF && p.mercato.cibles.length) return p.mercato.cibles;
   const i = DIV_ORDRE.indexOf(divisionDe(p)), divs = [DIV_ORDRE[i - 1], DIV_ORDRE[i], DIV_ORDRE[i + 1]].filter(Boolean);
   const pris = new Set(p.joueurs.map(j => j.prenom + ' ' + j.nom)), alea = smAlea(p.graine + p.saison * 613 + (f === 'noel' ? 7 : 0)), pool = [];
-  for (const div of divs) for (const c of clubsDeDivision(div)) if (c.id !== 'rioz') for (const j of c.joueurs) {
+  activerMonde(p);
+  for (const div of divs) for (const c of clubsDeDivision(div)) if (c.id !== 'rioz') for (const j of joueursClub(c.id)) {
     const nom = j.prenom + ' ' + j.nom; if (pris.has(nom) || (j.m != null && j.m < 3)) continue;
     pool.push({ cle: c.id + ':' + nom, prenom: j.prenom, nom: j.nom, club: c.id, div, gb: !!j.gb, att: j.att || 30, def: j.def, buts: j.buts, m: j.m });
   }
@@ -2460,12 +2606,12 @@ function approcher(p, cle, promesse) {
   c.reponse = ok ? 'oui' : 'non';
   if (!ok) return { ok, texte: `${c.prenom} ${c.nom} préfère rester à ${clubDonnees(c.club).ville}.` };
   const besoin = c.gb ? 'GB' : POSTES_CHAMP.slice().sort((a, b) => p.joueurs.filter(j => j.postes.includes(a)).length - p.joueurs.filter(j => j.postes.includes(b)).length)[0];
-  const nums = new Set(p.joueurs.map(j => j.num)); let num = 2; while (nums.has(num)) num++;
+  const nums = new Set(p.joueurs.map(j => j.num).concat([...numerosRetires(p)])); let num = 2; while (nums.has(num)) num++;
   const j = nouveauJoueur({ prenom: c.prenom, nom: c.nom, att: c.att, def: c.def, gb: c.gb }, 'm' + p.saison + '_' + Math.floor(Math.random() * 1e6), besoin, num);
   initVieJoueur(j); j.moral = 72; j.contrat = 2; j.ambition = promesse === 'titulaire' ? 'titulaire' : 'temps'; j.recrue = { saison: p.saison, club: c.club };
   j.carriere.push({ saison: p.saison - 1, club: clubDonnees(c.club).court, div: c.div, m: c.m || 0, buts: c.buts || 0, arrets: 0, note: null });
   if (promesse !== 'aucune') p.promesses[j.id] = { type: promesse, depuis: Math.max(1, p.journee) };
-  p.joueurs.push(j);
+  p.joueurs.push(j); transfererJoueur(p, { prenom: c.prenom, nom: c.nom }, c.club, null); activerMonde(p); // il quitte vraiment son club
   noteClub(p, `${c.prenom} ${c.nom} signe à Rioz (venu de ${clubDonnees(c.club).ville}).`);
   return { ok, texte: `${c.prenom} ${c.nom} signe à Rioz !`, j };
 }
@@ -2590,7 +2736,8 @@ const SUITES = {
 };
 function genererMessages(p) {
   const alea = smAlea(p.graine + p.saison * 2003 + p.journee * 97), vus = new Set((p.messagesVus || []).filter(x => x.s === p.saison).map(x => x.id));
-  const ok = Object.keys(MESSAGES).filter(k => !vus.has(k) && MESSAGES[k].cond(p)), n = p.journee <= 0 ? 1 : 2 + (alea() < 0.35 ? 1 : 0), l = [];
+  const l = messagesHistoires(p, alea);
+  const ok = Object.keys(MESSAGES).filter(k => !vus.has(k) && MESSAGES[k].cond(p)), n = Math.max(l.length, (p.journee <= 0 ? 1 : 2 + (alea() < 0.35 ? 1 : 0)));
   while (l.length < n && ok.length) {
     const k = ok.splice(Math.floor(alea() * ok.length), 1)[0], d = MESSAGES[k].gen(p, alea);
     if (!d) continue;
@@ -2601,6 +2748,7 @@ function genererMessages(p) {
 }
 function repondreMessage(p, idx, k) {
   const m = p.messages[idx]; if (!m || m.reponse != null) return null;
+  if (m.histoire) { m.reponse = k; m.suite = repondreHistoire(p, m, k); return m.suite; }
   const f = MESSAGES[m.id].f[k]; if (!f) return null;
   m.reponse = k; m.suite = f(p, m);
   return m.suite;
@@ -2652,6 +2800,7 @@ function verifierTrophees(p, d, mj) {
 
 // ---------- Les branchements sur la semaine, le match et la saison ----------
 function semaineVie(p) {
+  majProjet(p);
   initVie(p);
   const alea = smAlea(p.graine + p.saison * 911 + p.journee * 41);
   // les blessés guérissent, les promesses se vérifient, le moral dérive selon le temps de jeu
@@ -2673,7 +2822,7 @@ function semaineVie(p) {
   const echus = p.effets.filter(e => e.quand <= p.journee); p.effets = p.effets.filter(e => e.quand > p.journee);
   for (const e of echus) if (SUITES[e.type]) noteClub(p, SUITES[e.type](p));
   // les messages non lus de la semaine passée prennent le choix par défaut (le dernier)
-  for (let i = 0; i < p.messages.length; i++) if (p.messages[i].reponse == null) repondreMessage(p, i, MESSAGES[p.messages[i].id].f.length - 1);
+  for (let i = 0; i < p.messages.length; i++) if (p.messages[i].reponse == null) repondreMessage(p, i, nbChoixMessage(p.messages[i]) - 1);
   p.messages = genererMessages(p);
   p.club.benevoles.moral = Math.max(10, Math.min(100, p.club.benevoles.moral + 1));
   p.causerie = null; p.presse = null;
@@ -2709,10 +2858,265 @@ function finSaisonVie(p, f) {
   if (f.rang === 1) debloquer(p, 'titre');
   if (f.issue === 'monte-barrage' || f.issue === 'maintien-barrage') debloquer(p, 'barrage');
   if (p.coupe && p.coupe.gagnee) debloquer(p, 'coupe');
-  const departs = vieillir(p), jeunes = nouveauxJeunes(p);
+  const projet = heritageFinSaison(p, f), departs = vieillir(p), jeunes = nouveauxJeunes(p);
   p.club.prochainEvenement = 0; p.mercato = { fenetre: null, approches: 0, cibles: [] }; p.messagesVus = [];
-  return { departs, jeunes };
+  return { departs, jeunes, projet };
 }
+
+// Les histoires qui durent : plusieurs messages sur plusieurs semaines, et la suite dépend de tes choix
+// Une histoire en cours : p.histoires[id] = { etape, quand, d } ; chaque étape produit un message de la boîte
+const sem = (p, n) => Math.max(1, p.journee) + n;
+const ligneBudget = (p, libelle, montant) => { p.club.budget += montant; p.club.semaine.push({ libelle, montant }); };
+const clubVoisin = (p, plusHaut) => { // un vrai club d'une division voisine
+  const i = DIV_ORDRE.indexOf(divisionDe(p)), div = DIV_ORDRE[Math.min(DIV_ORDRE.length - 1, i + (plusHaut ? 1 : 0))];
+  const l = clubsDeDivision(div).filter(c => c.id !== 'rioz'); return l[Math.floor(smAlea(p.graine + p.saison * 31 + p.journee)() * l.length)];
+};
+const HISTOIRES = {
+  h_offre: {
+    nom: 'Un club veut ton joueur',
+    cond: p => p.journee >= 3 && p.joueurs.filter(j => !j.moi && !j.gb && !j.jeune).length >= 9,
+    debut: (p, a) => { const l = p.joueurs.filter(j => !j.moi && !j.retraite).sort((x, y) => (y.att + y.def) - (x.att + x.def)).slice(0, 3); const j = l[Math.floor(a() * l.length)], c = clubVoisin(p, true); return j && c ? { j: j.id, club: c.id } : null; },
+    etapes: {
+      offre: { gen: (p, d) => ({ titre: `${nomJp(joueurParId(p, d.j))} est courtisé`, texte: `${clubDonnees(d.club).ville} (${NOMS_DIV[divisionDuClub(d.club)]}) lui propose de les rejoindre la saison prochaine. Il vient t’en parler avant de répondre.`, choix: ['Le retenir : il sera la pièce maîtresse du projet', 'Lui laisser le temps de réfléchir', 'Lui dire de saisir sa chance'] }),
+        f: [(p, d) => { p.promesses[d.j] = { type: 'titulaire', depuis: Math.max(1, p.journee) }; moralJ(p, d.j, 8); return { txt: 'Il est touché. Il te demande de tenir parole : du temps de jeu, toujours.', suite: 'parole', dans: 4 }; },
+          (p, d) => ({ txt: 'Il réfléchit. Le vestiaire en parle à mots couverts.', suite: 'reflexion', dans: 2 }),
+          (p, d) => { const j = joueurParId(p, d.j); if (j && libererJoueur(p, d.j)) { transfererJoueur(p, j, 'rioz', null); etatClub(p, d.club).arrivees.push({ prenom: j.prenom, nom: j.nom, att: j.att, def: j.def, m: 10, buts: 0, venu: 'rioz' }); ligneBudget(p, 'Indemnité de formation', 250); moralTous(p, -2); return { txt: `Il part à ${clubDonnees(d.club).ville} avec ta bénédiction. 250 € d’indemnité pour le club.` }; } return { txt: 'Finalement, il reste : l’effectif est trop court pour le laisser filer.' }; }] },
+      reflexion: { gen: (p, d) => ({ titre: `${nomJp(joueurParId(p, d.j))} a pris sa décision`, texte: 'Il aimerait rester, mais il demande un geste : le remboursement de ses frais de déplacement pour le reste de la saison.', choix: ['Accepter : 30 € par semaine', 'Refuser : le club n’a pas les moyens'] }),
+        f: [(p, d) => { (p.club.charges = p.club.charges || []).push({ libelle: `Frais de ${nomJp(joueurParId(p, d.j))}`, montant: -30, jusqua: NB_JOURNEES }); moralJ(p, d.j, 10); return { txt: 'Il reste, et il le dit à tout le monde. Le groupe est rassuré.' }; },
+          (p, d) => { if (smAlea(p.graine + p.journee * 7)() < 0.5) { moralJ(p, d.j, -6); return { txt: 'Il reste, mais il est vexé. À surveiller.' }; } const j = joueurParId(p, d.j); if (j && libererJoueur(p, d.j)) { etatClub(p, d.club).arrivees.push({ prenom: j.prenom, nom: j.nom, att: j.att, def: j.def, m: 10, buts: 0, venu: 'rioz' }); moralTous(p, -3); return { txt: `Il signe à ${clubDonnees(d.club).ville}. Un trou dans l’effectif, et dans le vestiaire.` }; } return { txt: 'Il reste, faute de mieux.' }; }] },
+      parole: { gen: (p, d) => { const pr = p.promesses[d.j]; return { titre: `${nomJp(joueurParId(p, d.j))} fait le point`, texte: pr ? 'Il a eu du temps de jeu comme promis. L’autre club revient à la charge une dernière fois.' : 'Il trouve que tu n’as pas tenu parole. L’autre club revient à la charge.', choix: ['Lui renouveler ta confiance devant le groupe', 'Le laisser décider seul'] }; },
+        f: [(p, d) => { moralJ(p, d.j, p.promesses[d.j] ? 10 : 2); moralTous(p, 1); const j = joueurParId(p, d.j); if (j) j.contrat = Math.max(j.contrat || 1, 2) + 1; return { txt: 'Il prolonge d’une saison. Le président est ravi.' }; },
+          (p, d) => { if (p.promesses[d.j] || smAlea(p.graine + 99)() < 0.4) { moralJ(p, d.j, 4); return { txt: 'Il reste à Rioz : « ici, je joue ».' }; } moralJ(p, d.j, -10); return { txt: 'Il partira en fin de saison. Il reste pro jusqu’au bout.' }; }] }
+    }
+  },
+  h_sponsor: {
+    nom: 'Le sponsor en difficulté',
+    cond: p => p.journee >= 2 && p.club.sponsors.length > 0,
+    debut: (p, a) => { const s = p.club.sponsors[Math.floor(a() * p.club.sponsors.length)]; return s ? { s: s.nom } : null; },
+    etapes: {
+      appel: { gen: (p, d) => ({ titre: `${d.s} traverse une passe difficile`, texte: 'Le patron t’appelle : les commandes ont baissé. Il demande à ne verser que la moitié pendant un mois.', choix: ['Accepter, on est solidaires', 'Refuser, un contrat est un contrat'] }),
+        f: [(p, d) => { const s = p.club.sponsors.find(x => x.nom === d.s); if (s) { d.avant = s.parSemaine; s.parSemaine = Math.round(s.parSemaine / 2); } p.club.reputation += 2; return { txt: 'Il te remercie chaleureusement. Le village l’apprend.', suite: 'retour', dans: 4 }; },
+          (p, d) => { p.club.sponsors = p.club.sponsors.filter(x => x.nom !== d.s); p.club.reputation -= 1; return { txt: `${d.s} arrête son partenariat. Une ligne en moins dans le budget.` }; }] },
+      retour: { gen: (p, d) => ({ titre: `Des nouvelles de ${d.s}`, texte: smAlea(p.graine + p.saison)() < 0.7 ? 'Les affaires repartent. Le patron veut te voir pour la suite.' : 'Le patron a une mauvaise nouvelle à t’annoncer.', choix: ['Aller le voir'] }),
+        f: [(p, d) => { const s = p.club.sponsors.find(x => x.nom === d.s); if (!s) return { txt: 'Le contrat s’était terminé entre-temps.' };
+          if (smAlea(p.graine + p.saison)() < 0.7) { s.parSemaine = Math.round((d.avant || s.parSemaine * 2) * 1.4); s.fin = Math.max(s.fin, NB_JOURNEES + 1); return { txt: `Il n’a pas oublié : contrat prolongé jusqu’à la fin de saison et revalorisé à ${s.parSemaine} € par semaine.` }; }
+          p.club.sponsors = p.club.sponsors.filter(x => x !== s); return { txt: `${d.s} ferme ses portes. Le panneau reste au gymnase, en souvenir.` }; }] }
+    }
+  },
+  h_tension: {
+    nom: 'Tension au vestiaire',
+    cond: p => p.journee >= 2 && p.joueurs.filter(j => !j.moi).length >= 8,
+    debut: (p, a) => { const l = p.joueurs.filter(j => !j.moi && !j.retraite); if (l.length < 2) return null; const x = l.splice(Math.floor(a() * l.length), 1)[0], y = l[Math.floor(a() * l.length)]; return { a: x.id, b: y.id }; },
+    etapes: {
+      accrochage: { gen: (p, d) => ({ titre: 'Accrochage à l’entraînement', texte: `${nomJp(joueurParId(p, d.a))} et ${nomJp(joueurParId(p, d.b))} se sont pris le bec après un contact. Le ton est monté.`, choix: ['Réunir tout le groupe', 'Recadrer les deux en tête-à-tête', 'Laisser couler'] }),
+        f: [(p, d) => { moralTous(p, 1); return { txt: 'Chacun a dit ce qu’il avait sur le cœur. L’air est plus léger.' }; },
+          (p, d) => { moralJ(p, d.a, -3); moralJ(p, d.b, -3); return { txt: 'Message reçu. Ils se serrent la main, sans grand sourire.', suite: 'apres', dans: 3 }; },
+          (p, d) => ({ txt: 'Tu laisses les choses se tasser.', suite: 'degenere', dans: 2 })] },
+      degenere: { gen: (p, d) => ({ titre: 'Le froid s’installe', texte: `${nomJp(joueurParId(p, d.a))} et ${nomJp(joueurParId(p, d.b))} ne se passent plus le ballon à l’entraînement. Le groupe se divise.`, choix: ['Repas d’équipe chez toi', 'Mettre l’un des deux sur le banc samedi', 'Ça leur passera'] }),
+        f: [(p, d) => { ligneBudget(p, 'Repas d’équipe', -80); moralTous(p, 3); return { txt: 'Pizzas, anecdotes et fous rires : c’est réglé.' }; },
+          (p, d) => { moralJ(p, d.a, -8); moralJ(p, d.b, 3); return { txt: 'La sanction est comprise par le groupe, moins par l’intéressé.' }; },
+          (p, d) => { moralTous(p, -3); return { txt: 'Ça ne passe pas. Le vestiaire est plus calme, et plus froid.' }; }] },
+      apres: { gen: (p, d) => ({ titre: 'Le duo réconcilié ?', texte: `Depuis ta mise au point, ${nomJp(joueurParId(p, d.a))} et ${nomJp(joueurParId(p, d.b))} bossent ensemble en fin de séance.`, choix: ['Les féliciter devant le groupe'] }),
+        f: [(p, d) => { moralJ(p, d.a, 6); moralJ(p, d.b, 6); const k = [d.a, d.b].sort().join('|'); p.duos[k] = (p.duos[k] || 0) + 4; return { txt: 'Ils forment un vrai duo sur le terrain maintenant.' }; }] }
+    }
+  },
+  h_salle: {
+    nom: 'Le projet de salle',
+    cond: p => p.journee >= 2 && p.journee <= 12 && niv(p, 'tribune') < niveauMaxDiv(p, 'tribune'),
+    debut: () => ({}),
+    etapes: {
+      idee: { gen: () => ({ titre: 'La mairie pense à agrandir les tribunes', texte: 'Le maire hésite : il veut voir du monde au gymnase avant de financer des gradins. Il faut un dossier.', choix: ['Monter le dossier (200 € de frais)', 'Pas le temps cette saison'] }),
+        f: [(p) => { ligneBudget(p, 'Dossier pour la mairie', -200); return { txt: 'Le dossier est déposé. Réponse dans cinq semaines : remplis la salle d’ici là.', suite: 'decision', dans: 5 }; }, () => ({ txt: 'Le maire range l’idée dans un tiroir.' })] },
+      decision: { gen: () => ({ titre: 'Le conseil municipal a voté', texte: 'La décision sur les tribunes est tombée.', choix: ['Ouvrir le courrier'] }),
+        f: [(p) => { const fr = p.club.frequentation.slice(-4), moy = fr.length ? fr.reduce((a, b) => a + b, 0) / fr.length : 0;
+          if (moy >= capacite(p) * 0.6 && niv(p, 'tribune') < niveauMaxDiv(p, 'tribune')) { p.club.installations.tribune++; p.club.evenements.push({ j: p.journee, txt: 'Tribune agrandie par la mairie' }); p.club.reputation += 3; return { txt: 'Accordé ! La mairie finance un niveau de tribune. Les travaux sont déjà finis.' }; }
+          return { txt: `Refusé : pas assez de monde au gymnase (${Math.round(moy)} en moyenne pour ${capacite(p)} places). Le maire reste ouvert pour l’an prochain.` }; }] }
+    }
+  },
+  h_arbitre: {
+    nom: 'Il faut un arbitre',
+    cond: p => p.journee >= 1 && p.journee <= 16,
+    debut: () => ({}),
+    etapes: {
+      ligue: { gen: () => ({ titre: 'La ligue réclame un arbitre club', texte: 'Chaque club doit fournir un arbitre. Sans candidat d’ici un mois, c’est une amende.', choix: ['Inscrire un joueur à la formation', 'On verra plus tard'] }),
+        f: [(p, d) => { const j = pickJ(p, smAlea(p.graine + p.journee), x => !x.gb); if (j) { d.j = j.id; moralJ(p, j.id, -2); return { txt: `${nomJp(j)} part en formation le dimanche. Il ronchonne un peu.`, suite: 'diplome', dans: 4 }; } return { txt: 'Personne n’est disponible.', suite: 'amende', dans: 4 }; }, () => ({ txt: 'Le dossier attendra.', suite: 'amende', dans: 4 })] },
+      diplome: { gen: (p, d) => ({ titre: 'Un arbitre diplômé au club', texte: `${nomJp(joueurParId(p, d.j) || { prenom: 'Ton', nom: 'joueur' })} a eu son examen. La ligue offre une prime aux clubs formateurs.`, choix: ['Le féliciter'] }),
+        f: [(p, d) => { ligneBudget(p, 'Prime de la ligue (arbitre formé)', 200); moralJ(p, d.j, 6); return { txt: '200 € de prime, et un joueur qui comprend mieux les arbitres.' }; }] },
+      amende: { gen: () => ({ titre: 'Amende de la ligue', texte: 'Toujours pas d’arbitre club : la ligue applique le règlement.', choix: ['Payer'] }),
+        f: [(p) => { ligneBudget(p, 'Amende : pas d’arbitre club', -250); p.club.confiance -= 3; return { txt: '250 € d’amende. Le trésorier soupire.' }; }] }
+    }
+  },
+  h_ancien: {
+    nom: 'Le retour d’un ancien',
+    cond: p => p.joueurs.length < 15,
+    debut: (p, a) => { const l = clubsDeDivision(divisionDe(p)).filter(c => c.id !== 'rioz').flatMap(c => joueursClub(c.id).filter(j => !j.gb).map(j => ({ j, c }))); const x = l[Math.floor(a() * l.length)]; return x ? { prenom: x.j.prenom, nom: x.j.nom, att: x.j.att, def: x.j.def, club: x.c.id } : null; },
+    etapes: {
+      appel: { gen: (p, d) => ({ titre: `${d.prenom} ${d.nom} voudrait revenir`, texte: `Il joue à ${clubDonnees(d.club).ville} mais il a grandi à Rioz et vient d’y acheter une maison. Il aimerait finir sa carrière au club.`, choix: ['Le rencontrer', 'Lui dire que l’effectif est complet'] }),
+        f: [() => ({ txt: 'Rendez-vous pris au club-house la semaine prochaine.', suite: 'signature', dans: 1 }), () => ({ txt: 'Il comprend. « Une autre fois, peut-être. »' })] },
+      signature: { gen: (p, d) => ({ titre: `${d.prenom} ${d.nom} est prêt à signer`, texte: 'Il ne demande rien, juste un maillot et une place dans le groupe.', choix: ['Signer', 'Finalement, non'] }),
+        f: [(p, d) => { if (p.joueurs.length >= 16) return { txt: 'L’effectif est plein entre-temps. Il reste supporter.' };
+          const besoin = POSTES_CHAMP.slice().sort((a, b) => p.joueurs.filter(j => j.postes.includes(a)).length - p.joueurs.filter(j => j.postes.includes(b)).length)[0];
+          const nums = new Set(p.joueurs.map(j => j.num).concat([...numerosRetires(p)])); let num = 2; while (nums.has(num)) num++;
+          const j = nouveauJoueur({ prenom: d.prenom, nom: d.nom, att: d.att, def: d.def }, 'anc' + p.saison + p.journee, besoin, num);
+          initVieJoueur(j); j.moral = 80; j.ambition = 'plaisir'; j.recrue = { saison: p.saison, club: d.club }; p.joueurs.push(j);
+          transfererJoueur(p, { prenom: d.prenom, nom: d.nom }, d.club, null); noteClub(p, `${d.prenom} ${d.nom} revient au club.`); moralTous(p, 1);
+          return { txt: 'Le fils du pays est de retour. Le vestiaire l’accueille comme un frère.' }; }, () => ({ txt: 'Il est déçu, mais il viendra quand même aux matchs.' })] }
+    }
+  },
+  h_jeune: {
+    nom: 'Le jeune qui hésite',
+    cond: p => p.joueurs.some(j => j.jeune) || (p.jeunes || []).some(y => y.pepite),
+    debut: (p, a) => { const j = p.joueurs.filter(x => x.jeune)[0]; if (j) return { j: j.id }; const y = p.jeunes.find(x => x.pepite); return y ? { y: y.id, nom: `${y.prenom} ${y.nom}` } : null; },
+    etapes: {
+      doute: { gen: (p, d) => ({ titre: `${d.j ? nomJp(joueurParId(p, d.j)) : d.nom} hésite`, texte: 'Le club de foot du canton lui fait les yeux doux. Ses parents ne savent pas quoi lui conseiller.', choix: ['Passer voir ses parents', 'Lui laisser le temps'] }),
+        f: [(p, d) => { const j = d.j && joueurParId(p, d.j), y = d.y && p.jeunes.find(x => x.id === d.y); if (j) { j.pot = Math.min(95, (j.pot || 60) + 3); moralJ(p, j.id, 10); } if (y) y.pot = Math.min(95, y.pot + 3); return { txt: 'Un café, une heure de discussion : il reste au hand, motivé comme jamais.' }; },
+          (p, d) => ({ txt: 'Il réfléchit.', suite: 'choix', dans: 2 })] },
+      choix: { gen: (p, d) => ({ titre: 'Il a choisi', texte: 'Le jeune a pris sa décision.', choix: ['Écouter'] }),
+        f: [(p, d) => { if (smAlea(p.graine + p.journee * 3)() < 0.6) return { txt: 'Il reste au hand. Ouf.' }; if (d.y) { p.jeunes = p.jeunes.filter(x => x.id !== d.y); return { txt: 'Il part au foot. L’école de hand perd une pépite.' }; } const j = joueurParId(p, d.j); if (j && libererJoueur(p, d.j)) return { txt: 'Il part au foot. Une page se tourne.' }; return { txt: 'Il reste, finalement.' }; }] }
+    }
+  }
+};
+const PREMIERE_ETAPE = id => Object.keys(HISTOIRES[id].etapes)[0];
+// Les messages d'histoires dus cette semaine, et parfois une nouvelle histoire qui commence
+function messagesHistoires(p, alea) {
+  p.histoires = p.histoires || {}; p.histoiresVues = p.histoiresVues || [];
+  const l = [];
+  for (const id in p.histoires) {
+    const h = p.histoires[id]; if (h.quand > p.journee) continue;
+    const e = HISTOIRES[id] && HISTOIRES[id].etapes[h.etape]; if (!e) { delete p.histoires[id]; continue; }
+    try { l.push(Object.assign({ id, histoire: id, etape: h.etape, s: p.saison, j: p.journee, reponse: null }, e.gen(p, h.d))); } catch (err) { delete p.histoires[id]; continue; }
+    h.quand = Infinity; // en attente de ta réponse
+  }
+  const enCours = Object.keys(p.histoires).length, vues = new Set(p.histoiresVues.filter(x => x.s === p.saison).map(x => x.id));
+  if (enCours < 2 && p.journee >= 1 && alea() < 0.45) {
+    const libres = Object.keys(HISTOIRES).filter(id => !p.histoires[id] && !vues.has(id) && HISTOIRES[id].cond(p));
+    if (libres.length) {
+      const id = libres[Math.floor(alea() * libres.length)], d = HISTOIRES[id].debut(p, alea);
+      if (d) {
+        const et = PREMIERE_ETAPE(id); p.histoires[id] = { etape: et, quand: Infinity, d }; p.histoiresVues.push({ id, s: p.saison });
+        try { l.push(Object.assign({ id, histoire: id, etape: et, s: p.saison, j: p.journee, reponse: null }, HISTOIRES[id].etapes[et].gen(p, d))); } catch (err) { delete p.histoires[id]; }
+      }
+    }
+  }
+  return l;
+}
+function repondreHistoire(p, m, k) {
+  const h = p.histoires && p.histoires[m.histoire], e = HISTOIRES[m.histoire] && HISTOIRES[m.histoire].etapes[m.etape];
+  if (!h || !e || !e.f[k]) { if (p.histoires) delete p.histoires[m.histoire]; return 'Cette histoire est terminée.'; }
+  const r = e.f[k](p, h.d) || {};
+  if (r.suite && HISTOIRES[m.histoire].etapes[r.suite]) { h.etape = r.suite; h.quand = sem(p, r.dans || 1); }
+  else delete p.histoires[m.histoire];
+  return r.txt || '';
+}
+const nbChoixMessage = m => m.histoire ? (HISTOIRES[m.histoire] && HISTOIRES[m.histoire].etapes[m.etape] ? HISTOIRES[m.histoire].etapes[m.etape].f.length : 1) : MESSAGES[m.id].f.length;
+
+// D'autres messages d'une semaine, pour varier les saisons
+Object.assign(MESSAGES, {
+  minibus_panne: { cond: p => p.journee >= 1, gen: () => ({ titre: 'Le minibus tousse', texte: 'Le garagiste parle d’un embrayage à changer avant le prochain déplacement.', choix: ['Réparer (180 €)', 'Faire du covoiturage'] }),
+    f: [p => { ligneBudget(p, 'Réparation du minibus', -180); return 'Le minibus repart comme neuf.'; }, p => { moralTous(p, -1); return 'Covoiturage organisé. Les grands se plaignent des petites voitures.'; }] },
+  ecole_primaire: { cond: () => true, gen: () => ({ titre: 'L’école primaire demande une initiation', texte: 'La directrice aimerait une séance de hand pour ses CM2, un mardi après-midi.', choix: ['Y aller avec deux joueurs', 'Pas le temps'] }),
+    f: [p => { p.club.licencies += 3; p.club.reputation += 1; return 'Vingt gamins conquis. Trois inscriptions à l’école de hand dès la semaine suivante.'; }, () => 'La directrice comprend.'] },
+  tournoi_vets: { cond: () => true, gen: () => ({ titre: 'Tournoi des anciens', texte: 'Les anciens du club veulent organiser un tournoi vétérans au gymnase un dimanche.', choix: ['Prêter la salle et la buvette', 'Refuser, la salle doit se reposer'] }),
+    f: [p => { ligneBudget(p, 'Buvette du tournoi des anciens', 160); p.club.reputation += 1; return 'Belle journée, 160 € à la buvette et quelques anciens qui ont mal partout.'; }, () => 'Les anciens iront ailleurs.'] },
+  photo_officielle: { cond: () => true, gen: () => ({ titre: 'La photo officielle', texte: 'Le photographe du journal passe jeudi pour la photo d’équipe.', choix: ['Tout le monde en tenue, même les blessés', 'Vite fait à la fin de la séance'] }),
+    f: [p => { moralTous(p, 2); return 'La photo trône déjà dans le club-house.'; }, () => 'Photo floue, mais photo quand même.'] },
+  rival_provoque: { cond: p => p.journee >= 2, gen: (p, a) => { const ids = (p.poule ? p.poule.clubs : []).filter(id => id !== 'rioz'); const id = ids[Math.floor(a() * ids.length)]; return id ? { adv: id, titre: `${clubDonnees(id).ville} chambre sur les réseaux`, texte: 'Leur page a posté une photo moqueuse de ta défense après votre dernier match.', choix: ['Répondre avec humour', 'Ne rien dire, répondre sur le terrain'] } : null; },
+    f: [p => { p.club.reputation += 2; moralTous(p, 1); return 'Ta réponse fait le tour du département. 1 partout.'; }, p => { moralTous(p, 2); return 'Le groupe a imprimé la photo et l’a collée dans le vestiaire.'; }] },
+  kine_benevole: { cond: p => !p.club.staff.kine, gen: () => ({ titre: 'Une kiné propose son aide', texte: 'Une kiné du village peut passer le jeudi soir, bénévolement, pour les petits bobos.', choix: ['Accepter avec plaisir', 'Décliner'] }),
+    f: [p => { for (const j of p.joueurs) if (j.blesse > 1) j.blesse--; return 'Les blessés récupèrent un peu plus vite cette semaine.'; }, () => 'Elle reste disponible si besoin.'] },
+  maillot_vente: { cond: p => p.club.reputation >= 25, gen: () => ({ titre: 'Des supporters veulent des maillots', texte: 'Plusieurs familles demandent à acheter le maillot du club.', choix: ['Commander 30 maillots (300 €)', 'Pas cette saison'] }),
+    f: [p => { ligneBudget(p, 'Commande de maillots', -300); p.effets.push({ quand: p.journee + 2, type: 'collector' }); return 'Commande passée. Livraison dans deux semaines.'; }, () => 'Les familles attendront.'] },
+  canicule_gymnase: { cond: () => true, gen: () => ({ titre: 'Le chauffage du gymnase est en panne', texte: 'Il fait 12 degrés dans la salle. La mairie promet une réparation « rapide ».', choix: ['Séances plus courtes en attendant', 'On s’entraîne en doudoune'] }),
+    f: [p => { for (const j of p.joueurs) j.fatigue = Math.max(0, (j.fatigue || 0) - 5); return 'Moins de travail, mais des jambes fraîches.'; }, p => { moralTous(p, 1); return 'Ambiance de stage commando. Le groupe rigole.'; }] },
+  analyse_video: { cond: p => !p.club.staff.video, gen: () => ({ titre: 'Un étudiant propose de filmer les matchs', texte: 'Un étudiant en STAPS cherche un club pour son mémoire sur l’analyse vidéo.', choix: ['L’accueillir', 'Non merci'] }),
+    f: [p => { p.club.reputation += 1; moralTous(p, 1); return 'Il filme tout. Les joueurs regardent leurs actions en boucle.'; }, () => 'Il trouvera un autre club.'] },
+  capitaine_absent: { cond: p => p.joueurs.length >= 12, gen: (p, a) => { const j = pickJ(p, a, x => !x.blesse); return j ? { j: j.id, titre: `${nomJp(j)} a un mariage samedi`, texte: 'Il est témoin, impossible de manquer ça. Il propose de venir à l’échauffement le matin.', choix: ['Le libérer sans souci', 'Lui demander de choisir'] } : null; },
+    f: [(p, d) => { moralJ(p, d.j, 6); return 'Il te remercie et rapporte des dragées au vestiaire.'; }, (p, d) => { moralJ(p, d.j, -8); return 'Il ira au mariage. Il a moyennement apprécié.'; }] },
+  loto_concurrent: { cond: () => true, gen: () => ({ titre: 'Le foot organise un loto le même soir', texte: 'Le club de foot a calé son loto la même date que la fête du hand.', choix: ['Proposer de fusionner les deux soirées', 'Maintenir la vôtre'] }),
+    f: [p => { ligneBudget(p, 'Loto commun avec le foot', 220); p.club.reputation += 2; return 'Salle comble, recettes partagées : 220 € pour le hand.'; }, p => { ligneBudget(p, 'Soirée du hand', 90); return 'Soirée réussie, mais moins de monde que prévu.'; }] },
+  journal_portrait: { cond: () => true, gen: () => ({ titre: 'Un portrait de toi dans le journal', texte: 'Le correspondant local veut faire ton portrait : entraîneur, gardien, et un peu fou.', choix: ['Jouer le jeu', 'Laisser la place aux joueurs'] }),
+    f: [p => { p.club.reputation += 2; return 'Le portrait plaît. Ta mère l’a encadré.'; }, p => { moralTous(p, 2); p.club.reputation += 1; return 'L’article met le groupe en avant. Les joueurs apprécient.'; }] },
+  sono_voisins: { cond: p => niv(p, 'sono') > 0, gen: () => ({ titre: 'Les voisins se plaignent de la sono', texte: 'Un riverain a écrit à la mairie : la musique des matchs s’entend jusqu’au lotissement.', choix: ['Baisser le son', 'Inviter les voisins au prochain match'] }),
+    f: [p => { p.club.reputation -= 1; return 'L’ambiance est un peu plus sage.'; }, p => { p.club.reputation += 2; return 'Les voisins sont venus. Ils ont même crié plus fort que tout le monde.'; }] },
+  stage_toussaint: { cond: p => p.journee >= 3 && p.journee <= 8, gen: () => ({ titre: 'Un stage pour les vacances ?', texte: 'Les jeunes demandent un stage de hand pendant les vacances, encadré par les seniors.', choix: ['Organiser le stage (participation 15 € par enfant)', 'Pas cette fois'] }),
+    f: [p => { ligneBudget(p, 'Stage des vacances', 240); p.club.licencies += 2; moralTous(p, -1); return '16 enfants, 240 € de recettes et des seniors épuisés.'; }, () => 'Les jeunes iront au centre aéré.'] },
+  meteo_neige: { cond: p => p.journee >= 8 && p.journee <= 16, gen: () => ({ titre: 'Alerte neige pour le week-end', texte: 'Météo France annonce de la neige. La route du prochain match pourrait être compliquée.', choix: ['Partir la veille (hôtel, 220 €)', 'Partir tôt le matin'] }),
+    f: [p => { ligneBudget(p, 'Nuit d’hôtel avant le match', -220); moralTous(p, 2); return 'Nuit au calme, groupe soudé.'; }, p => { for (const j of p.joueurs) j.fatigue = Math.min(100, (j.fatigue || 0) + 6); return 'Route de nuit, chaînes sur les pneus : les jambes sont lourdes.'; }] }
+});
+
+// L'héritage du club : légendes, maillots retirés, records, nom de la salle, et le projet du président sur 5 saisons
+function initHeritage(p) {
+  if (!p.heritage) { p.heritage = { legendes: [], maillots: [], records: {}, salle: null, projet: null, jeunesLances: 0, aProposer: [] }; p.heritage.projet = nouveauProjet(p); }
+  return p.heritage;
+}
+// ---------- Le projet du président : 3 objectifs sur 5 saisons ----------
+const OBJECTIFS_PROJET = {
+  division: { txt: v => `Jouer en ${NOMS_DIV[v]}`, cible: p => DIV_ORDRE[Math.min(DIV_ORDRE.length - 1, DIV_ORDRE.indexOf(divisionDe(p)) + 2)], ok: (p, v) => DIV_ORDRE.indexOf(divisionDe(p)) >= DIV_ORDRE.indexOf(v) || (p.palmares || []).some(x => DIV_ORDRE.indexOf(x.div) >= DIV_ORDRE.indexOf(v)) },
+  ecole: { txt: v => `École de hand niveau ${v}`, cible: p => Math.min(INSTALLATIONS.ecole.niveaux.length - 1, niv(p, 'ecole') + 2), ok: (p, v) => niv(p, 'ecole') >= v },
+  jeunes: { txt: v => `Lancer ${v} jeunes du club en équipe première`, cible: () => 3, ok: (p, v) => (p.heritage.jeunesLances || 0) >= v },
+  tresor: { txt: v => `Finir une saison avec ${v.toLocaleString('fr-FR')} € en caisse`, cible: p => Math.max(8000, Math.round((p.club.budget + 6000) / 1000) * 1000), ok: (p, v) => (p.heritage.records.budgetFin || -1e9) >= v },
+  public: { txt: v => `Attirer ${v} spectateurs de moyenne sur une saison`, cible: p => Math.round((capacite(p) + 80) / 10) * 10, ok: (p, v) => (p.heritage.records.affluenceSaison || 0) >= v },
+  coupe: { txt: () => 'Atteindre les quarts de la Coupe de France régionale', cible: () => 1, ok: p => !!p.heritage.records.quartsCoupe }
+};
+function nouveauProjet(p) {
+  const alea = smAlea(p.graine + p.saison * 4243), ids = Object.keys(OBJECTIFS_PROJET).filter(k => k !== 'division'), choisis = ['division'];
+  while (choisis.length < 3) choisis.push(ids.splice(Math.floor(alea() * ids.length), 1)[0]);
+  return { debut: p.saison, fin: p.saison + 4, objectifs: choisis.map(id => ({ id, v: OBJECTIFS_PROJET[id].cible(p), fait: false })) };
+}
+function majProjet(p) {
+  const pr = initHeritage(p).projet; if (!pr) return null;
+  for (const o of pr.objectifs) if (!o.fait && OBJECTIFS_PROJET[o.id].ok(p, o.v)) { o.fait = p.saison; noteClub(p, `Projet du président : objectif atteint (${OBJECTIFS_PROJET[o.id].txt(o.v)}).`); }
+  return pr;
+}
+// ---------- Fin de saison : records, légendes, bilan du projet ----------
+function heritageFinSaison(p, f) {
+  const h = initHeritage(p), r = h.records;
+  for (const j of p.joueurs) {
+    j.saisonsClub = (j.saisonsClub || 0) + 1;
+    j.butsClub = (j.butsClub || 0) + (j.saison ? j.saison.buts || 0 : 0);
+    if (j.saison && (j.saison.buts || 0) > (r.buteur ? r.buteur.buts : 0)) r.buteur = { nom: `${j.prenom} ${j.nom}`, buts: j.saison.buts, saison: p.saison };
+    if (j.moi && j.saison && (j.saison.arrets || 0) > (r.arrets ? r.arrets.n : 0)) r.arrets = { n: j.saison.arrets, saison: p.saison };
+  }
+  const c = p.classement.rioz; if (c && (!r.points || c.Pts > r.points.n)) r.points = { n: c.Pts, saison: p.saison, div: f.div };
+  const fr = p.club.frequentation || []; if (fr.length) r.affluenceSaison = Math.max(r.affluenceSaison || 0, Math.round(fr.reduce((a, b) => a + b, 0) / fr.length));
+  r.budgetFin = Math.max(r.budgetFin == null ? -1e9 : r.budgetFin, p.club.budget);
+  if (p.coupe && p.coupe.parcours && p.coupe.parcours.some(x => /quart|demi|finale/.test(x.tour || ''))) r.quartsCoupe = true;
+  majProjet(p);
+  // Le bilan du projet quand les 5 saisons sont passées
+  let bilan = null;
+  if (h.projet && p.saison >= h.projet.fin) {
+    const n = h.projet.objectifs.filter(o => o.fait).length;
+    if (n >= 2) { p.club.budget += 2000; p.club.confiance = Math.min(100, p.club.confiance + 15); debloquer(p, 'batisseur'); }
+    else p.club.confiance = Math.max(0, p.club.confiance - 15);
+    bilan = { n, prime: n >= 2 ? 2000 : 0 }; h.ancienProjet = Object.assign({}, h.projet, { bilan }); h.projet = null;
+  }
+  return bilan;
+}
+// Un joueur qui part après au moins 4 saisons au club devient une légende ; on peut retirer son numéro
+function departLegende(p, j, raison) {
+  const h = initHeritage(p);
+  if ((j.saisonsClub || 0) >= 4 || (j.butsClub || 0) >= 200) {
+    h.legendes.push({ nom: `${j.prenom} ${j.nom}`, num: j.num, saisons: j.saisonsClub || 0, buts: j.butsClub || 0, depart: p.saison, raison });
+    h.aProposer.push({ nom: `${j.prenom} ${j.nom}`, num: j.num });
+  }
+}
+function retirerMaillot(p, nom, oui) {
+  const h = initHeritage(p), i = h.aProposer.findIndex(x => x.nom === nom); if (i < 0) return false;
+  const x = h.aProposer.splice(i, 1)[0];
+  if (oui) { h.maillots.push({ num: x.num, nom: x.nom, saison: p.saison }); noteClub(p, `Le numéro ${x.num} de ${x.nom} est retiré : il flottera au plafond du gymnase.`); p.club.reputation += 2; }
+  return true;
+}
+const numerosRetires = p => new Set(((p.heritage && p.heritage.maillots) || []).map(m => m.num));
+// ---------- Le nom de la salle ----------
+const NOMS_SALLE = p => {
+  const h = initHeritage(p), l = h.legendes.slice().sort((a, b) => b.saisons - a.saisons).slice(0, 2).map(x => `Gymnase ${x.nom}`);
+  return l.concat(['Salle du Pays Riolais', 'Le Chaudron riolais']);
+};
+const salleOfferte = p => { const h = initHeritage(p); return !h.salle && (p.saison >= 4 || (p.palmares || []).some(x => /monte/.test(x.issue))) ; };
+function nommerSalle(p, nom) { const h = initHeritage(p); if (h.salle || !NOMS_SALLE(p).includes(nom)) return false; h.salle = nom; p.club.reputation += 3; noteClub(p, `Le gymnase s’appelle désormais « ${nom} ».`); return true; }
+const nomSalle = p => (p.heritage && p.heritage.salle) || 'Gymnase du Collège';
+
+Object.assign(TROPHEES, { batisseur: { nom: 'Bâtisseur', texte: 'Réussir le projet du président sur 5 saisons.' } });
 
 // Outils communs aux écrans
 const app = () => document.getElementById('app');
@@ -2803,7 +3207,7 @@ document.addEventListener('click', e => {
 });
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v30';
+const VERSION_SM = 'v33';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -3565,6 +3969,93 @@ async function regarderAction(type, o) {
   });
 }
 
+// Le mini-terrain du direct : chaque possession se joue en petit, vue du dessus
+// Rioz attaque toujours vers la droite. Le terrain fait 400 x 110 (40 m x 20 m, un peu tassé en hauteur).
+const TERRAIN_W = 400, TERRAIN_H = 110, CY = TERRAIN_H / 2;
+// Placements d'une équipe qui attaque vers la droite (but en x = 400)
+const POS_ATT = { GB: [26, CY], AG: [372, 12], ARG: [318, 28], DC: [300, CY], ARD: [318, 82], AD: [372, 98], PIV: [350, CY + 6] };
+// Placements d'une défense 6-0 devant le but de droite
+const POS_DEF = { GB: [392, CY], AG: [362, 16], ARG: [346, 34], DC: [340, CY - 6], ARD: [346, 76], AD: [362, 94], PIV: [340, CY + 10] };
+const POSTES_T = ['GB', 'AG', 'ARG', 'DC', 'ARD', 'AD', 'PIV'];
+const miroir = ([x, y]) => [TERRAIN_W - x, TERRAIN_H - y];
+
+function terrainHtml() {
+  const arc = g => { const x = g ? TERRAIN_W : 0, s = g ? -1 : 1; return `<path d="M${x} ${CY - 46} Q${x + s * 62} ${CY - 30} ${x + s * 62} ${CY} Q${x + s * 62} ${CY + 30} ${x} ${CY + 46}" class="t-6m"/><path d="M${x} ${CY - 54} Q${x + s * 92} ${CY - 38} ${x + s * 92} ${CY} Q${x + s * 92} ${CY + 38} ${x} ${CY + 54}" class="t-9m"/>`; };
+  const pions = eq => POSTES_T.map(p => `<g class="pion ${eq ? 'adv' : 'rioz'}${p === 'GB' ? ' gb' : ''}" data-eq="${eq}" data-p="${p}"><circle r="5.2"/></g>`).join('');
+  return `<div class="terrain" id="terrain" aria-hidden="true"><svg viewBox="0 0 ${TERRAIN_W} ${TERRAIN_H}" preserveAspectRatio="xMidYMid meet">
+    <rect class="t-sol" x="0" y="0" width="${TERRAIN_W}" height="${TERRAIN_H}" rx="6"/>
+    <line class="t-ligne" x1="${TERRAIN_W / 2}" y1="0" x2="${TERRAIN_W / 2}" y2="${TERRAIN_H}"/>${arc(0)}${arc(1)}
+    <rect class="t-but" x="-3" y="${CY - 9}" width="5" height="18"/><rect class="t-but" id="t-but-d" x="${TERRAIN_W - 2}" y="${CY - 9}" width="5" height="18"/>
+    ${pions(0)}${pions(1)}<g class="t-balle" id="t-balle"><circle r="3.2"/></g></svg></div>`;
+}
+const pionT = (eq, p) => document.querySelector(`#terrain .pion[data-eq="${eq}"][data-p="${p}"]`);
+function placerT(el, [x, y], ms) { if (!el) return; el.style.transitionDuration = `${Math.round(ms)}ms`; el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; }
+// Met les deux équipes en place : l'équipe qui attaque, l'autre en défense
+function miseEnPlaceT(iAtt, ms, recule) {
+  for (const p of POSTES_T) {
+    let a = POS_ATT[p], d = POS_DEF[p];
+    if (recule) { a = [a[0] - 150, a[1]]; d = p === 'GB' ? d : [d[0] - 40, d[1]]; }
+    placerT(pionT(iAtt, p), iAtt === 0 ? a : miroir(a), ms);
+    placerT(pionT(1 - iAtt, p), iAtt === 0 ? d : miroir(d), ms);
+  }
+}
+const T = { vu: 0, file: [], enCours: false };
+function initTerrain() {
+  const d = M.d; T.vu = d.evenements.length; T.file = []; T.enCours = false; T.dernierEq = null;
+  miseEnPlaceT(d.iAtt || 0, 0);
+  const b = document.getElementById('t-balle'); placerT(b, d.iAtt === 1 ? miroir(POS_ATT.DC) : POS_ATT.DC, 0);
+}
+// Appelée après chaque avancée du direct : les nouvelles possessions entrent dans la file
+function majTerrain(delai) {
+  const d = M.d; if (!d || !document.getElementById('terrain')) return;
+  const nouveaux = d.evenements.slice(T.vu); T.vu = d.evenements.length;
+  for (const e of nouveaux) if (!e.tf) T.file.push(e);
+  if (T.file.length > 2) T.file = T.file.slice(-2); // en accéléré, on ne garde que les dernières actions
+  if (!T.enCours && T.file.length) jouerPossessionT(T.file.shift(), Math.max(500, delai || 1000));
+}
+const attendreT = ms => new Promise(r => setTimeout(r, ms));
+async function jouerPossessionT(e, duree) {
+  T.enCours = true;
+  const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const v = Math.min(1, duree / 1400), pas = (reduit ? 0 : 260) * v, eq = e.eq, M2 = p => eq === 0 ? p : miroir(p);
+  const balle = document.getElementById('t-balle'), d = M.d;
+  const tireur = d && d.parId[e.j], poste = tireur && POSTES_T.includes(tireur.poste) && tireur.poste !== 'GB' ? tireur.poste : 'ARG';
+  if (!e.placee) { // contre-attaque : on part de loin et on court
+    miseEnPlaceT(eq, 0, true); placerT(balle, M2([POS_ATT[poste][0] - 150, POS_ATT[poste][1]]), 0);
+    await attendreT(30);
+    placerT(pionT(eq, poste), M2([336, POS_ATT[poste][1] * 0.6 + CY * 0.4]), pas * 2.2);
+    placerT(balle, M2([336, POS_ATT[poste][1] * 0.6 + CY * 0.4]), pas * 2.2);
+    for (const p of POSTES_T) if (p !== 'GB') placerT(pionT(1 - eq, p), M2([POS_DEF[p][0] - 30, POS_DEF[p][1]]), pas * 2.6);
+    await attendreT(pas * 2.2);
+  } else {
+    if (T.dernierEq !== eq) { miseEnPlaceT(eq, pas * 1.6); placerT(balle, M2(POS_ATT.DC), pas * 1.6); await attendreT(pas * 1.6); }
+    // une ou deux passes avant le tir
+    const relais = ['DC', 'ARG', 'ARD'].filter(p => p !== poste);
+    for (const p of [relais[Math.floor(Math.random() * relais.length)], poste]) { placerT(balle, M2(POS_ATT[p]), pas * 0.9); await attendreT(pas * 0.9); }
+    placerT(pionT(eq, poste), M2([POS_ATT[poste][0] + 12, POS_ATT[poste][1] + (CY - POS_ATT[poste][1]) * 0.15]), pas);
+    placerT(balle, M2([POS_ATT[poste][0] + 12, POS_ATT[poste][1] + (CY - POS_ATT[poste][1]) * 0.15]), pas);
+    await attendreT(pas);
+  }
+  // le tir, l'arrêt ou la perte
+  const gbD = pionT(1 - eq, 'GB'), cible = [TERRAIN_W - 2, CY + (Math.random() - 0.5) * 14];
+  if (e.type === 'perte') {
+    const def = pionT(1 - eq, POSTES_T[2 + Math.floor(Math.random() * 3)]);
+    const pos = def && def.style.transform.match(/-?[\d.]+/g); if (pos) placerT(balle, [+pos[0], +pos[1]], pas);
+    await attendreT(pas);
+  } else if (e.type === 'but') {
+    placerT(balle, M2(cible), pas * 0.8); await attendreT(pas * 0.8);
+    const but = document.querySelector(eq === 0 ? '#t-but-d' : '#terrain .t-but'); if (but) { but.classList.remove('flash'); void but.getBoundingClientRect(); but.classList.add('flash'); }
+  } else if (e.type === 'arret') {
+    placerT(gbD, M2([388, cible[1]]), pas * 0.6); placerT(balle, M2([386, cible[1]]), pas * 0.8); await attendreT(pas * 0.8);
+  } else { // poteau ou à côté
+    placerT(balle, M2([TERRAIN_W + 2, CY + (Math.random() < 0.5 ? -16 : 16)]), pas * 0.8); await attendreT(pas * 0.8);
+  }
+  T.dernierEq = e.type === 'but' || e.type === 'arret' || e.type === 'perte' || e.type === 'poteau' || e.type === 'hors' ? 1 - eq : eq;
+  await attendreT(pas * 0.6);
+  T.enCours = false;
+  if (T.file.length) jouerPossessionT(T.file.shift(), duree);
+}
+
 // Le match en récit : avant-match, match en direct (tableau d'affichage, dynamique, fil écrit, banc),
 // situations de décision, temps forts, mi-temps, et la gazette du lendemain.
 
@@ -3616,6 +4107,7 @@ function rendreMatch() {
         <div class="led-mil"><b id="chrono">${mmss(d.t)}</b><span id="led-info"></span></div>
         <div class="led-eq"><span>${d.ext.id ? blason(d.ext.id, 22) : ''}${esc(d.ext.court)}</span><b id="sc1">${d.score[1]}</b></div></div>
       <div class="dyn" aria-label="Dynamique du match"><span class="dyn-eq" id="dyn-rioz">RIOZ</span><div class="dyn-barre"><i id="dyn"></i></div><span class="dyn-eq" id="dyn-adv">${esc(d.ext.court)}</span></div>
+      ${terrainHtml()}
       <div class="commandes"><div class="onglets" role="tablist"><button type="button" data-o="fil">Fil du match</button><button type="button" data-o="joueurs">Joueurs</button></div>
         <button type="button" class="vit" id="pause" aria-label="Pause"></button><button type="button" class="vit" id="vit"></button>${boutonSon('vit')}</div>
     </header>
@@ -3625,7 +4117,7 @@ function rendreMatch() {
   document.getElementById('vit').onclick = basculerVitesse;
   document.getElementById('pause').onclick = basculerPause;
   document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { M.onglet = b.dataset.o; majOnglet(); });
-  M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet();
+  M.vus = 0; majFil(); majTableau(); majBanc(); majOnglet(); initTerrain();
   if (d.attente) montrerAttente();
   if (typeof guider === 'function' && typeof P !== 'undefined' && P && M.fin) guider('match');
 }
@@ -3656,7 +4148,7 @@ function majTableau() {
   const d = M.d, el = id => document.getElementById(id); if (!el('sc0')) return;
   [0, 1].forEach(i => { const e = el('sc' + i), v = String(d.score[i]); if (e.textContent !== v) { e.textContent = v; e.classList.remove('flash'); void e.offsetWidth; e.classList.add('flash'); e.closest('.led-eq').classList.toggle('rioz-marque', i === 0); } });
   const ex = [0, 1].map(i => d.excl[i].filter(f => f > d.t).sort((a, b) => a - b)[0]);
-  el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
+  el('led-info').textContent = ex[0] ? `RIOZ À ${6 - nbExclus(d, 0)} · ${mmss(ex[0] - d.t).slice(1)}` : ex[1] ? `${d.ext.court} À ${6 - nbExclus(d, 1)} · ${mmss(ex[1] - d.t).slice(1)}` : d.fini ? 'TERMINÉ' : d.attente && d.attente.type === 'mitemps' ? 'MI-TEMPS' : d.barrage && d.barrage.aller ? `CUMUL ${d.barrage.aller[0] + d.score[0]}-${d.barrage.aller[1] + d.score[1]}` : d.t < MI_TEMPS ? '1re MI-TEMPS' : '2e MI-TEMPS';
   el('led-info').className = ex[0] ? 'alerte' : ex[1] ? 'avantage' : '';
   const v = Math.round(d.dyn), b = el('dyn');
   b.style.left = v >= 0 ? (50 - v / 2) + '%' : '50%'; b.style.width = Math.abs(v) / 2 + '%'; b.className = v >= 0 ? 'pour' : 'contre'; // Rioz est à gauche du tableau : sa dynamique part vers la gauche
@@ -3742,7 +4234,7 @@ function presentationEquipes(d, suite) {
   const tags = [d.derby ? '<span class="tag-histoire derby">DERBY</span>' : '', d.revanche ? '<span class="tag-histoire revanche">REVANCHE</span>' : '', d.causerie ? `<span class="tag-histoire causerie">${esc(CAUSERIES[d.causerie].nom.toUpperCase())}</span>` : ''].join(' ');
   app().innerHTML = `<header class="bandeau"><span class="club">PRÉSENTATION DES ÉQUIPES</span>${boutonSon('bandeau-son')}</header><div class="liseré"></div>
     <main class="ecran-m presentation">
-      <div class="affiche"><div class="aff-eq">${blason('rioz', 64)}<b>RIOZ</b></div><span class="aff-vs">VS</span><div class="aff-eq">${d.ext.id ? blason(d.ext.id, 64) : `<span class="aff-mono">${esc(d.ext.court.slice(0, 2))}</span>`}<b>${esc(d.ext.court)}</b></div>${tags.trim() ? `<p class="aff-tags">${tags}</p>` : ''}</div>
+      <div class="affiche"><div class="aff-eq">${blason('rioz', 64)}<b>RIOZ</b></div><span class="aff-vs">VS</span><div class="aff-eq">${d.ext.id ? blason(d.ext.id, 64) : `<span class="aff-mono">${esc(d.ext.court.slice(0, 2))}</span>`}<b>${esc(d.ext.court)}</b></div>${tags.trim() ? `<p class="aff-tags">${tags}</p>` : ''}<p class="aff-salle">${d.domicile && typeof P !== 'undefined' && P ? esc(nomSalle(P)) : d.domicile === false ? 'À l’extérieur' : ''}</p></div>
       <div class="pres-eqs"><ul class="dom">${ligneEq(d.dom)}</ul><ul class="ext">${ligneEq(d.ext)}</ul></div>
       <p class="aide-compo">Les sept de départ. La salle est debout, l’arbitre siffle bientôt.</p></main>
     <div class="actions"><button class="btn principal" type="button" id="presentation-go">Coup d’envoi</button></div>`;
@@ -3761,6 +4253,7 @@ async function boucleMatch() {
     d.fil.push(...lignes); majFil(); majTableau(); majBanc();
     const fort = momentFort(d, lignes); if (fort) { await montrerMomentFort(d, fort); continue; }
     const delai = (lignes.some(l => l.conseil) ? 2600 : lignes.some(l => l.fort) ? 1600 : lignes.length ? 1000 : 260) / (M.vitesse * TFX);
+    majTerrain(delai);
     await animerChrono(t0, d.t, delai);
     if (d.attente) montrerAttente();
   }
@@ -4284,19 +4777,47 @@ function ecranMoi() {
 }
 
 // ---------- Fin de saison ----------
+// Le barrage : la carte qui raconte l'aller, le retour et le cumul
+function barrageHtml(f) {
+  const b = f.barrage, adv = clubPoule(b.adv), lieu = dom => dom ? 'à Rioz' : `à ${esc(adv.ville)}`;
+  const l = [];
+  if (b.aller) l.push(`Aller ${lieu(b.allerDomicile)} : <b>${b.aller[0]}-${b.aller[1]}</b>`);
+  if (b.retour) l.push(`Retour ${lieu(!b.allerDomicile)} : <b>${b.retour[0]}-${b.retour[1]}</b>`);
+  const enjeu = b.monte ? `Le vainqueur des deux matchs jouera en ${NOMS_DIV[b.divCible]}.` : `Le perdant des deux matchs jouera en ${NOMS_DIV[b.divCible]}.`;
+  const suite = !b.aller ? `Aller ${lieu(b.allerDomicile)}, retour ${lieu(!b.allerDomicile)}. On additionne les buts des deux matchs ; en cas d’égalité, séance de jets de 7 mètres.`
+    : !b.retour ? `Au retour ${lieu(!b.allerDomicile)}, Rioz ${b.aller[0] > b.aller[1] ? `défend ${b.aller[0] - b.aller[1]} but${b.aller[0] - b.aller[1] > 1 ? 's' : ''} d’avance` : b.aller[0] < b.aller[1] ? `doit remonter ${b.aller[1] - b.aller[0]} but${b.aller[1] - b.aller[0] > 1 ? 's' : ''}` : 'repart à zéro'}.`
+    : `Cumul ${b.pour}-${b.contre}${b.tab ? `, jets de 7 m ${b.tab[0]}-${b.tab[1]}` : ''} : ${b.gagne ? 'Rioz passe' : 'Rioz s’incline'}.`;
+  return `<section class="carte barrage-carte"><p class="surtitre">BARRAGE ${b.monte ? 'D’ACCESSION' : 'DE MAINTIEN'}</p>
+    <div class="bar-eqs"><div class="bar-eq">${blason('rioz', 40)}<span>RIOZ</span></div><b class="bar-cumul">${b.aller ? `${b.aller[0] + (b.retour ? b.retour[0] : 0)}-${b.aller[1] + (b.retour ? b.retour[1] : 0)}` : 'VS'}</b><div class="bar-eq">${blason(b.adv, 40)}<span>${esc(adv.court)}</span></div></div>
+    <p class="texte">${enjeu}</p>${l.length ? `<p class="texte">${l.join('<br>')}</p>` : ''}<p class="texte">${suite}</p></section>`;
+}
+function jouerBarrageEnDirect() {
+  const d = preparerBarrage(P), b = barrageEnAttente(P), adv = clubPoule(b.adv);
+  M.d = d; M.vitesse = 1; M.pause = false; M.arret = false; M.vus = 0; M.onglet = 'fil';
+  M.fin = dd => { enregistrerManche(P, dd.score, dd); sauver(); M.fin = null; ecranFinSaison(); };
+  d.fil.push(ligne(d, 'tm', 'neutre', `Barrage ${d.barrage.manche}, ${d.domicile ? 'à Rioz' : 'à ' + adv.ville}${d.barrage.aller ? ` (aller : ${d.barrage.aller[0]}-${d.barrage.aller[1]})` : ''} : coup d’envoi.`));
+  presentationEquipes(d, () => { rendreMatch(); boucleMatch(); });
+}
 function ecranFinSaison() {
   const f = P.finSaison || (P.finSaison = finDeSaison(P)), c = P.classement.rioz, r = f.rang, monte = /^monte/.test(f.issue), bonne = monte || f.issue === 'maintien-barrage';
-  const barrage = f.barrage ? `<section class="carte"><p class="surtitre">BARRAGE ${f.barrage.monte ? 'D’ACCESSION' : 'DE MAINTIEN'} · ${esc(clubPoule(f.barrage.adv).court)}</p>
-      <p class="texte">Aller à Rioz : <b>${f.barrage.aller[0]}-${f.barrage.aller[1]}</b>. Retour : <b>${f.barrage.retour[0]}-${f.barrage.retour[1]}</b>. Total ${f.barrage.pour}-${f.barrage.contre}, ${f.barrage.gagne ? 'Rioz passe' : 'Rioz s’incline'}.</p></section>` : '';
+  const barrage = f.barrage ? barrageHtml(f) : '';
   const salle = f.issue === 'refus' ? `<section class="carte"><p class="surtitre">LA FÉDÉRATION</p><p class="texte">Pour jouer en ${NOMS_DIV[DIV_ORDRE[DIV_ORDRE.indexOf(f.div) + 1]]}, il manque : ${f.salle.manque.map(m => `${m.nom} niveau ${m.requis} (tu es au niveau ${m.actuel})`).join(', ')}. La place revient au suivant du classement.</p></section>` : '';
   coquille('semaine', `<section class="carte fin-saison ${bonne ? 'fete' : ''}"><p class="surtitre">FIN DE LA SAISON ${P.saison} · ${NOMS_DIV[f.div].toUpperCase()}</p><h2 class="titre-ecran">${esc(TEXTES_ISSUE[f.issue](f))}</h2>
     <p class="texte">${r}${r === 1 ? 'er' : 'e'} sur 12 : ${c.V} victoires, ${c.N} nuls, ${c.D} défaites, ${c.Pts} points.</p>
     ${P.bilanClub ? `<p class="texte">${P.bilanClub.ok ? `Objectif du bureau atteint : prime de ${euros(P.bilanClub.prime)}.` : 'Objectif du bureau manqué : pas de prime, et une confiance en baisse.'} Budget : ${euros(P.club.budget)}.</p>` : ''}
     <p class="texte">${P.coupe && P.coupe.gagnee ? '<b>Et la Coupe de France régionale est dans la vitrine !</b>' : P.coupe && P.coupe.parcours.some(x => !x.exempt) ? `Coupe de France : ${esc(TOURS_COUPE.find(t => t.id === P.coupe.parcours[P.coupe.parcours.length - 1].tour).nom)}${P.coupe.elimine ? ', éliminé' : ''}.` : ''}</p></section>
     ${barrage}${salle}${retrospectiveHtml()}
-    <section class="carte"><p class="surtitre">LA SAISON PROCHAINE</p><p class="texte">Rioz jouera en <b>${NOMS_DIV[f.divSuivante]}</b>. ${f.divSuivante !== 'hon' ? 'Nouvelle poule, nouveaux adversaires : les vrais clubs de la division.' : ''} L’effectif et le club te suivent.</p></section>`,
-    `<button class="btn principal" type="button" id="saison-suivante">Saison ${P.saison + 1}</button><button class="btn lien petit" type="button" id="recommencer">Recommencer une carrière</button>`);
+    ${barrageEnAttente(P) ? '' : `<section class="carte"><p class="surtitre">LA SAISON PROCHAINE</p><p class="texte">Rioz jouera en <b>${NOMS_DIV[f.divSuivante]}</b>. ${f.divSuivante !== 'hon' ? 'Nouvelle poule, nouveaux adversaires : les vrais clubs de la division.' : ''} L’effectif et le club te suivent.</p></section>`}`,
+    barrageEnAttente(P) ? `<button class="btn principal" type="button" id="barrage-jouer">Jouer le barrage ${mancheBarrage(f.barrage)}</button><button class="btn lien petit" type="button" id="barrage-simuler">Simuler la manche</button>`
+      : `<button class="btn principal" type="button" id="saison-suivante">Saison ${P.saison + 1}</button><button class="btn lien petit" type="button" id="recommencer">Recommencer une carrière</button>`);
   if (bonne) confettis();
+  if (barrageEnAttente(P)) {
+    document.getElementById('barrage-jouer').onclick = jouerBarrageEnDirect;
+    document.getElementById('barrage-simuler').onclick = () => { const b = barrageEnAttente(P), dom = barrageADomicile(b), g = (P.graine + P.saison * 911 + (b.aller ? 1 : 0)) >>> 0;
+      const m = dom ? simulerMatch(equipeRiozMatch(P), equipeClub(b.adv, NB_JOURNEES), g) : simulerMatch(equipeClub(b.adv, NB_JOURNEES), equipeRiozMatch(P), g);
+      enregistrerManche(P, dom ? m.score.slice() : [m.score[1], m.score[0]]); sauver(); ecranFinSaison(); };
+    return;
+  }
   document.getElementById('saison-suivante').onclick = () => { nouvelleSaison(P); sauver(); ecranSemaine(); };
   document.getElementById('recommencer').onclick = () => demarrerPartie(true);
 }
@@ -4430,13 +4951,14 @@ function cartesVie() {
   initVie(P);
   const nonLus = P.messages.filter(m => m.reponse == null).length, journal = (P.journal || []).filter(x => x.s === P.saison).slice(-3).reverse();
   const blesses = P.joueurs.filter(j => j.blesse > 0), f = fenetreMercato(P), neufs = (P.nouveauxTrophees || []);
-  return `${neufs.length ? `<section class="carte trophee-neuf"><p class="surtitre">TROPHÉE DÉBLOQUÉ</p>${neufs.map(id => `<p class="texte"><b>${esc(TROPHEES[id].nom)}</b> · ${esc(TROPHEES[id].texte)}</p>`).join('')}</section>` : ''}
+  return `${decisionsHeritageHtml()}${mercatoRegionalHtml()}${neufs.length ? `<section class="carte trophee-neuf"><p class="surtitre">TROPHÉE DÉBLOQUÉ</p>${neufs.map(id => `<p class="texte"><b>${esc(TROPHEES[id].nom)}</b> · ${esc(TROPHEES[id].texte)}</p>`).join('')}</section>` : ''}
     ${P.messages.length ? `<button type="button" class="carte messages-carte${nonLus ? ' a-lire' : ''}" id="vers-messages"><span class="surtitre">${nonLus ? `${nonLus} MESSAGE${nonLus > 1 ? 'S' : ''} À TRAITER` : 'MESSAGES TRAITÉS'}</span><span class="texte">${esc(P.messages.map(m => m.titre).join(' · '))}</span>${nonLus ? '<small>Sans réponse, le choix par défaut s’applique lundi prochain.</small>' : ''}</button>` : ''}
     ${blesses.length ? `<section class="carte"><p class="surtitre rouge">INFIRMERIE</p><p class="texte">${blesses.map(j => `<b>${esc(j.prenom.charAt(0) + '. ' + j.nom)}</b> (${esc(j.blessure || 'blessé')}, ${pluriel(j.blesse, 'semaine')})`).join(' · ')}</p></section>` : ''}
     ${f && ouvert('effectif') ? `<button type="button" class="carte mercato-carte" id="vers-mercato"><span class="surtitre">MERCATO ${f === 'ete' ? 'D’ÉTÉ' : 'DE NOËL'} OUVERT</span><span class="texte">${3 - (P.mercato.approches || 0)} approche${3 - (P.mercato.approches || 0) > 1 ? 's' : ''} possible${3 - (P.mercato.approches || 0) > 1 ? 's' : ''}, ${P.joueurs.length} joueurs sur 16.</span></button>` : ''}
     ${journal.length ? `<section class="carte journal"><p class="surtitre">AU CLUB</p>${journal.map(x => `<p class="texte">${esc(x.txt)}</p>`).join('')}</section>` : ''}`;
 }
 function lierCartesVie() {
+  lierDecisionsHeritage();
   const m = document.getElementById('vers-messages'); if (m) m.onclick = ficheMessages;
   const me = document.getElementById('vers-mercato'); if (me) me.onclick = () => ecranEffectif('mercato');
   if ((P.nouveauxTrophees || []).length) { setTimeout(() => { son('fete'); }, 300); P.nouveauxTrophees = []; sauver(); }
@@ -4456,6 +4978,19 @@ function ficheMessages() {
 }
 
 // ---------- Avant-match : l'histoire de l'adversaire et la causerie ----------
+// Ce que l'intersaison a changé chez l'adversaire
+function etatAdversaireHtml(id) {
+  const st = etatMonde(id); if (!st) return '';
+  const arr = st.arrivees.slice(-3).map(j => `<b>${esc(nomComplet(j))}</b>`), dep = st.departs.length;
+  const forme = st.humeur === 'ambition' ? 'Club ambitieux cette saison.' : st.humeur === 'reconstruction' ? 'Club en reconstruction cette saison.' : st.delta >= 4 ? 'Plus fort que l’an dernier.' : st.delta <= -4 ? 'Moins fort que l’an dernier.' : '';
+  const l = [forme, arr.length ? `Recrues : ${arr.join(', ')}.` : '', dep ? `${dep} départ${dep > 1 ? 's' : ''} depuis la vraie saison.` : ''].filter(Boolean);
+  return l.length ? `<p class="texte">${l.join(' ')}</p>` : '';
+}
+function mercatoRegionalHtml() {
+  if (!P.monde || P.monde.saison !== P.saison || P.journee > 0) return '';
+  const l = journalMonde(P, 6); if (!l.length) return '';
+  return `<section class="carte"><p class="surtitre">MERCATO RÉGIONAL · L’ÉTÉ DES AUTRES</p><ul class="journal-monde">${l.map(n => `<li class="jm-${n.type}">${n.id ? blason(n.id, 20) : ''}<span>${esc(n.txt)}</span></li>`).join('')}</ul></section>`;
+}
 function histoireAdversaire(mj) {
   if (mj.amical) return '';
   const bt = buteursAdverses(mj.adv), h = confrontations(P, mj.adv), tags = [];
@@ -4463,6 +4998,7 @@ function histoireAdversaire(mj) {
   if (estRevanche(P, mj.adv)) tags.push('<span class="tag-histoire revanche">REVANCHE</span>');
   return `<section class="carte"><p class="surtitre">LEUR HISTOIRE ${tags.join(' ')}</p>
     ${bt.length ? `<p class="texte">Leurs buteurs cette saison (vrais chiffres) : ${bt.map(b => `<b>${esc(b.nom)}</b> ${b.buts} buts${b.m ? ` en ${b.m} matchs` : ''}`).join(', ')}.</p>` : ''}
+    ${etatAdversaireHtml(mj.adv)}
     <p class="texte">${h.length ? 'Vos derniers matchs : ' + h.map(x => `${x.pour}-${x.contre}${x.dom ? ' à Rioz' : ' chez eux'} (saison ${x.s})`).join(', ') + '.' : 'Première confrontation.'}</p></section>`;
 }
 function causerieHtml(mj) {
@@ -4539,7 +5075,7 @@ function lierMoiVie() {
 // ---------- Club : bénévoles et événements ----------
 function vieClubHtml() {
   const c = P.club, b = c.benevoles, attente = Math.max(0, c.prochainEvenement - P.journee);
-  return `<section class="carte"><p class="surtitre">LES BÉNÉVOLES</p><p class="texte"><b>${b.n}</b> bénévoles, moral ${b.moral >= 70 ? 'au beau fixe' : b.moral >= 50 ? 'correct' : 'en berne'} (${Math.round(b.moral)}). Plus ils sont nombreux et motivés, plus les événements rapportent.</p>
+  return `${projetHtml()}${murHtml()}<section class="carte"><p class="surtitre">LES BÉNÉVOLES</p><p class="texte"><b>${b.n}</b> bénévoles, moral ${b.moral >= 70 ? 'au beau fixe' : b.moral >= 50 ? 'correct' : 'en berne'} (${Math.round(b.moral)}). Plus ils sont nombreux et motivés, plus les événements rapportent.</p>
       <button type="button" class="chip" id="repas" ${c.budget < 120 ? 'disabled' : ''}>Repas des bénévoles (120 €)</button></section>
     <h3>Organiser un événement</h3><p class="aide-compo">${attente ? `Prochain événement possible dans ${pluriel(attente, 'semaine')}.` : 'Un événement toutes les 4 semaines au plus.'}</p>
     ${Object.entries(EVENEMENTS_CLUB).map(([k, e]) => `<button type="button" class="opt evenement" data-ev="${k}" ${attente || c.budget < e.cout ? 'disabled' : ''}><b>${esc(e.nom)} · ${euros(e.cout)}</b><span>${esc(e.texte)} Recette de ${euros(e.recette[0])} à ${euros(e.recette[1])} selon les bénévoles.</span></button>`).join('')}
@@ -4578,6 +5114,39 @@ function planHtml() {
 function lierPlan() {
   document.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { choisirPlan(P, b.dataset.plan); sauver(); ecranSeances(); });
   document.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => { P.systemeTravaille = b.dataset.sys; sauver(); ecranSeances(); });
+}
+
+// ---------- L'héritage : le projet du président, le mur du club, les décisions qui marquent ----------
+function projetHtml() {
+  const h = initHeritage(P), pr = h.projet; if (!pr) return '';
+  const fait = pr.objectifs.filter(o => o.fait).length, reste = pr.fin - P.saison + 1;
+  return `<section class="carte projet"><p class="surtitre">LE PROJET DU PRÉSIDENT · SAISONS ${pr.debut} À ${pr.fin}</p>
+    <ul class="objectifs">${pr.objectifs.map(o => `<li class="${o.fait ? 'fait' : ''}"><i>${o.fait ? '✓' : ''}</i><span>${esc(OBJECTIFS_PROJET[o.id].txt(o.v))}${o.fait ? ` <small>saison ${o.fait}</small>` : ''}</span></li>`).join('')}</ul>
+    <p class="aide-compo">${fait} sur 3 · ${reste > 1 ? `encore ${reste} saisons` : 'dernière saison du projet'}. Deux objectifs atteints : prime de 2 000 € et la confiance du bureau.</p></section>`;
+}
+function murHtml() {
+  const h = initHeritage(P), r = h.records, pal = P.palmares || [];
+  const lignesPal = pal.slice().reverse().map(x => `<li><b>Saison ${x.saison}</b><span>${esc(NOMS_DIV[x.div])} · ${x.rang}${x.rang === 1 ? 'er' : 'e'}${/monte/.test(x.issue) ? ' · montée' : /descend/.test(x.issue) ? ' · descente' : ''}${x.coupe ? ' · Coupe' : ''}</span></li>`).join('');
+  const rec = [r.buteur ? `Meilleur buteur sur une saison : <b>${esc(r.buteur.nom)}</b>, ${r.buteur.buts} buts (saison ${r.buteur.saison})` : '', r.arrets ? `Ton record d’arrêts : <b>${r.arrets.n}</b> (saison ${r.arrets.saison})` : '', r.points ? `Record de points : <b>${r.points.n}</b> (saison ${r.points.saison})` : '', r.affluenceSaison ? `Meilleure affluence moyenne : <b>${r.affluenceSaison}</b> spectateurs` : ''].filter(Boolean);
+  return `<section class="carte mur"><p class="surtitre">LE MUR DU CLUB · ${esc(nomSalle(P).toUpperCase())}</p>
+    ${h.maillots.length ? `<div class="maillots-retires">${h.maillots.map(m => `<div class="maillot-retire"><b>${m.num}</b><span>${esc(m.nom)}</span></div>`).join('')}</div>` : ''}
+    ${lignesPal ? `<ul class="palmares">${lignesPal}</ul>` : '<p class="texte">Le palmarès s’écrira saison après saison.</p>'}
+    ${rec.length ? `<p class="texte">${rec.join('<br>')}</p>` : ''}
+    ${h.legendes.length ? `<p class="texte"><b>Légendes :</b> ${h.legendes.map(l => `${esc(l.nom)} (${l.saisons} saisons, ${l.buts} buts)`).join(', ')}.</p>` : ''}</section>`;
+}
+function decisionsHeritageHtml() {
+  const h = initHeritage(P), l = [];
+  if (h.aProposer.length) { const x = h.aProposer[0]; l.push(`<section class="carte heritage-dec"><p class="surtitre">UNE LÉGENDE S’EN VA</p><p class="texte"><b>${esc(x.nom)}</b> a quitté le club après de longues années. Le bureau propose de retirer son numéro ${x.num}.</p>
+    <div class="sv-boutons"><button type="button" class="btn second" data-maillot="1">Retirer le ${x.num}</button><button type="button" class="btn second" data-maillot="0">Le garder en jeu</button></div></section>`); }
+  if (salleOfferte(P)) l.push(`<section class="carte heritage-dec"><p class="surtitre">LA MAIRIE PROPOSE DE BAPTISER LE GYMNASE</p><p class="texte">Le conseil municipal veut donner un nom à la salle. Il te laisse choisir.</p>
+    <div class="choix-salle">${NOMS_SALLE(P).map(n => `<button type="button" class="opt" data-salle="${esc(n)}">${esc(n)}</button>`).join('')}</div></section>`);
+  if (initHeritage(P).ancienProjet && !initHeritage(P).ancienProjet.vu) { const a = h.ancienProjet; l.push(`<section class="carte heritage-dec"><p class="surtitre">BILAN DU PROJET · SAISONS ${a.debut} À ${a.fin}</p><p class="texte">${a.bilan.n} objectif${a.bilan.n > 1 ? 's' : ''} sur 3. ${a.bilan.n >= 2 ? 'Le président est ravi : prime de 2 000 € versée.' : 'Le président est déçu : la confiance du bureau baisse.'} Un nouveau projet commence.</p><button type="button" class="btn second" id="projet-vu">Voir le nouveau projet</button></section>`); }
+  return l.join('');
+}
+function lierDecisionsHeritage() {
+  document.querySelectorAll('[data-maillot]').forEach(b => b.onclick = () => { retirerMaillot(P, initHeritage(P).aProposer[0].nom, b.dataset.maillot === '1'); sauver(); ecranSemaine(); });
+  document.querySelectorAll('[data-salle]').forEach(b => b.onclick = () => { nommerSalle(P, b.dataset.salle); sauver(); ecranSemaine(); });
+  const pv = document.getElementById('projet-vu'); if (pv) pv.onclick = () => { initHeritage(P).ancienProjet.vu = true; sauver(); ecranClub('vie'); };
 }
 
 // Sauvegarde : exporter la carrière dans un fichier, la réimporter, revenir à la copie de secours

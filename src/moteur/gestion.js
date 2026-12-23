@@ -82,12 +82,13 @@ function reglerSemaine(p) {
     add(`Sponsor ${s.nom}${ok ? '' : ' (moitié : objectif manqué)'}`, ok ? s.parSemaine : Math.round(s.parSemaine / 2));
   }
   c.sponsors = c.sponsors.filter(s => s.fin > j);
+  c.charges = (c.charges || []).filter(x => x.jusqua >= j); for (const x of c.charges) add(x.libelle, x.montant); // les engagements pris dans les histoires
   for (const k in c.staff) if (c.staff[k]) add(`Salaire : ${STAFF[k].nom.toLowerCase()}`, -STAFF[k].salaire);
   const idx = DIV_ORDRE.indexOf(divisionDe(p));
   if (j > 1) add('Fonctionnement (licences FFHB, assurance, ballons)', -Math.round(150 * (1 + 0.9 * idx)));
   const recrues = p.joueurs.filter(x => x.recrue).length;
   if (j >= 1 && idx >= 2 && recrues) add(`Défraiements des recrues (${recrues})`, -25 * recrues); // en Prénationale et en N3, les recrues sont défrayées
-  if (j >= 1 && idx >= 1) add(`Frais kilométriques des joueurs (${p.joueurs.length})`, -Math.round(p.joueurs.length * 18 * idx)); // dès l'Excellence, les déplacements des joueurs sont remboursés
+  if (j >= 1 && idx >= 1) add(`Frais kilométriques des joueurs (${p.joueurs.length})`, -Math.round(p.joueurs.length * 14 * idx)); // dès l'Excellence, les déplacements des joueurs sont remboursés
   const entretien = Object.keys(INSTALLATIONS).reduce((s, k) => s + niv(p, k) * 12, 0);
   if (entretien) add('Entretien des installations', -entretien);
   if (j === 1) { add('Cotisations des licenciés (part du club)', c.licencies * 12); add('Subvention de la mairie', 600 + 300 * niv(p, 'ecole')); }
@@ -105,7 +106,7 @@ function offresSponsors(p) {
   const libres = SPONSORS.filter(s => !pris.has(s[0]));
   for (let k = 0; k < 2 && libres.length; k++) { // un petit club démarre avec de petits contrats
     const [nom, secteur] = libres.splice(Math.floor(alea() * libres.length), 1)[0], exigeant = alea() < 0.45;
-    const base = 15 + c.reputation * 0.8 + alea() * 15, duree = 6 + Math.floor(alea() * 10);
+    const base = (15 + c.reputation * 0.8 + alea() * 15) * (1 + 0.35 * DIV_ORDRE.indexOf(divisionDe(p))), duree = 6 + Math.floor(alea() * 10);
     l.push({ id: nom, nom, secteur, parSemaine: Math.round(base * (exigeant ? 1.6 : 1) / 5) * 5, fin: Math.min(NB_JOURNEES + 1, p.journee + duree), duree,
       condition: exigeant ? { rang: Math.max(1, Math.min(6, rangRioz(p) || 3)), texte: `rester dans les ${Math.max(1, Math.min(6, rangRioz(p) || 3))} premiers, sinon moitié` } : null });
   }
