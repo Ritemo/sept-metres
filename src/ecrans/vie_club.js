@@ -153,13 +153,15 @@ function vieClubHtml() {
   const c = P.club, b = c.benevoles, attente = Math.max(0, c.prochainEvenement - P.journee);
   return `${projetHtml()}${murHtml()}<section class="carte"><p class="surtitre">LES BÉNÉVOLES</p><p class="texte"><b>${b.n}</b> bénévoles, moral ${b.moral >= 70 ? 'au beau fixe' : b.moral >= 50 ? 'correct' : 'en berne'} (${Math.round(b.moral)}). Plus ils sont nombreux et motivés, plus les événements rapportent.</p>
       <button type="button" class="chip" id="repas" ${c.budget < 120 ? 'disabled' : ''}>Repas des bénévoles (120 €)</button></section>
+    ${c.dernierEvenement ? `<section class="carte"><p class="surtitre">DERNIER ÉVÉNEMENT</p><p class="texte"><b>${esc(c.dernierEvenement.nom)}</b> : ${c.dernierEvenement.monde} personnes, ${c.dernierEvenement.net >= 0 ? '+' : '−'}${euros(Math.abs(c.dernierEvenement.net))} pour le club.</p><button type="button" class="chip" id="revoir-ev">Revoir le bilan</button></section>` : ''}
     <h3>Organiser un événement</h3><p class="aide-compo">${attente ? `Prochain événement possible dans ${pluriel(attente, 'semaine')}.` : 'Un événement toutes les 4 semaines au plus.'}</p>
     ${Object.entries(EVENEMENTS_CLUB).map(([k, e]) => `<button type="button" class="opt evenement" data-ev="${k}" ${attente || c.budget < e.cout ? 'disabled' : ''}><b>${esc(e.nom)} · ${euros(e.cout)}</b><span>${esc(e.texte)} Recette de ${euros(e.recette[0])} à ${euros(e.recette[1])} selon les bénévoles.</span></button>`).join('')}
     <p class="aide-compo">Les derbys contre les clubs voisins attirent 40 % de monde en plus.</p>`;
 }
 function lierVieClub() {
-  const r = document.getElementById('repas'); if (r) r.onclick = () => { remercierBenevoles(P); sauver(); ecranClub('vie'); };
-  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const x = organiserEvenement(P, b.dataset.ev); if (x) { debloquer(P, 'evenement'); son('fete'); } sauver(); ecranClub('vie'); });
+  const r = document.getElementById('repas'); if (r) r.onclick = () => { const x = remercierBenevoles(P); if (!x) return; sauver(); ecranSoiree(x); };
+  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => ecranPrepEvenement(b.dataset.ev));
+  const rv = document.getElementById('revoir-ev'); if (rv) rv.onclick = () => { coquille('club', `<section class="carte ev-bilan"><h2>${esc(P.club.dernierEvenement.nom)}</h2>${bilanSoireeHtml(P.club.dernierEvenement)}<ul class="ev-fil">${P.club.dernierEvenement.anecdotes.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>`, `<button class="btn principal" type="button" id="ev-retour">Retour au club</button>`); document.getElementById('ev-retour').onclick = () => ecranClub('vie'); };
 }
 
 // ---------- Fin de saison : la rétrospective ----------

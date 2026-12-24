@@ -229,6 +229,10 @@ with sync_playwright() as p:
         pg.click('[data-maillot=\"1\"]'); pg.wait_for_selector('[data-salle]'); pg.click('[data-salle]'); pg.wait_for_timeout(200)
         ok_h = pg.evaluate("()=>P.heritage.maillots.length === 1 && !!P.heritage.salle")
         print('maillot retiré et salle baptisée', 'ok' if ok_h else 'BLOQUÉ'); total += 0 if ok_h else 1
+        pg.evaluate("()=>{ P.club.prochainEvenement = 0; P.club.budget = Math.max(P.club.budget, 2000); ecranClub('vie'); }"); pg.click('[data-ev=\"choucroute\"]'); pg.wait_for_selector('[data-opt]'); total += regarde('evenement_prep')
+        pg.click('[data-opt=\"1\"]'); pg.wait_for_timeout(2500); total += regarde('evenement_soiree')
+        pg.click('#ev-suite'); pg.wait_for_selector('#ev-bilan:not(.cache)'); pg.wait_for_timeout(500); total += regarde('evenement_bilan')
+        pg.click('#ev-suite'); pg.wait_for_selector('#repas'); pg.click('#repas'); pg.wait_for_selector('#ev-suite'); pg.click('#ev-suite'); pg.wait_for_timeout(400); total += regarde('repas_benevoles')
         pg.evaluate("()=>ecranClub('vie')"); pg.wait_for_selector('.maillot-retire'); pg.evaluate("()=>document.querySelector('.mur').scrollIntoView()"); total += regarde('club_vie_maillot')
     total += len(errs); [print('erreur JS', e) for e in errs]
     b.close()

@@ -776,3 +776,23 @@ h1, h2, .score .pts, .led b { letter-spacing: -0.01em; }
 .barrage-carte .bar-eqs { grid-template-columns: 1fr auto 1fr; gap: 6px; }
 .barrage-carte .bar-eq { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
 .barrage-carte .bar-eq span { font: 700 14px var(--titre); overflow-wrap: normal; hyphens: auto; }
+/* Événements du club */
+.ev-prep h2, .soiree h2, .ev-bilan h2 { margin: 2px 0 8px; font-size: 22px; letter-spacing: -0.01em; }
+.ev-mini .ev-svg, .ev-scene .ev-svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.ev-options { display: grid; gap: 8px; }
+.ev-opt { display: grid; gap: 3px; text-align: left; }
+.ev-opt em { font-style: normal; font-size: 12px; color: var(--brun); }
+.ev-compteurs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.ev-compteurs div { background: #0B1119; color: #fff; border-radius: 12px; padding: 8px; text-align: center; }
+.ev-compteurs b { display: block; font: 700 26px var(--titre); color: var(--led); font-variant-numeric: tabular-nums; }
+.ev-compteurs span { font-size: 12px; color: #9FB0C4; }
+.ev-fil { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ev-fil li { background: #FFF6EC; border-left: 3px solid var(--orange); border-radius: 8px; padding: 8px 10px; font-size: 14px; line-height: 1.35; animation: entre 280ms var(--ease-out) both; }
+.ev-bilan.cache { display: none; }
+.ev-compte { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; font-size: 14px; }
+.ev-compte li { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.ev-compte li.total { border-top: 1px solid #D6DEE8; padding-top: 6px; margin-top: 2px; font-weight: 700; }
+.ev-compte .pos { color: #2FA35E; } .ev-compte .neg { color: #C8412F; }
+.ev-boule { font: 700 14px var(--titre); fill: #2B2140; }
+.ev-enseigne { font: 700 10px var(--titre); fill: #3A2418; letter-spacing: 0.08em; }
+@media (prefers-reduced-motion: reduce) { .ev-fil li { animation: none; } }

@@ -230,16 +230,61 @@ const EVENEMENTS_CLUB = {
   choucroute: { nom: 'Soirée choucroute', cout: 400, recette: [500, 1400], rep: 2, benev: -14, texte: 'La soirée que tout le village attend.' },
   vide: { nom: 'Vide-grenier', cout: 80, recette: [200, 500], rep: 1, benev: -5, texte: 'Les stands sur le parking du gymnase.' }
 };
-function organiserEvenement(p, k) {
-  const e = EVENEMENTS_CLUB[k], c = p.club; if (!e || p.journee < c.prochainEvenement || c.budget < e.cout) return null;
-  const b = c.benevoles, alea = smAlea(p.graine + p.journee * 53 + p.saison), reussite = Math.max(0.3, Math.min(1.2, (b.moral / 70) * (b.n / 10)));
-  const recette = Math.round((e.recette[0] + (e.recette[1] - e.recette[0]) * alea()) * reussite / 10) * 10, net = recette - e.cout;
-  c.budget += net; c.reputation = Math.min(100, c.reputation + e.rep); b.moral = Math.max(10, b.moral + e.benev); if (e.licencies) c.licencies += e.licencies;
-  c.prochainEvenement = p.journee + 4; c.semaine.push({ libelle: e.nom, montant: net });
-  noteClub(p, `${e.nom} : ${recette} € de recette (${net >= 0 ? '+' : ''}${net} € net).`);
-  return { nom: e.nom, recette, net };
+// Chaque événement se prépare avec un choix, puis se raconte : du monde, une caisse, des anecdotes, un bilan
+const OPTIONS_EVENEMENT = {
+  loto: [{ id: 'modeste', nom: 'Lots modestes', detail: 'Paniers garnis et bons d’achat des commerçants.', cout: 0, monde: 1, panier: 1 },
+    { id: 'tele', nom: 'Un gros lot : une télé', detail: 'Ça attire du monde de tout le canton, mais il faut l’acheter.', cout: 250, monde: 1.45, panier: 1.05 }],
+  tournoi: [{ id: 'huit', nom: '8 équipes', detail: 'Une matinée tranquille, les parents restent pour la buvette.', cout: 0, monde: 1, panier: 1 },
+    { id: 'seize', nom: '16 équipes', detail: 'La journée entière, deux terrains. Plus de monde, plus de bras.', cout: 150, monde: 1.7, panier: 1, benev: -6 }],
+  choucroute: [{ id: 'quinze', nom: 'Repas à 15 €', detail: 'Prix doux : la salle sera pleine.', cout: 0, monde: 1.2, panier: 0.85 },
+    { id: 'vingt', nom: 'Repas à 20 € avec orchestre', detail: 'Plus cher, moins de monde, mais ça danse jusqu’à 2 h.', cout: 120, monde: 0.85, panier: 1.45 }],
+  vide: [{ id: 'trente', nom: '30 emplacements', detail: 'Le parking du gymnase suffit.', cout: 0, monde: 1, panier: 1 },
+    { id: 'soixante', nom: '60 emplacements', detail: 'On déborde sur la place : il faut des barrières et plus de bénévoles.', cout: 40, monde: 1.6, panier: 1, benev: -4 }]
+};
+const MONDE_EVENEMENT = { loto: 160, tournoi: 140, choucroute: 180, vide: 260 }; // fréquentation d'une édition normale
+const ANECDOTES_EV = {
+  loto: ['Le carton plein tombe au 37e numéro : une mamie de Cirey crie si fort que la salle applaudit.', '{j} tient le micro et annonce les numéros avec l’accent du coin. Succès total.', 'Le boulier se coince au milieu d’une partie. Dix minutes de pause, la buvette en profite.', 'Un enfant gagne le panier garni et le partage avec toute sa table.', '{j} vend les cartons à l’entrée et fait des prix aux habitués.'],
+  tournoi: ['Les moins de 11 ans de Rioz battent Vesoul en finale. Les parents sont debout.', '{j} arbitre les plus petits avec une patience d’ange.', 'Un orage éclate à midi : tout le monde se serre dans la salle, ambiance garantie.', 'Les crêpes de la buvette sont en rupture à 15 h.', '{j} signe des autographes aux gamins. Il fait semblant de ne pas aimer ça.'],
+  choucroute: ['Le chef sort la choucroute à 20 h 30 pile. Silence religieux dans la salle.', '{j} et {k} font le service en tablier. Les pourboires partent dans la caisse du club.', 'Le maire fait un discours un peu long. On le pardonne, il a payé sa tournée.', 'À minuit, la piste de danse est pleine. Le DJ improvisé, c’est {j}.', 'Il ne reste plus une saucisse à 22 h. Record battu.'],
+  vide: ['Les premiers exposants arrivent à 5 h du matin, café offert.', '{j} vend ses vieux maillots dédicacés. Ils partent en une heure.', 'Un collectionneur repart avec une caisse de vieux ballons du club.', 'La buvette écoule 300 cafés avant midi.', 'Une averse à 14 h vide le parking, mais la matinée était bonne.']
+};
+const ANECDOTES_REPAS = ['Le trésorier fait le bilan de la saison entre la poire et le fromage. Tout le monde rit quand il parle de la buvette.', 'La responsable de la buvette reçoit une ovation : elle n’a pas raté un match depuis dix ans.', '{j} est venu servir les bénévoles. Ils n’en reviennent pas.', 'On ressort les photos des vieilles saisons. Il y a des coupes de cheveux mémorables.', 'Les anciens racontent la montée d’il y a vingt ans, pour la centième fois.'];
+function remplirAnecdote(t, p, alea) {
+  const l = p.joueurs.filter(j => !j.retraite); const a = l[Math.floor(alea() * l.length)], b = l[Math.floor(alea() * l.length)];
+  return t.replace('{j}', a ? `${a.prenom} ${a.nom}` : 'Un joueur').replace('{k}', b && b !== a ? `${b.prenom} ${b.nom}` : 'un coéquipier');
 }
-function remercierBenevoles(p) { const c = p.club; if (c.budget < 120) return false; c.budget -= 120; c.benevoles.moral = Math.min(100, c.benevoles.moral + 15); c.semaine.push({ libelle: 'Repas des bénévoles', montant: -120 }); return true; }
+const evenementPossible = (p, k, opt) => { const e = EVENEMENTS_CLUB[k], o = (OPTIONS_EVENEMENT[k] || [])[opt || 0] || {}; return !!e && p.journee >= p.club.prochainEvenement && p.club.budget >= e.cout + (o.cout || 0); };
+function organiserEvenement(p, k, opt = 0) {
+  const e = EVENEMENTS_CLUB[k], c = p.club, o = (OPTIONS_EVENEMENT[k] || [])[opt] || { cout: 0, monde: 1, panier: 1 };
+  if (!evenementPossible(p, k, opt)) return null;
+  const b = c.benevoles, alea = smAlea(p.graine + p.journee * 53 + p.saison), moralAvant = b.moral;
+  const reussite = Math.max(0.3, Math.min(1.2, (b.moral / 70) * (b.n / 10)));
+  const monde = Math.round(MONDE_EVENEMENT[k] * o.monde * (0.75 + 0.5 * alea()) * (0.6 + 0.4 * reussite) * (1 + c.reputation / 200));
+  const brut = (e.recette[0] + (e.recette[1] - e.recette[0]) * alea()) * reussite * o.monde * o.panier;
+  const parts = { loto: [['Cartons vendus', 0.55], ['Buvette', 0.3], ['Tombola', 0.15]], tournoi: [['Inscriptions des équipes', 0.4], ['Buvette et crêpes', 0.6]], choucroute: [['Repas', 0.75], ['Bar', 0.25]], vide: [['Emplacements', 0.45], ['Buvette', 0.55]] }[k];
+  const recettes = parts.map(([libelle, f]) => ({ libelle, montant: Math.round(brut * f / 10) * 10 })), recette = recettes.reduce((s, x) => s + x.montant, 0);
+  const depenses = [{ libelle: { loto: 'Lots et cartons', tournoi: 'Goûters, médailles, arbitres', choucroute: 'Choucroute et boissons', vide: 'Barrières et affiches' }[k], montant: e.cout }];
+  if (o.cout) depenses.push({ libelle: o.nom, montant: o.cout });
+  const cout = depenses.reduce((s, x) => s + x.montant, 0), net = recette - cout;
+  const fatigue = e.benev + (o.benev || 0);
+  c.budget += net; c.reputation = Math.min(100, c.reputation + e.rep); b.moral = Math.max(10, b.moral + fatigue); if (e.licencies) c.licencies += e.licencies;
+  c.prochainEvenement = p.journee + 4; c.semaine.push({ libelle: e.nom, montant: net });
+  const pool = ANECDOTES_EV[k].slice(), anecdotes = [];
+  while (anecdotes.length < 3 && pool.length) anecdotes.push(remplirAnecdote(pool.splice(Math.floor(alea() * pool.length), 1)[0], p, alea));
+  const niveau = reussite >= 1 && monde >= MONDE_EVENEMENT[k] * o.monde ? 'carton' : reussite < 0.6 ? 'difficile' : 'correct';
+  noteClub(p, `${e.nom} : ${monde} personnes, ${recette} € de recette (${net >= 0 ? '+' : ''}${net} € net).`);
+  return c.dernierEvenement = { type: k, nom: e.nom, option: o.nom, monde, recettes, depenses, recette, net, rep: e.rep, licencies: e.licencies || 0, benevoles: { n: b.n, avant: moralAvant, apres: b.moral }, anecdotes, niveau };
+}
+function remercierBenevoles(p) {
+  const c = p.club; if (c.budget < 120) return false;
+  const avant = c.benevoles.moral, alea = smAlea(p.graine + p.journee * 17 + p.saison);
+  c.budget -= 120; c.benevoles.moral = Math.min(100, c.benevoles.moral + 15); c.semaine.push({ libelle: 'Repas des bénévoles', montant: -120 });
+  const pool = ANECDOTES_REPAS.slice(), anecdotes = [];
+  while (anecdotes.length < 2) anecdotes.push(remplirAnecdote(pool.splice(Math.floor(alea() * pool.length), 1)[0], p, alea));
+  // De bonne humeur, un bénévole en ramène parfois un autre
+  let nouveau = false; if (c.benevoles.moral >= 85 && alea() < 0.35) { c.benevoles.n++; nouveau = true; }
+  return { type: 'repas', nom: 'Repas des bénévoles', monde: c.benevoles.n, depenses: [{ libelle: 'Repas au restaurant du village', montant: 120 }], recettes: [], recette: 0, net: -120, benevoles: { n: c.benevoles.n, avant, apres: c.benevoles.moral }, anecdotes, nouveau };
+}
 
 // ---------- T4 et T5 : plans d'entraînement et systèmes d'attaque ----------
 const PLANS = {

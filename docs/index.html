@@ -787,6 +787,26 @@ h1, h2, .score .pts, .led b { letter-spacing: -0.01em; }
 .barrage-carte .bar-eqs { grid-template-columns: 1fr auto 1fr; gap: 6px; }
 .barrage-carte .bar-eq { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
 .barrage-carte .bar-eq span { font: 700 14px var(--titre); overflow-wrap: normal; hyphens: auto; }
+/* Événements du club */
+.ev-prep h2, .soiree h2, .ev-bilan h2 { margin: 2px 0 8px; font-size: 22px; letter-spacing: -0.01em; }
+.ev-mini .ev-svg, .ev-scene .ev-svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.ev-options { display: grid; gap: 8px; }
+.ev-opt { display: grid; gap: 3px; text-align: left; }
+.ev-opt em { font-style: normal; font-size: 12px; color: var(--brun); }
+.ev-compteurs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.ev-compteurs div { background: #0B1119; color: #fff; border-radius: 12px; padding: 8px; text-align: center; }
+.ev-compteurs b { display: block; font: 700 26px var(--titre); color: var(--led); font-variant-numeric: tabular-nums; }
+.ev-compteurs span { font-size: 12px; color: #9FB0C4; }
+.ev-fil { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ev-fil li { background: #FFF6EC; border-left: 3px solid var(--orange); border-radius: 8px; padding: 8px 10px; font-size: 14px; line-height: 1.35; animation: entre 280ms var(--ease-out) both; }
+.ev-bilan.cache { display: none; }
+.ev-compte { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; font-size: 14px; }
+.ev-compte li { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.ev-compte li.total { border-top: 1px solid #D6DEE8; padding-top: 6px; margin-top: 2px; font-weight: 700; }
+.ev-compte .pos { color: #2FA35E; } .ev-compte .neg { color: #C8412F; }
+.ev-boule { font: 700 14px var(--titre); fill: #2B2140; }
+.ev-enseigne { font: 700 10px var(--titre); fill: #3A2418; letter-spacing: 0.08em; }
+@media (prefers-reduced-motion: reduce) { .ev-fil li { animation: none; } }
 
 </style>
 </head>
@@ -2631,16 +2651,61 @@ const EVENEMENTS_CLUB = {
   choucroute: { nom: 'Soirée choucroute', cout: 400, recette: [500, 1400], rep: 2, benev: -14, texte: 'La soirée que tout le village attend.' },
   vide: { nom: 'Vide-grenier', cout: 80, recette: [200, 500], rep: 1, benev: -5, texte: 'Les stands sur le parking du gymnase.' }
 };
-function organiserEvenement(p, k) {
-  const e = EVENEMENTS_CLUB[k], c = p.club; if (!e || p.journee < c.prochainEvenement || c.budget < e.cout) return null;
-  const b = c.benevoles, alea = smAlea(p.graine + p.journee * 53 + p.saison), reussite = Math.max(0.3, Math.min(1.2, (b.moral / 70) * (b.n / 10)));
-  const recette = Math.round((e.recette[0] + (e.recette[1] - e.recette[0]) * alea()) * reussite / 10) * 10, net = recette - e.cout;
-  c.budget += net; c.reputation = Math.min(100, c.reputation + e.rep); b.moral = Math.max(10, b.moral + e.benev); if (e.licencies) c.licencies += e.licencies;
-  c.prochainEvenement = p.journee + 4; c.semaine.push({ libelle: e.nom, montant: net });
-  noteClub(p, `${e.nom} : ${recette} € de recette (${net >= 0 ? '+' : ''}${net} € net).`);
-  return { nom: e.nom, recette, net };
+// Chaque événement se prépare avec un choix, puis se raconte : du monde, une caisse, des anecdotes, un bilan
+const OPTIONS_EVENEMENT = {
+  loto: [{ id: 'modeste', nom: 'Lots modestes', detail: 'Paniers garnis et bons d’achat des commerçants.', cout: 0, monde: 1, panier: 1 },
+    { id: 'tele', nom: 'Un gros lot : une télé', detail: 'Ça attire du monde de tout le canton, mais il faut l’acheter.', cout: 250, monde: 1.45, panier: 1.05 }],
+  tournoi: [{ id: 'huit', nom: '8 équipes', detail: 'Une matinée tranquille, les parents restent pour la buvette.', cout: 0, monde: 1, panier: 1 },
+    { id: 'seize', nom: '16 équipes', detail: 'La journée entière, deux terrains. Plus de monde, plus de bras.', cout: 150, monde: 1.7, panier: 1, benev: -6 }],
+  choucroute: [{ id: 'quinze', nom: 'Repas à 15 €', detail: 'Prix doux : la salle sera pleine.', cout: 0, monde: 1.2, panier: 0.85 },
+    { id: 'vingt', nom: 'Repas à 20 € avec orchestre', detail: 'Plus cher, moins de monde, mais ça danse jusqu’à 2 h.', cout: 120, monde: 0.85, panier: 1.45 }],
+  vide: [{ id: 'trente', nom: '30 emplacements', detail: 'Le parking du gymnase suffit.', cout: 0, monde: 1, panier: 1 },
+    { id: 'soixante', nom: '60 emplacements', detail: 'On déborde sur la place : il faut des barrières et plus de bénévoles.', cout: 40, monde: 1.6, panier: 1, benev: -4 }]
+};
+const MONDE_EVENEMENT = { loto: 160, tournoi: 140, choucroute: 180, vide: 260 }; // fréquentation d'une édition normale
+const ANECDOTES_EV = {
+  loto: ['Le carton plein tombe au 37e numéro : une mamie de Cirey crie si fort que la salle applaudit.', '{j} tient le micro et annonce les numéros avec l’accent du coin. Succès total.', 'Le boulier se coince au milieu d’une partie. Dix minutes de pause, la buvette en profite.', 'Un enfant gagne le panier garni et le partage avec toute sa table.', '{j} vend les cartons à l’entrée et fait des prix aux habitués.'],
+  tournoi: ['Les moins de 11 ans de Rioz battent Vesoul en finale. Les parents sont debout.', '{j} arbitre les plus petits avec une patience d’ange.', 'Un orage éclate à midi : tout le monde se serre dans la salle, ambiance garantie.', 'Les crêpes de la buvette sont en rupture à 15 h.', '{j} signe des autographes aux gamins. Il fait semblant de ne pas aimer ça.'],
+  choucroute: ['Le chef sort la choucroute à 20 h 30 pile. Silence religieux dans la salle.', '{j} et {k} font le service en tablier. Les pourboires partent dans la caisse du club.', 'Le maire fait un discours un peu long. On le pardonne, il a payé sa tournée.', 'À minuit, la piste de danse est pleine. Le DJ improvisé, c’est {j}.', 'Il ne reste plus une saucisse à 22 h. Record battu.'],
+  vide: ['Les premiers exposants arrivent à 5 h du matin, café offert.', '{j} vend ses vieux maillots dédicacés. Ils partent en une heure.', 'Un collectionneur repart avec une caisse de vieux ballons du club.', 'La buvette écoule 300 cafés avant midi.', 'Une averse à 14 h vide le parking, mais la matinée était bonne.']
+};
+const ANECDOTES_REPAS = ['Le trésorier fait le bilan de la saison entre la poire et le fromage. Tout le monde rit quand il parle de la buvette.', 'La responsable de la buvette reçoit une ovation : elle n’a pas raté un match depuis dix ans.', '{j} est venu servir les bénévoles. Ils n’en reviennent pas.', 'On ressort les photos des vieilles saisons. Il y a des coupes de cheveux mémorables.', 'Les anciens racontent la montée d’il y a vingt ans, pour la centième fois.'];
+function remplirAnecdote(t, p, alea) {
+  const l = p.joueurs.filter(j => !j.retraite); const a = l[Math.floor(alea() * l.length)], b = l[Math.floor(alea() * l.length)];
+  return t.replace('{j}', a ? `${a.prenom} ${a.nom}` : 'Un joueur').replace('{k}', b && b !== a ? `${b.prenom} ${b.nom}` : 'un coéquipier');
 }
-function remercierBenevoles(p) { const c = p.club; if (c.budget < 120) return false; c.budget -= 120; c.benevoles.moral = Math.min(100, c.benevoles.moral + 15); c.semaine.push({ libelle: 'Repas des bénévoles', montant: -120 }); return true; }
+const evenementPossible = (p, k, opt) => { const e = EVENEMENTS_CLUB[k], o = (OPTIONS_EVENEMENT[k] || [])[opt || 0] || {}; return !!e && p.journee >= p.club.prochainEvenement && p.club.budget >= e.cout + (o.cout || 0); };
+function organiserEvenement(p, k, opt = 0) {
+  const e = EVENEMENTS_CLUB[k], c = p.club, o = (OPTIONS_EVENEMENT[k] || [])[opt] || { cout: 0, monde: 1, panier: 1 };
+  if (!evenementPossible(p, k, opt)) return null;
+  const b = c.benevoles, alea = smAlea(p.graine + p.journee * 53 + p.saison), moralAvant = b.moral;
+  const reussite = Math.max(0.3, Math.min(1.2, (b.moral / 70) * (b.n / 10)));
+  const monde = Math.round(MONDE_EVENEMENT[k] * o.monde * (0.75 + 0.5 * alea()) * (0.6 + 0.4 * reussite) * (1 + c.reputation / 200));
+  const brut = (e.recette[0] + (e.recette[1] - e.recette[0]) * alea()) * reussite * o.monde * o.panier;
+  const parts = { loto: [['Cartons vendus', 0.55], ['Buvette', 0.3], ['Tombola', 0.15]], tournoi: [['Inscriptions des équipes', 0.4], ['Buvette et crêpes', 0.6]], choucroute: [['Repas', 0.75], ['Bar', 0.25]], vide: [['Emplacements', 0.45], ['Buvette', 0.55]] }[k];
+  const recettes = parts.map(([libelle, f]) => ({ libelle, montant: Math.round(brut * f / 10) * 10 })), recette = recettes.reduce((s, x) => s + x.montant, 0);
+  const depenses = [{ libelle: { loto: 'Lots et cartons', tournoi: 'Goûters, médailles, arbitres', choucroute: 'Choucroute et boissons', vide: 'Barrières et affiches' }[k], montant: e.cout }];
+  if (o.cout) depenses.push({ libelle: o.nom, montant: o.cout });
+  const cout = depenses.reduce((s, x) => s + x.montant, 0), net = recette - cout;
+  const fatigue = e.benev + (o.benev || 0);
+  c.budget += net; c.reputation = Math.min(100, c.reputation + e.rep); b.moral = Math.max(10, b.moral + fatigue); if (e.licencies) c.licencies += e.licencies;
+  c.prochainEvenement = p.journee + 4; c.semaine.push({ libelle: e.nom, montant: net });
+  const pool = ANECDOTES_EV[k].slice(), anecdotes = [];
+  while (anecdotes.length < 3 && pool.length) anecdotes.push(remplirAnecdote(pool.splice(Math.floor(alea() * pool.length), 1)[0], p, alea));
+  const niveau = reussite >= 1 && monde >= MONDE_EVENEMENT[k] * o.monde ? 'carton' : reussite < 0.6 ? 'difficile' : 'correct';
+  noteClub(p, `${e.nom} : ${monde} personnes, ${recette} € de recette (${net >= 0 ? '+' : ''}${net} € net).`);
+  return c.dernierEvenement = { type: k, nom: e.nom, option: o.nom, monde, recettes, depenses, recette, net, rep: e.rep, licencies: e.licencies || 0, benevoles: { n: b.n, avant: moralAvant, apres: b.moral }, anecdotes, niveau };
+}
+function remercierBenevoles(p) {
+  const c = p.club; if (c.budget < 120) return false;
+  const avant = c.benevoles.moral, alea = smAlea(p.graine + p.journee * 17 + p.saison);
+  c.budget -= 120; c.benevoles.moral = Math.min(100, c.benevoles.moral + 15); c.semaine.push({ libelle: 'Repas des bénévoles', montant: -120 });
+  const pool = ANECDOTES_REPAS.slice(), anecdotes = [];
+  while (anecdotes.length < 2) anecdotes.push(remplirAnecdote(pool.splice(Math.floor(alea() * pool.length), 1)[0], p, alea));
+  // De bonne humeur, un bénévole en ramène parfois un autre
+  let nouveau = false; if (c.benevoles.moral >= 85 && alea() < 0.35) { c.benevoles.n++; nouveau = true; }
+  return { type: 'repas', nom: 'Repas des bénévoles', monde: c.benevoles.n, depenses: [{ libelle: 'Repas au restaurant du village', montant: 120 }], recettes: [], recette: 0, net: -120, benevoles: { n: c.benevoles.n, avant, apres: c.benevoles.moral }, anecdotes, nouveau };
+}
 
 // ---------- T4 et T5 : plans d'entraînement et systèmes d'attaque ----------
 const PLANS = {
@@ -3208,7 +3273,7 @@ document.addEventListener('click', e => {
 });
 
 // Écran d'accueil : le club, la saison, et les entrées du jeu (activées au fil des étapes)
-const VERSION_SM = 'v34';
+const VERSION_SM = 'v35';
 function afficherAccueil() {
   const partie = chargerPartie();
   document.getElementById('app').innerHTML = `
@@ -5078,13 +5143,15 @@ function vieClubHtml() {
   const c = P.club, b = c.benevoles, attente = Math.max(0, c.prochainEvenement - P.journee);
   return `${projetHtml()}${murHtml()}<section class="carte"><p class="surtitre">LES BÉNÉVOLES</p><p class="texte"><b>${b.n}</b> bénévoles, moral ${b.moral >= 70 ? 'au beau fixe' : b.moral >= 50 ? 'correct' : 'en berne'} (${Math.round(b.moral)}). Plus ils sont nombreux et motivés, plus les événements rapportent.</p>
       <button type="button" class="chip" id="repas" ${c.budget < 120 ? 'disabled' : ''}>Repas des bénévoles (120 €)</button></section>
+    ${c.dernierEvenement ? `<section class="carte"><p class="surtitre">DERNIER ÉVÉNEMENT</p><p class="texte"><b>${esc(c.dernierEvenement.nom)}</b> : ${c.dernierEvenement.monde} personnes, ${c.dernierEvenement.net >= 0 ? '+' : '−'}${euros(Math.abs(c.dernierEvenement.net))} pour le club.</p><button type="button" class="chip" id="revoir-ev">Revoir le bilan</button></section>` : ''}
     <h3>Organiser un événement</h3><p class="aide-compo">${attente ? `Prochain événement possible dans ${pluriel(attente, 'semaine')}.` : 'Un événement toutes les 4 semaines au plus.'}</p>
     ${Object.entries(EVENEMENTS_CLUB).map(([k, e]) => `<button type="button" class="opt evenement" data-ev="${k}" ${attente || c.budget < e.cout ? 'disabled' : ''}><b>${esc(e.nom)} · ${euros(e.cout)}</b><span>${esc(e.texte)} Recette de ${euros(e.recette[0])} à ${euros(e.recette[1])} selon les bénévoles.</span></button>`).join('')}
     <p class="aide-compo">Les derbys contre les clubs voisins attirent 40 % de monde en plus.</p>`;
 }
 function lierVieClub() {
-  const r = document.getElementById('repas'); if (r) r.onclick = () => { remercierBenevoles(P); sauver(); ecranClub('vie'); };
-  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => { const x = organiserEvenement(P, b.dataset.ev); if (x) { debloquer(P, 'evenement'); son('fete'); } sauver(); ecranClub('vie'); });
+  const r = document.getElementById('repas'); if (r) r.onclick = () => { const x = remercierBenevoles(P); if (!x) return; sauver(); ecranSoiree(x); };
+  document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => ecranPrepEvenement(b.dataset.ev));
+  const rv = document.getElementById('revoir-ev'); if (rv) rv.onclick = () => { coquille('club', `<section class="carte ev-bilan"><h2>${esc(P.club.dernierEvenement.nom)}</h2>${bilanSoireeHtml(P.club.dernierEvenement)}<ul class="ev-fil">${P.club.dernierEvenement.anecdotes.map(a => `<li>${esc(a)}</li>`).join('')}</ul></section>`, `<button class="btn principal" type="button" id="ev-retour">Retour au club</button>`); document.getElementById('ev-retour').onclick = () => ecranClub('vie'); };
 }
 
 // ---------- Fin de saison : la rétrospective ----------
@@ -5148,6 +5215,96 @@ function lierDecisionsHeritage() {
   document.querySelectorAll('[data-maillot]').forEach(b => b.onclick = () => { retirerMaillot(P, initHeritage(P).aProposer[0].nom, b.dataset.maillot === '1'); sauver(); ecranSemaine(); });
   document.querySelectorAll('[data-salle]').forEach(b => b.onclick = () => { nommerSalle(P, b.dataset.salle); sauver(); ecranSemaine(); });
   const pv = document.getElementById('projet-vu'); if (pv) pv.onclick = () => { initHeritage(P).ancienProjet.vu = true; sauver(); ecranClub('vie'); };
+}
+
+// Les événements du club, vécus en direct : la préparation, la soirée racontée, puis le bilan
+// ---------- 1. La préparation : un choix qui change la soirée ----------
+function ecranPrepEvenement(k) {
+  const e = EVENEMENTS_CLUB[k], c = P.club, b = c.benevoles, opts = OPTIONS_EVENEMENT[k];
+  const forme = b.moral >= 70 ? 'en forme' : b.moral >= 45 ? 'un peu fatigués' : 'à bout';
+  coquille('club', `<section class="carte ev-prep"><p class="surtitre">PRÉPARER L’ÉVÉNEMENT</p><h2>${esc(e.nom)}</h2>
+      <div class="ev-mini">${sceneEvenement(k, 0)}</div>
+      <p class="texte">${esc(e.texte)}</p>
+      <p class="texte">Tes <b>${b.n} bénévoles</b> sont ${forme} (moral ${b.moral}). Plus ils sont nombreux et motivés, plus la soirée rapporte. Un événement les fatigue : comptez ${-e.benev} points de moral.</p></section>
+    <section class="carte"><p class="surtitre">TON CHOIX</p><div class="ev-options">${opts.map((o, i) => `<button type="button" class="opt ev-opt" data-opt="${i}" ${evenementPossible(P, k, i) ? '' : 'disabled'}>
+      <b>${esc(o.nom)}</b><span>${esc(o.detail)}</span><em>${euros(e.cout + o.cout)} de frais${o.benev ? ` · bénévoles ${o.benev} de moral en plus` : ''}</em></button>`).join('')}</div></section>`,
+    `<button class="btn lien" type="button" id="ev-annuler">Retour au club</button>`);
+  document.getElementById('ev-annuler').onclick = () => ecranClub('vie');
+  document.querySelectorAll('[data-opt]').forEach(bt => bt.onclick = () => {
+    const r = organiserEvenement(P, k, +bt.dataset.opt); if (!r) return;
+    debloquer(P, 'evenement'); sauver(); ecranSoiree(r);
+  });
+}
+// ---------- 2. La soirée : la salle se remplit, la caisse tourne, les anecdotes tombent ----------
+async function ecranSoiree(r) {
+  const repas = r.type === 'repas', titre = repas ? 'Le repas des bénévoles' : `${r.nom} · ${r.option}`;
+  coquille('club', `<section class="carte soiree"><p class="surtitre">${repas ? 'CE SOIR AU RESTAURANT DU VILLAGE' : 'CE SOIR À RIOZ'}</p><h2>${esc(titre)}</h2>
+      <div class="ev-scene" id="ev-scene">${sceneEvenement(r.type, 0)}</div>
+      <div class="ev-compteurs"><div><b id="ev-monde">0</b><span>${repas ? 'bénévoles à table' : 'personnes'}</span></div>${repas ? `<div><b id="ev-moral">${r.benevoles.avant}</b><span>moral des bénévoles</span></div>` : `<div><b id="ev-caisse">0 €</b><span>dans la caisse</span></div>`}</div>
+      <ul class="ev-fil" id="ev-fil" aria-live="polite"></ul></section>
+    <section class="carte ev-bilan cache" id="ev-bilan">${bilanSoireeHtml(r)}</section>`,
+    `<button class="btn principal" type="button" id="ev-suite">Voir le bilan</button>`);
+  const jeton = (ecranSoiree.jeton = (ecranSoiree.jeton || 0) + 1), vivant = () => ecranSoiree.jeton === jeton && document.getElementById('ev-scene');
+  const montrerBilan = () => { const bl = document.getElementById('ev-bilan'); if (!bl) return; ecranSoiree.jeton++; remplirScene(r, 1); finirCompteurs(r); bl.classList.remove('cache'); bl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const s = document.getElementById('ev-suite'); s.textContent = 'Retour au club'; s.onclick = () => ecranClub('vie'); };
+  document.getElementById('ev-suite').onclick = montrerBilan;
+  son(repas ? 'clic' : 'fete');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { r.anecdotes.forEach(a => ajouterFilEv(a)); return montrerBilan(); }
+  const etapes = 4 + r.anecdotes.length, dureeEtape = 1100;
+  for (let k = 1; k <= etapes; k++) {
+    await new Promise(res => setTimeout(res, dureeEtape)); if (!vivant()) return;
+    const t = k / etapes; remplirScene(r, t); compteurs(r, t);
+    if (k % 2 === 0 && r.anecdotes[k / 2 - 1]) ajouterFilEv(r.anecdotes[k / 2 - 1]);
+    else if (k === 1) ajouterFilEv(repas ? 'Les bénévoles arrivent un par un. On rapproche les tables.' : r.niveau === 'difficile' ? 'Les bénévoles manquent : l’installation prend du retard.' : 'Les portes ouvrent. Les premiers arrivent en avance.');
+    else if (k === etapes - 1 && !repas) ajouterFilEv(r.niveau === 'carton' ? 'Il faut rajouter des chaises. La soirée est un carton.' : r.niveau === 'difficile' ? 'La salle sonne un peu creux. Les fidèles sont là quand même.' : 'Belle affluence, sans plus. Une soirée honnête.');
+  }
+  if (vivant()) montrerBilan();
+}
+function ajouterFilEv(txt) { const f = document.getElementById('ev-fil'); if (!f) return; const li = document.createElement('li'); li.textContent = txt; f.appendChild(li); }
+function compteurs(r, t) {
+  const m = document.getElementById('ev-monde'); if (m) m.textContent = Math.round(r.monde * Math.min(1, t * 1.15));
+  const c = document.getElementById('ev-caisse'); if (c) c.textContent = euros(r.recette * Math.min(1, t));
+  const mo = document.getElementById('ev-moral'); if (mo) mo.textContent = Math.round(r.benevoles.avant + (r.benevoles.apres - r.benevoles.avant) * t);
+}
+const finirCompteurs = r => compteurs(r, 1);
+function bilanSoireeHtml(r) {
+  const repas = r.type === 'repas', lignes = r.recettes.map(x => `<li><span>${esc(x.libelle)}</span><b class="pos">+${euros(x.montant)}</b></li>`).concat(r.depenses.map(x => `<li><span>${esc(x.libelle)}</span><b class="neg">−${euros(x.montant)}</b></li>`));
+  const effets = [repas ? `Moral des bénévoles : ${r.benevoles.avant} → <b>${r.benevoles.apres}</b>` : `Moral des bénévoles : ${r.benevoles.avant} → <b>${r.benevoles.apres}</b> (ils sont fatigués)`,
+    r.rep ? `Réputation du club : <b>+${r.rep}</b>` : '', r.licencies ? `Nouveaux licenciés à l’école de hand : <b>+${r.licencies}</b>` : '', r.nouveau ? 'Un bénévole ramène un ami : <b>+1 bénévole</b>' : '',
+    repas ? 'Des bénévoles motivés rendent les prochains événements plus rentables.' : 'Prochain événement possible dans 4 semaines.'].filter(Boolean);
+  return `<p class="surtitre">LE BILAN</p><ul class="ev-compte">${lignes.join('')}<li class="total"><span>Résultat</span><b class="${r.net >= 0 ? 'pos' : 'neg'}">${r.net >= 0 ? '+' : '−'}${euros(Math.abs(r.net))}</b></li></ul>
+    <p class="texte">${effets.join('<br>')}</p>`;
+}
+// ---------- Les décors : une petite scène dessinée par événement ----------
+const PERSONNES_MAX = 46;
+function sceneEvenement(type, t) {
+  const fond = { loto: '#2B2140', choucroute: '#3A2418', tournoi: '#1E5FA8', vide: '#5E6B5A', repas: '#3A2418' }[type] || '#223';
+  const decor = {
+    loto: `<rect x="20" y="22" width="320" height="16" rx="4" fill="#4A3A68"/><circle cx="180" cy="30" r="13" fill="#FFC93C"/><text id="ev-num" x="180" y="35" text-anchor="middle" class="ev-boule">7</text>${[0, 1, 2].map(r => `<rect x="40" y="${62 + r * 26}" width="280" height="10" rx="3" fill="#6B5A8A"/>`).join('')}`,
+    choucroute: `${[0, 1, 2].map(r => `<rect x="30" y="${44 + r * 28}" width="300" height="10" rx="3" fill="#8A5A3A"/>`).join('')}<rect x="140" y="12" width="80" height="18" rx="4" fill="#C8A06A"/><text x="180" y="25" text-anchor="middle" class="ev-enseigne">BUFFET</text>`,
+    tournoi: `<rect x="20" y="14" width="320" height="100" rx="4" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/><line x1="180" y1="14" x2="180" y2="114" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="16" y="54" width="5" height="20" fill="#fff"/><rect x="339" y="54" width="5" height="20" fill="#fff"/>`,
+    vide: `${[0, 1, 2, 3, 4, 5].map(i => `<rect x="${24 + i * 54}" y="20" width="44" height="22" rx="3" fill="${['#E8C547', '#E86A47', '#47A0E8', '#6BC46B', '#C47BE8', '#E8A047'][i]}"/><rect x="${24 + i * 54}" y="92" width="44" height="22" rx="3" fill="${['#47A0E8', '#E8C547', '#6BC46B', '#E86A47', '#E8A047', '#C47BE8'][i]}"/>`).join('')}`,
+    repas: `<rect x="40" y="56" width="280" height="22" rx="8" fill="#8A5A3A"/>${Array.from({ length: 10 }, (_, i) => `<circle cx="${62 + i * 26}" cy="67" r="3" fill="#F4E9D8"/>`).join('')}`
+  }[type] || '';
+  return `<svg viewBox="0 0 360 128" class="ev-svg" role="img" aria-label="La salle pendant l’événement"><rect width="360" height="128" rx="10" fill="${fond}"/>${decor}<g id="ev-gens">${personnes(type, t)}</g></svg>`;
+}
+// Les gens arrivent au fil de la soirée : des points placés de façon stable (toujours au même endroit)
+function personnes(type, t, total) {
+  const n = Math.round((type === 'repas' ? Math.min(20, total || 10) : PERSONNES_MAX) * t), out = [], alea = smAlea(type.length * 977);
+  for (let i = 0; i < PERSONNES_MAX; i++) {
+    let x, y;
+    if (type === 'repas') { x = 62 + (i % 10) * 26; y = i < 10 ? 50 : 86; if (i >= 20) break; }
+    else if (type === 'tournoi') { x = 30 + alea() * 300; y = 20 + alea() * 88; }
+    else if (type === 'vide') { x = 20 + alea() * 320; y = 50 + alea() * 34; }
+    else { const r = i % 3; x = 44 + alea() * 272; y = (type === 'loto' ? 56 : 38) + r * (type === 'loto' ? 26 : 28) + (alea() < 0.5 ? -2 : 18); }
+    const c = ['#FF8A2A', '#FFC93C', '#F4E9D8', '#8FC7FF', '#B6E3A8'][i % 5];
+    if (i < n) out.push(`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="4" fill="${c}" class="ev-pers"/>`);
+  }
+  return out.join('');
+}
+function remplirScene(r, t) {
+  const g = document.getElementById('ev-gens'); if (g) g.innerHTML = personnes(r.type, t, r.monde);
+  const num = document.getElementById('ev-num'); if (num) num.textContent = String(1 + Math.floor(Math.random() * 90));
 }
 
 // Sauvegarde : exporter la carrière dans un fichier, la réimporter, revenir à la copie de secours
